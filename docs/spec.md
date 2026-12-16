@@ -1,6 +1,6 @@
 # booking-qa-evaluator: zadání
 
-Stav: 2026-12-16. Co řekl zadavatel výslovně, je označeno **(Tomáš)**; ostatní rozhodl Claude a jde to změnit.
+Stav: schváleno Tomášem 2026-12-16. Co řekl zadavatel výslovně, je označeno **(Tomáš)**; ostatní rozhodl Claude a jde to změnit.
 
 Slepota: tento soubor neobsahuje konkrétní chyby, témata chyb ani prompty generátoru a nesmí je obsahovat nikdy.
 
@@ -65,8 +65,8 @@ Každý bod: návrh Clauda → odpověď Tomáše (ano / jinak: … / je mi jedn
 8. Tomáš konkrétní chyby nečte, nanejvýš celý report po skončení kola, a do sady je agentům nepřenáší. → ano (Tomáš: ideálně je nebude číst vůbec)
 9. Kolo, u kterého Tomáš dá kritikovi za pravdu, se vyřadí ze skóre a na stránce zůstane jako „zpochybněné“. → ano
 10. U kola je verze sady (datum) a skóre se ukazuje až od 5 platných kol. → ano
-11. Rozhodnutí o kole, které označil kritik, zapíše Tomáš sám v prohlížeči na GitHubu v soukromém repu zaškrtnutím, bez Clauda na PC, aby ten konkrétní chyby neviděl. → ano, zaškrtávátka „souhlasím“ / „nesouhlasím“ a nepovinná věta **(Tomáš)**. Kritik u každého označeného kola napíše vysvětlení pro neprogramátora (co se změnilo, proč je verdikt podezřelý, co doporučuje); třetí volba „nevím, řiď se doporučením kritika“ → *návrh, čeká*
-12. Po zastavení celého měření (strop, 3 neplatná kola, hlídač) ho Tomáš znovu rozběhne tlačítkem v n8n; plán pak pokračuje sám. → *čeká*
+11. Rozhodnutí o kole, které označil kritik, zapíše Tomáš sám v prohlížeči na GitHubu v soukromém repu zaškrtnutím, bez Clauda na PC, aby ten konkrétní chyby neviděl. → ano, zaškrtávátka „souhlasím“ / „nesouhlasím“ a nepovinná věta **(Tomáš)**. Kritik u každého označeného kola napíše vysvětlení pro neprogramátora (co se změnilo, proč je verdikt podezřelý, co doporučuje); třetí volba „nevím, řiď se doporučením kritika“ → ano **(Tomáš)**
+12. Po zastavení celého měření (strop, 3 neplatná kola, hlídač) ho Tomáš znovu rozběhne tlačítkem v n8n; plán pak pokračuje sám. → ano **(Tomáš)**
 
 ## 6. Pravidla, která platí vždy
 

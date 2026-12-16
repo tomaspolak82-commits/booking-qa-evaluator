@@ -6,7 +6,7 @@ Cíl: předvést malé softwarové firmě testování, AI a automatizaci jako je
 
 ## Stav
 
-Návrh specifikace je v `docs/spec.md` a čeká na Tomášovo schválení (sekce 5 a 7). Stavba začne až po kroku B v booking-qa-suite (sada běží v GitHub Actions na Linuxu).
+Specifikace `docs/spec.md` je schválená (2026-12-16). Stavba začne až po kroku B v booking-qa-suite (sada běží v GitHub Actions na Linuxu).
 
 ## Slepota
 
