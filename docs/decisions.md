@@ -14,7 +14,7 @@
 
 ## 2026-12-16 Dvě repa: veřejné s kódem, soukromé s koly
 
-- **Co:** toto repo (`booking-qa-evaluator`) bude veřejné na GitHubu jako portfolio: kód, export workflow n8n, README, souhrnné skóre. Kola se provádějí v GitHub Actions soukromého repa `booking-qa-evaluator-runs`, které se na PC neklonuje; v něm jsou detaily kol a v jeho GitHub Secrets témata a prompty generátoru.
+- **Co:** toto repo (`booking-qa-evaluator`) bude veřejné na GitHubu jako portfolio: kód, export workflow n8n, README, souhrnné skóre. Kola se provádějí v GitHub Actions soukromého repa `booking-qa-evaluator-runs`, které se na PC neklonuje; v něm jsou detaily kol a v jeho GitHub Secrets pokyn generátoru (témata padla, viz oddíl „Žádný seznam témat“).
 - **Proč:** Tomáš potřebuje projekt veřejně na GitHubu, ale chyby nesmí být veřejné. Logy a reporty Actions ve veřejném repu vidí kdokoli, takže měření musí běžet v soukromém. Hodnoty GitHub Secrets nejdou přečíst ani Tomášovým účtem, takže k tématům se Claude na PC nedostane. Detaily kol v soukromém repu jsou přes `gh` čitelné, chrání je jen pravidlo v nastavení sady (slepota pravidly).
 - **Přehodnotit:** když by se konkrétní chyba objevila ve veřejném výstupu nebo když by agenti sady potřebovali `gh` bez omezení.
 
@@ -41,3 +41,9 @@
 - **Co:** chyba se nikdy nepoužije dvakrát a skóre měří kvalitu sady na chybách, které nikdy neviděla. Opakování nechycené chyby po úpravě sady („poučila se?“) je mimo první verzi.
 - **Proč:** opakování by vyžadovalo automatizaci návrhu oprav sady a měření by přestalo být slepé (Tomáš 2026-12-16).
 - **Přehodnotit:** při plánu druhé verze.
+
+## 2026-12-16 Žádný seznam témat, chybu vymyslí Claude API během kola
+
+- **Co:** nahrazuje „témata v GitHub Secrets“ z oddílů výše. Předem neexistuje žádný seznam témat. Při každém kole dostane Claude API v Actions soukromého repa jen oblast aplikace (veřejný seznam, aspoň 8) a otisky dřívějších chyb a vymyslí jednu praktickou chybu se zdůvodněním (změna, situace uživatele, důsledek). V GitHub Secrets je jen obecný pokyn generátoru bez konkrétních chyb.
+- **Proč:** seznam témat by musel napsat Claude na PC nebo Tomáš, a tím by slepota padla (nález kritika 16. 12.). Zdůvodnění chce Tomáš, aby chyby nebyly náhodné, ale takové, jaké se v rezervačním systému opravdu stanou.
+- **Přehodnotit:** když generátor opakovaně vyrábí nepraktické nebo podobné chyby (ukáže kritik P13 nebo Tomášova kontrola prvních 5 kol).
