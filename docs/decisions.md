@@ -11,3 +11,21 @@
 - **Co:** kolo měření řídí n8n, ne jen GitHub Actions.
 - **Proč:** projekt má předvést testování i automatizaci dohromady (Tomáš 2026-12-16). Ruší starší poznámku, že orchestrace přes n8n neplatí.
 - **Přehodnotit:** při spec, pokud n8n nebude mít kde běžet.
+
+## 2026-12-16 Dvě repa: veřejné s kódem, soukromé s koly
+
+- **Co:** toto repo (`booking-qa-evaluator`) bude veřejné na GitHubu jako portfolio: kód, export workflow n8n, README, souhrnné skóre. Kola se provádějí v GitHub Actions soukromého repa `booking-qa-evaluator-runs`, které se na PC neklonuje; v něm jsou detaily kol a v jeho GitHub Secrets témata a prompty generátoru.
+- **Proč:** Tomáš potřebuje projekt veřejně na GitHubu, ale chyby nesmí být veřejné. Logy a reporty Actions ve veřejném repu vidí kdokoli, takže měření musí běžet v soukromém. Hodnoty GitHub Secrets nejdou přečíst ani Tomášovým účtem, takže k tématům se Claude na PC nedostane. Detaily kol v soukromém repu jsou přes `gh` čitelné, chrání je jen pravidlo v nastavení sady (slepota pravidly).
+- **Přehodnotit:** když by se konkrétní chyba objevila ve veřejném výstupu nebo když by agenti sady potřebovali `gh` bez omezení.
+
+## 2026-12-16 n8n řídí kolo, Claude API volá GitHub Actions
+
+- **Co:** n8n spouští kola (plán jednou za 3 dny a tlačítko), opakuje selhání prostředí a volání API, hlídá, upozorňuje e-mailem a zapisuje skóre. Vyrobení chyby přes Claude API, testy a vyhodnocení běží v Actions soukromého repa; konkrétní chyba nikdy neprojde n8n.
+- **Proč:** Tomáš chce n8n jako hlavní. Claude na PC má klíč k API n8n, takže co projde n8n, není před ním skryté. Zavržená varianta: AI krok přímo v n8n (hezčí v demu, slabší slepota).
+- **Přehodnotit:** kdyby n8n dostalo klíče omezené na jeden projekt a dalo se v něm skrýt téma i chybu.
+
+## 2026-12-16 Sada na Linux v sadě, evaluator pouští jádro
+
+- **Co:** booking-qa-suite si sama upraví přihlášení k databázi pro Linux a přidá workflow (její krok B). Evaluator sadu jen stáhne a pustí jádro `@core`, ne celou sadu.
+- **Proč:** jedna kopie úprav místo dvou, které by se rozešly; jádro kvůli minutám GitHubu (rozhodnuto v sadě 2026-12-14, Tomáš potvrdil 16. 12.).
+- **Přehodnotit:** po prvních 10 platných kolech nebo když se změní rozpočet minut.

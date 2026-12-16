@@ -1,0 +1,100 @@
+# booking-qa-evaluator: zadání
+
+Stav: 2026-12-16, návrh ke schválení. Co řekl zadavatel výslovně, je označeno **(Tomáš)**; ostatní rozhodl Claude a jde to změnit. Sekce 5 a 7 čekají na Tomášovy odpovědi.
+
+Slepota: tento soubor neobsahuje konkrétní chyby, témata chyb ani prompty generátoru a nesmí je obsahovat nikdy.
+
+## 1. Pro koho
+
+- **Tomáš jako uchazeč o práci (hlavní):** veřejné repo na GitHubu jako portfolio. Na pohovoru o něm Tomáš mluví: jak funguje, proč je postavené takhle a co ukazuje o testech **(Tomáš)**.
+- **Malá softwarová firma (posluchač dema):** vidí testování, AI a automatizaci jako jeden funkční výrobek **(Tomáš 2026-12-12)**.
+- Tomáš čte výsledky v e-mailu a na veřejné stránce na počítači nebo telefonu. Detaily kol (konkrétní chyby) čte jen on v soukromém repu v prohlížeči.
+
+## 2. Co má umět
+
+- **P1** Kolo měření spouští n8n na Tomášově serveru: samo jednou za 3 dny a na pokyn tlačítkem **(Tomáš: n8n je hlavní, jádro jednou za 3 dny)**.
+- **P2** Před vložením chyby pustí jádro sady booking-qa-suite (`@core`) na nezměněné kopii aplikace massage-booking. Bez zeleného čistého běhu kolo nemá výsledek.
+- **P3** Přes Claude API vyrobí do kopie aplikace jednu novou chybu na téma vybrané náhodně z tajného seznamu témat. Témata leží jen v tajných hodnotách soukromého repa na GitHubu **(Tomáš)**.
+- **P4** Ověří, že chyba je platná: aplikace se s ní sestaví a spustí a změna není prázdná ani kosmetická. Neplatnou chybu zahodí a zkusí novou, v jednom kole nejvýš 3 pokusy. Pak je kolo „neplatné“.
+- **P5** Pustí jádro sady na kopii s chybou a vyhodnotí ji. Chyba je chycená, když aspoň jeden test prošel na čisté kopii a spadl na kopii s chybou.
+- **P6** Každé kolo skončí jedním stavem: chyceno, nechyceno, neplatné, selhání prostředí, pád testu na čisté kopii, nesestavení aplikace.
+- **P7** Obranné kroky v n8n: selhání prostředí a volání API (GitHub, Claude) opakuje s pauzou nejvýš 2×. Pád testu neopakuje nikdy. Když se kolo do stanovené doby neozve, ohlásí to hlídač.
+- **P8** Po každém kole pošle Tomášovi e-mail s výsledkem a odkazem na report. Selhání prostředí, pád testu a výsledek měření mají každý jiný předmět.
+- **P9** Detail kola (chyba, padlé testy, report) uloží jen do soukromého repa. Do veřejného výstupu jde jen souhrn bez obsahu chyby.
+- **P10** Veřejná stránka s historií kol a skóre (chycené / platná kola), bez konkrétních chyb a bez témat **(Tomáš: není mimo rozsah)**.
+- **P11** Veřejné repo s kódem, exportem workflow z n8n a README, které vysvětlí, jak měření funguje a proč je slepé **(Tomáš: portfolio na GitHubu)**.
+- **P12** Hlídá strop útraty za Claude API a minuty GitHubu. Kolo, které by strop překročilo, se nespustí a Tomáš dostane e-mail.
+
+## 3. Podle čeho poznáme, že funguje
+
+- **P1** Stroj: v historii běhů n8n jsou za 14 dní aspoň 4 kola spuštěná plánem bez Tomášova zásahu. Ruční spuštění tlačítkem doběhne do konce.
+- **P2** Stroj: test vyhodnocení dostane červený čistý běh a výsledek kola nesmí být chyceno ani nechyceno (pravidlo R1).
+- **P3** Stroj: v záznamech soukromého repa má každé platné kolo chybu s otiskem, který se v žádném dřívějším kole nevyskytl (R5).
+- **P4** Stroj: uměle podstrčená neplatná chyba (nesestaví se, prázdná změna) skončí stavem neplatné, nejvýš po 3 pokusech.
+- **P5** Stroj: první platné kolo se slepou chybou je vyhodnocené automaticky. Člověk: Tomáš u tohoto kola v soukromém repu přečte chybu a padlý test a řekne, jestli s verdiktem souhlasí.
+- **P6** Stroj: testy vyhodnocení pokryjí všech 6 stavů.
+- **P7** Stroj: uměle vyvolané selhání prostředí se zopakuje nejvýš 2× a pak skončí e-mailem. Uměle vyvolaný pád testu se nezopakuje ani jednou. Kolo, které se neozve, ohlásí hlídač.
+- **P8** Člověk: Tomáš dostane tři různé e-maily (selhání prostředí, pád testu, výsledek) a podle předmětu bez otevření pozná, o který jde.
+- **P9** Stroj: skript prohledá veřejné repo, veřejnou stránku, repo sady a knowledge-base a nenajde v nich obsah žádné chyby z kol (R4).
+- **P10** Člověk: Tomáš otevře veřejnou stránku na telefonu, vidí historii kol a skóre a skóre sedí s počtem kol v soukromém repu (R6).
+- **P11** Člověk: Tomáš podle README a stránky za 5 minut předvede cestu od e-mailu po důkaz v reportu, aniž by ukázal konkrétní chybu.
+- **P12** Stroj: test se stropem 0 USD kolo nespustí a pošle e-mail (R7).
+
+## 4. Mimo rozsah
+
+- Srovnání se 45 původními E2E testy aplikace na stejných chybách (odloženo do druhé verze) **(Tomáš)**.
+- Víc chyb v jednom kole. Jedno kolo = jedna chyba, jinak nejde poznat, kterou test chytil **(Tomáš)**.
+- Opravy aplikace nebo sady. Evaluator jen měří, nic neopravuje, nepushuje do jiných rep a nic nenasazuje **(Tomáš)**.
+- Celá sada (861 testů) v každém kole. Pouští se jen jádro kvůli minutám GitHubu **(Tomáš, rozhodnuto v booking-qa-suite 2026-12-14)**.
+- Úprava sady pro běh na Linuxu. Udělá ji booking-qa-suite ve svém kroku B, evaluator sadu jen stáhne a pustí **(Tomáš)**.
+
+## 5. Rozhodne potichu
+
+Každý bod: návrh Clauda → odpověď Tomáše (ano / jinak: … / je mi jedno).
+
+1. Kolo běží v noci kolem 3:00 našeho času, aby e-mail čekal ráno. → *čeká*
+2. E-mail chodí po každém kole, i když je výsledek v pořádku (při jednom kole za 3 dny je to asi 10 e-mailů měsíčně). → *čeká*
+3. Na veřejné stránce je u kola jen datum, stav a chyceno / nechyceno. Oblast aplikace, které se chyba týkala, tam není, protože i ta by agentům sady napověděla. → *čeká*
+4. Neplatná kola a selhání prostředí jsou na veřejné stránce vidět jako „neplatné“, nic se neschovává. Do skóre se nepočítají. → *čeká*
+5. Když spadne čistý běh, kolo se nekoná a e-mail řekne „nejdřív oprav sadu nebo aplikaci“. Další plánované kolo proběhne normálně. → *čeká*
+6. Veřejná stránka i README jsou anglicky (portfolio pro firmy i mimo Česko). Interní dokumenty zůstávají česky. → *čeká*
+7. Skóre se počítá z prvního kola s každou chybou. Odhalená chyba se už nikdy nepoužije, i kdyby se sada mezitím zlepšila. → *čeká*
+8. Konkrétní chyby si Tomáš čte až po skončení kola a do sady je agentům nepřenáší (ani jako nápad na nový test). Jinak by skóre měřilo Tomáše, ne sadu. → *čeká*
+
+## 6. Pravidla, která platí vždy
+
+| # | Pravidlo | Test |
+|---|---|---|
+| R1 | Kolo bez zeleného čistého běhu nemá výsledek chyceno ani nechyceno. | `round-without-green-baseline-has-no-verdict` |
+| R2 | Chyceno platí, právě když aspoň jeden test prošel na čisté kopii a spadl na kopii s chybou. Test, který spadl na obou, se nepočítá. | `verdict-caught-requires-pass-then-fail` |
+| R3 | Neplatné kolo, selhání prostředí a nesestavení se nezapočítají do skóre. | `non-valid-rounds-excluded-from-score` |
+| R4 | Veřejné výstupy (veřejné repo, stránka, e-mail, log GitHub Actions) neobsahují změnu kódu, popis chyby, téma ani prompt. | `public-outputs-have-no-mutant-details` |
+| R5 | Žádná chyba (otisk změny) se nepoužije dvakrát. | `mutant-fingerprint-never-reused` |
+| R6 | Skóre na stránce = počet chycených / počet platných kol podle záznamů v soukromém repu. | `published-score-matches-round-records` |
+| R7 | Kolo se nespustí, když by útrata za Claude API v měsíci přesáhla strop. | `budget-cap-blocks-round` |
+| R8 | Pád testu se nikdy automaticky neopakuje. Selhání prostředí a volání API nejvýš 2×. | `retry-only-infra-and-api` |
+| R9 | Evaluator nemá právo zápisu do repa sady ani aplikace. | `no-write-access-to-other-repos` |
+
+## 7. Agent
+
+Automatizace běží bez Tomáše (n8n podle plánu, v ní AI krok přes Claude API). Ke každému bodu je návrh, Tomáš ho potvrdí nebo opraví.
+
+1. **Co dělá sám:** spustí kolo, vyrobí a ověří chybu, pustí testy, vyhodnotí, zapíše detail do soukromého repa a souhrn na veřejnou stránku, pošle e-mail. → *čeká*
+2. **Kdy se spouští:** podle plánu jednou za 3 dny v noci a na pokyn tlačítkem v n8n. → *čeká*
+3. **Co mu Tomáš svěří:** čtení veřejných rep sady a aplikace, zápis do soukromého repa výsledků a do veřejné stránky, klíč ke Claude API se stropem, e-mail z n8n. Osobní údaje žádné, aplikace běží s testovacími daty. → *čeká*
+4. **Kde se zastaví a čeká na Tomáše:** běžné kolo bez schvalování. Zastaví se při červeném čistém běhu, vyčerpaném stropu, třetím neplatném kole za sebou a když hlídač ohlásí, že se kolo neozvalo. → *čeká*
+5. **Co nesmí nikdy:** pushnout do jiného repa, nasadit cokoli, dát konkrétní chybu nebo téma do veřejného výstupu, opakovat pád testu, překročit strop. → *čeká*
+6. **Co smí poslat ven a komu:** e-mail Tomášovi; souhrn kola (datum, stav, chyceno / nechyceno, skóre) na veřejnou stránku **automaticky bez schválení**. Tomáš musí výslovně potvrdit, že schvalování stránky nechce. → *čeká*
+7. **Z čeho se platí a kolik:** Claude API z předplaceného kreditu, strop 5 USD měsíčně (odhad skutečné útraty 1 až 2 USD; přesně změří první kolo). Druhá pojistka je limit útraty v Claude Console. Minuty GitHubu z bezplatných asi 2 000 minut měsíčně, sdílených se sadou. n8n už je zaplacený. Na stropu se další kola nespustí a přijde e-mail. → *čeká*
+8. **Co při chybě:** vadné kolo se ukončí se stavem a e-mailem, další plánované kolo proběhne normálně. Nic se nezastavuje celé kromě bodů ve 4. → *čeká*
+9. **Jak Tomáš pozná, že pracuje dobře:** e-mail po každém kole s odkazem na report. Jednou za měsíc Tomáš ručně projde jedno kolo v soukromém repu (chybu a padlý test) a řekne, jestli souhlasí s verdiktem. → *čeká*
+10. **Koho může chyba poškodit:** Tomáše: nepravdivé skóre v portfoliu před firmou, únik chyb (konec slepoty), přečerpání peněz. Nikoho dalšího, nic se nenasazuje. → *čeká*
+11. **Vypínač:** přepínač Active u workflow v n8n. Záložně vypnutí workflow v GitHubu a limit útraty v Claude Console. → *čeká*
+
+## 8. Otevřené otázky
+
+- **Minuty GitHubu:** spočítat, jestli se kola evaluatoru (2 běhy jádra, až 3 pokusy) vejdou spolu se sadou (odhad 950 min/měs) a ostatními repy do 2 000 minut. Čeká na změřenou délku běhu jádra v Actions (krok B sady) **(Tomáš: „ještě uděláme výpočet“)**.
+- **Jádro a síla měření:** zkušební chybu z prosince chytil jen test mimo jádro. Skóre tedy měří jádro, ne celou sadu, a README to musí říct. Přehodnotit po prvních 10 platných kolech.
+- **Ekvivalentní chyby:** změna, která chování aplikace nezmění, projde kontrolou platnosti (P4) a bude nechycená neprávem. V první verzi známá mez, na stránce s poznámkou. Silnější kontrola až podle počtu podezřelých kol.
+- **Krok B3 sady (n8n):** plán sady má vlastní napojení n8n v kroku B3. Návrh: B3 přesunout sem, aby n8n workflow vzniklo jen jednou. Rozhodne Tomáš.
+- **Kdy stavět:** stavba evaluatoru začne až po kroku B sady (sada běží v Actions na Linuxu).
