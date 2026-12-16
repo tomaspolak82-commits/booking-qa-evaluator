@@ -29,3 +29,15 @@
 - **Co:** booking-qa-suite si sama upraví přihlášení k databázi pro Linux a přidá workflow (její krok B). Evaluator sadu jen stáhne a pustí jádro `@core`, ne celou sadu.
 - **Proč:** jedna kopie úprav místo dvou, které by se rozešly; jádro kvůli minutám GitHubu (rozhodnuto v sadě 2026-12-14, Tomáš potvrdil 16. 12.).
 - **Přehodnotit:** po prvních 10 platných kolech nebo když se změní rozpočet minut.
+
+## 2026-12-16 Žádný prvek navíc; n8n jen v evaluatoru
+
+- **Co:** každý prvek automatizace musí mít důvod, který jinde nejde splnit jednodušeji; kde není, nepatří tam, protože je to další věc, která se může rozbít (Tomáš). Proto sada booking-qa-suite n8n nemá (krok B3 jejího plánu se ruší) a krátké výpadky prostředí řeší opakováním kroků přímo ve svém workflow v GitHubu; testy se neopakují nikdy. V evaluatoru má n8n důvod: hlídá kola zvenku (když selže GitHub, nemůže o tom dát vědět sám), drží stav mezi koly (strop, střídání oblastí, pokusy) a posílá rozlišené e-maily.
+- **Proč:** Tomáš chce předvést automatizaci, ale takovou, která tam patří.
+- **Přehodnotit:** kdyby šlo hlídání a stav mezi koly udělat spolehlivě jen v GitHubu.
+
+## 2026-12-16 Každá chyba jedinečná
+
+- **Co:** chyba se nikdy nepoužije dvakrát a skóre měří kvalitu sady na chybách, které nikdy neviděla. Opakování nechycené chyby po úpravě sady („poučila se?“) je mimo první verzi.
+- **Proč:** opakování by vyžadovalo automatizaci návrhu oprav sady a měření by přestalo být slepé (Tomáš 2026-12-16).
+- **Přehodnotit:** při plánu druhé verze.
