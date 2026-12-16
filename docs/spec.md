@@ -1,6 +1,6 @@
 # booking-qa-evaluator: zadání
 
-Stav: 2026-12-16, návrh ke schválení. Co řekl zadavatel výslovně, je označeno **(Tomáš)**; ostatní rozhodl Claude a jde to změnit. Čeká: potvrzení P13 (měsíční kritik) a bodu 9 sekce 7, pak kontrola kritikem.
+Stav: 2026-12-16, návrh ke schválení. Co řekl zadavatel výslovně, je označeno **(Tomáš)**; ostatní rozhodl Claude a jde to změnit. Čeká: kontrola kritikem a schválení.
 
 Slepota: tento soubor neobsahuje konkrétní chyby, témata chyb ani prompty generátoru a nesmí je obsahovat nikdy.
 
@@ -22,9 +22,9 @@ Slepota: tento soubor neobsahuje konkrétní chyby, témata chyb ani prompty gen
 - **P8** Po každém kole pošle Tomášovi e-mail s výsledkem a odkazem na report. Selhání prostředí, pád testu a výsledek měření mají každý jiný předmět. Když se kolo nekoná nebo skončí chybou, e-mail jednou větou řekne, co se stalo **(Tomáš)**.
 - **P9** Detail kola (chyba, padlé testy, report) uloží jen do soukromého repa. Do veřejného výstupu jde jen souhrn bez obsahu chyby.
 - **P10** Veřejná stránka s historií kol a skóre (chycené / platná kola). U kola je vidět oblast aplikace, aby bylo poznat, že se chyby střídají; konkrétní chyba ani téma tam nejsou **(Tomáš)**.
-- **P11** Veřejné repo s kódem, exportem workflow z n8n a README, které vysvětlí, jak měření funguje a proč je slepé **(Tomáš: portfolio na GitHubu)**.
+- **P11** Veřejné repo s kódem, exportem workflow z n8n a README, které vysvětlí, jak měření funguje a proč je slepé **(Tomáš: portfolio na GitHubu)**. Stránka i README se veřejně jmenují „Experiment – měření kvality automatických testů“ **(Tomáš)**.
 - **P12** Hlídá strop útraty za Claude API a minuty GitHubu. Kolo, které by strop překročilo, se nespustí a Tomáš dostane e-mail.
-- **P13** Jednou za měsíc AI kritik přes Claude API projde všechna kola měsíce a označí podezřelé verdikty (např. změna, která chování nezměnila, nebo test spadl z jiného důvodu). Zpráva kritika leží v soukromém repu, e-mail Tomášovi obsahuje jen počet a čísla podezřelých kol **(návrh podle Tomášova nápadu)**.
+- **P13** Jednou za měsíc AI kritik přes Claude API projde všechna kola měsíce a označí podezřelé verdikty (např. změna, která chování nezměnila, nebo test spadl z jiného důvodu). Zpráva kritika leží v soukromém repu, e-mail Tomášovi obsahuje jen počet a čísla podezřelých kol **(Tomáš)**.
 
 ## 3. Podle čeho poznáme, že funguje
 
@@ -91,7 +91,7 @@ Automatizace běží bez Tomáše (n8n podle plánu, v ní AI krok přes Claude 
 6. **Co smí poslat ven a komu:** e-mail Tomášovi; souhrn kola (datum, stav, chyceno / nechyceno, skóre) na veřejnou stránku **automaticky bez schválení**. Tomáš musí výslovně potvrdit, že schvalování stránky nechce. → ano **(Tomáš)**
 7. **Z čeho se platí a kolik:** Claude API z předplaceného kreditu, strop 5 USD měsíčně **(Tomáš)** (odhad skutečné útraty 1 až 2 USD; přesně změří první kolo). Druhá pojistka je limit útraty v Claude Console. Minuty GitHubu z bezplatných asi 2 000 minut měsíčně, sdílených se sadou. n8n už je zaplacený. Na stropu se další kola nespustí a přijde e-mail. → ano **(Tomáš)**
 8. **Co při chybě:** vadné kolo se ukončí se stavem a e-mailem, další plánované kolo proběhne normálně. Nic se nezastavuje celé kromě bodů ve 4. Krátké výpadky n8n, GitHubu nebo Claude API celé kolo přečká: e-mail o chybě přijde jen tehdy, když chyba trvá (P7). → ano, s podmínkou krátkých výpadků **(Tomáš)**
-9. **Jak Tomáš pozná, že pracuje dobře:** e-mail po každém kole s odkazem na report. Jednou za měsíc AI kritik projde všechna kola měsíce a označí podezřelá (P13); Tomáš otevře jen jejich reporty a řekne, jestli s verdiktem souhlasí. → *návrh podle Tomášova nápadu, čeká na potvrzení*
+9. **Jak Tomáš pozná, že pracuje dobře:** e-mail po každém kole s odkazem na report. Jednou za měsíc AI kritik projde všechna kola měsíce a označí podezřelá (P13); Tomáš otevře jen jejich reporty a řekne, jestli s verdiktem souhlasí. → ano **(Tomáš)**
 10. **Koho může chyba poškodit:** Tomáše: nepravdivé skóre v portfoliu před firmou, únik chyb (konec slepoty), přečerpání peněz. Nikoho dalšího, nic se nenasazuje. Veřejně se projekt prezentuje jako experiment, aby skóre nikdo nebral jako hotový produkt. → ano **(Tomáš)**
 11. **Vypínač:** přepínač Active u workflow v n8n. Záložně vypnutí workflow v GitHubu a limit útraty v Claude Console. → ano **(Tomáš)**
 
