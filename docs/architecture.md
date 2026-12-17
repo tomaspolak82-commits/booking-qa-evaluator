@@ -30,6 +30,7 @@ Všechny podprocesy (příprava, sestavení, Playwright, skripty sady) běží s
 Datová tabulka n8n drží: běžící kolo (číslo, commit sady, čas startu, pokus, čas prvního selhání), zastavení s důvodem a měsíční součty útraty a minut. Tik:
 - před spuštěním kola si v rozpočtu zarezervuje nejhorší cenu kola (3 pokusy generátoru s horní mezí tokenů podle `config/limits.json`, minuty podle `timeout-minutes`); když by rezervace přesáhla strop, kolo nespustí a pošle e-mail (R7, P12). Po souhrnu nahradí rezervaci skutečnou útratou a minutami; kolo bez souhrnu nechá v rozpočtu s nejhorší cenou.
 - spuštění: před každým spuštěním i opakováním zkontroluje přes API GitHubu, jestli běh s tímto číslem kola (v názvu běhu) už neexistuje. Opakuje jen `infra_fail` z přípravy a `api_unavailable`, s prodlužující se pauzou, nejdéle 2 h od prvního selhání; pak e-mail (P7, R8).
+- vlastní chyba tiku (n8n nedosáhne na GitHub, neplatná odpověď) se počítá stejně jako výpadek: tik si zapíše čas prvního selhání, další tik to zkusí znovu a e-mail přijde až po 2 h trvání. n8n nemá chybové workflow, které by posílalo e-mail po každé spadlé exekuci (P7).
 - hlídač: kolo bez souhrnu 4 h od startu → e-mail a zastavení. Pozdní souhrn po zásahu hlídače se zapíše, ale e-mail o výsledku nepřijde podruhé (jeden konečný výsledek na kolo).
 - po souhrnu pošle e-mail (P8) a zapíše řádek do veřejného `site/data/rounds.json` (P10). Veřejný soubor je jen výstup, n8n z něj nic nečte.
 - jednou denně přečte `summaries/disputes.json` a označí zpochybněná kola na stránce; jednou měsíčně spustí kritika.
