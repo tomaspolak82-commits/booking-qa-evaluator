@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>booking-qa-evaluator: jak běží kolo</title>
+<style>
+  :root {
+    --ink: #1d2430; --muted: #5b6575; --line: #8a94a6; --bg: #f6f7f9;
+    --lane: #ffffff; --secret: #c0392b; --secret-bg: #fdecea; --safe: #1e7a46; --safe-bg: #e8f5ec;
+    --n8n: #ea4b71; --gh: #24292f; --pub: #0969da; --me: #8250df;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { padding: 20px 28px 8px; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  header p { margin: 0; color: var(--muted); max-width: 900px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; padding: 10px 28px 16px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 14px; border-radius: 3px; border: 2px solid; }
+  .wrap { position: relative; margin: 0 20px 40px; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(200px, 1fr)); column-gap: 18px; row-gap: 26px; position: relative; z-index: 1; }
+  .lanehead { font-weight: 700; font-size: 14px; padding: 10px 12px; border-radius: 8px 8px 0 0; color: #fff; position: sticky; top: 0; z-index: 3; }
+  .lanehead small { display: block; font-weight: 400; opacity: .85; }
+  .l1 { grid-column: 1; } .l2 { grid-column: 2; } .l3 { grid-column: 3; } .l4 { grid-column: 4; }
+  .h-n8n { background: var(--n8n); } .h-gh { background: var(--gh); } .h-pub { background: var(--pub); } .h-me { background: var(--me); }
+  .lanes { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, minmax(200px, 1fr)); column-gap: 18px; z-index: 0; }
+  .lanes div { background: var(--lane); border-radius: 8px; border: 1px solid #e3e6eb; }
+  .card { background: #fff; border: 2px solid #c9d0db; border-radius: 10px; padding: 10px 12px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .card b.num { display: inline-block; min-width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 11px; background: var(--ink); color: #fff; font-size: 12px; margin-right: 6px; }
+  .card h3 { display: inline; font-size: 14.5px; margin: 0; }
+  .card p { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+  .card .end { margin-top: 6px; font-size: 12px; color: var(--ink); background: #f1f3f6; border-radius: 6px; padding: 4px 7px; }
+  .card .end code { font-size: 11.5px; }
+  .secret { border-color: var(--secret); background: var(--secret-bg); }
+  .safe { border-color: var(--safe); background: var(--safe-bg); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-left: 4px; vertical-align: 1px; }
+  .tag.s { background: var(--secret); color: #fff; } .tag.g { background: var(--safe); color: #fff; }
+  .section { grid-column: 1 / -1; font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); border-top: 1px dashed #c9d0db; padding-top: 10px; }
+  svg#arrows { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
+  .notes { margin: 0 28px 40px; max-width: 980px; }
+  .notes h2 { font-size: 17px; margin: 0 0 6px; }
+  .notes li { margin-bottom: 4px; }
+  @media (max-width: 900px) { .grid, .lanes { grid-template-columns: repeat(4, 220px); } .wrap { overflow-x: auto; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Jak běží jedno kolo měření</h1>
+  <p>Čti shora dolů podle čísel. Sloupec říká, kde se krok děje. Šipky vedou k dalšímu kroku, čárkovaná šipka je předání jen souhrnu bez obsahu chyby.</p>
+</header>
+<div class="legend">
+  <span><i class="sw" style="border-color:var(--secret);background:var(--secret-bg)"></i>tady existuje obsah chyby (jen soukromé repo)</span>
+  <span><i class="sw" style="border-color:var(--safe);background:var(--safe-bg)"></i>jen souhrn: číslo kola, datum, oblast, verze sady, stav, útrata, minuty</span>
+  <span><i class="sw" style="border-color:#c9d0db;background:#fff"></i>bez obsahu chyby</span>
+</div>
+
+<div class="wrap" id="wrap">
+  <div class="lanes"><div></div><div></div><div></div><div></div></div>
+  <svg id="arrows"></svg>
+  <div class="grid" id="grid">
+    <div class="lanehead h-n8n l1">n8n<small>Tvůj server, řídí a hlídá</small></div>
+    <div class="lanehead h-gh l2">GitHub Actions<small>soukromé repo booking-qa-evaluator-runs</small></div>
+    <div class="lanehead h-pub l3">Veřejně<small>repo evaluatoru, stránka, sada a aplikace</small></div>
+    <div class="lanehead h-me l4">Ty<small>e-mail, stránka, rozhodnutí</small></div>
+
+    <div class="section">Kolo (jednou za 3 dny v noci, nebo tlačítkem)</div>
+
+    <div class="card l1" id="s1" data-next="s2"><b class="num">1</b><h3>Tik každých 15 minut</h3>
+      <p>Je kolo na řadě? Od minulého uplynuly 3 dny a je po 3:00, měření není zastavené. Když n8n v tu dobu neběželo, spustí kolo první tik po návratu.</p></div>
+
+    <div class="card l1" id="s2" data-next="s3"><b class="num">2</b><h3>Rezervace rozpočtu</h3>
+      <p>Odečte nejhorší možnou cenu kola (Claude API i minuty GitHubu) od stropu 5 USD a 1 000 minut měsíčně.</p>
+      <div class="end">nestačí → e-mail „strop“, kolo se nekoná</div></div>
+    <div class="card l4" id="m2" style="grid-row: span 1"><h3>E-mail: strop vyčerpán</h3><p>Měření stojí, dokud ho nespustíš tlačítkem.</p></div>
+
+    <div class="card l1" id="s3" data-next="s4"><b class="num">3</b><h3>Spustí kolo</h3>
+      <p>Předá číslo kola a commit sady. Předtím ověří, že kolo s tímhle číslem už neběží.</p></div>
+
+    <div class="card l2" id="s4" data-next="s5" data-from="p1"><b class="num">4</b><h3>Stažení a příprava</h3>
+      <p>Stáhne kód evaluatoru, sadu testů a aplikaci massage-booking. Nainstaluje Node, prohlížeč, databázi. Výstupy jdou do souborů, ne do logu.</p>
+      <div class="end">selže → <code>infra_fail</code>, n8n to zkusí znovu (nejdéle 2 h)</div></div>
+    <div class="card l3" id="p1"><h3>Zdroje kódu</h3><p>Veřejné repo evaluatoru (skripty kola), sada booking-qa-suite (jádro testů), aplikace massage-booking. Evaluator do nich nic nezapisuje.</p></div>
+
+    <div class="card l2 secret" id="s5" data-next="s6"><b class="num">5</b><h3>Výroba chyby</h3><span class="tag s">obsah chyby</span>
+      <p>Vybere oblast aplikace, která nebyla v posledních 5 kolech. Claude API vymyslí jednu praktickou chybu se zdůvodněním (co změnil, kdo na to narazí, co se mu stane). Kontrola: aplikace se s ní sestaví, nejde jen o komentář nebo mezery, zdůvodnění je úplné. Pak se chyba zase vrátí ven.</p>
+      <div class="end">3× neplatná → <code>invalid</code> · API nejde → n8n zkusí znovu</div></div>
+
+    <div class="card l2" id="s6" data-next="s7"><b class="num">6</b><h3>Čistý běh jádra</h3>
+      <p>Jádro sady (asi 150 testů) na nezměněné aplikaci. Musí být zelené, jinak kolo nemá výsledek.</p>
+      <div class="end">červené → <code>baseline_test_fail</code> / <code>baseline_build_fail</code></div></div>
+
+    <div class="card l2 secret" id="s7" data-next="s8"><b class="num">7</b><h3>Běh s chybou</h3><span class="tag s">obsah chyby</span>
+      <p>Vloží chybu do aplikace a pustí stejné jádro znovu. Aplikace se sestaví znovu, databáze je nová.</p></div>
+
+    <div class="card l2" id="s8" data-next="s9"><b class="num">8</b><h3>Verdikt</h3>
+      <p>Porovná oba běhy test po testu. <b>Chyceno</b>, když aspoň jeden test prošel v kroku 6 a spadl v kroku 7. Jinak <b>nechyceno</b>.</p></div>
+
+    <div class="card l2 secret" id="s9" data-next="s9b"><b class="num">9</b><h3>Zápis detailu</h3><span class="tag s">obsah chyby</span>
+      <p>Do soukromého repa: chyba, zdůvodnění, padlé testy, logy, otisk (aby se chyba nikdy neopakovala).</p></div>
+
+    <div class="card l2 safe" id="s9b" data-next="s10" data-dash="s10"><b class="num">10</b><h3>Souhrn kola</h3><span class="tag g">jen souhrn</span>
+      <p>Soubor s povolenými poli, každé hodnota z pevného seznamu. Cokoli jiného se nezapíše.</p></div>
+
+    <div class="card l1 safe" id="s10" data-next="s11 s12"><b class="num">11</b><h3>n8n si přečte souhrn</h3><span class="tag g">jen souhrn</span>
+      <p>Další tik najde hotové kolo. Hlídač: když souhrn nepřijde do 4 hodin, pošle e-mail a měření zastaví.</p></div>
+
+    <div class="card l4 safe" id="s11"><b class="num">12</b><h3>E-mail s výsledkem</h3>
+      <p>Podle předmětu poznáš: výsledek měření / pád testu na čisté kopii / selhání prostředí. Odkaz na report v soukromém repu.</p></div>
+
+    <div class="card l3 safe" id="s12" data-next="s13"><b class="num">13</b><h3>Řádek na veřejné stránce</h3>
+      <p>Datum, oblast, verze sady, stav, chyceno / nechyceno. Skóre (chycené / platná kola) až od 5 platných kol.</p></div>
+    <div class="card l4" id="s13"><b class="num">14</b><h3>Stránka „Experiment“</h3><p>Otevřeš na telefonu nebo ukážeš na pohovoru.</p></div>
+
+    <div class="section">Jednou za měsíc: kritik</div>
+
+    <div class="card l1" id="c1" data-next="c2"><b class="num">K1</b><h3>Tik spustí kritika</h3><p>Jednou měsíčně.</p></div>
+    <div class="card l2 secret" id="c2" data-next="c3 c3m"><b class="num">K2</b><h3>Kritik přes Claude API</h3><span class="tag s">obsah chyby</span>
+      <p>Projde kola měsíce, hledá podezřelé verdikty (změna nic nezměnila, test spadl z jiného důvodu, chyba není praktická nebo se opakuje). Ke každému podezřelému kolu založí issue s vysvětlením pro neprogramátora.</p></div>
+    <div class="card l1 safe" id="c3m"><b class="num">K3</b><h3>Počet a čísla kol</h3><p>n8n pošle e-mail jen s počtem a čísly podezřelých kol.</p></div>
+    <div class="card l4 secret" id="c3" data-next="c4"><b class="num">K4</b><h3>Rozhodneš v prohlížeči</h3><span class="tag s">obsah chyby</span>
+      <p>V soukromém repu na GitHubu zaškrtneš: souhlasím / nesouhlasím / nevím, řiď se doporučením. Claude na PC u toho není.</p></div>
+    <div class="card l2 safe" id="c4" data-next="c5"><b class="num">K5</b><h3>Seznam zpochybněných kol</h3><p>Po každém zaškrtnutí se spočítá znovu, jen čísla kol.</p></div>
+    <div class="card l1 safe" id="c5" data-next="c6"><b class="num">K6</b><h3>Denní tik</h3><p>Přečte seznam a pošle ho na stránku.</p></div>
+    <div class="card l3 safe" id="c6"><b class="num">K7</b><h3>Kolo „zpochybněné“</h3><p>Zůstane vidět, do skóre se nepočítá.</p></div>
+  </div>
+</div>
+
+<div class="notes">
+  <h2>Proč je to takhle</h2>
+  <ul>
+    <li><b>Slepota:</b> obsah chyby existuje jen v červených krocích, tedy v soukromém repu. n8n, e-mail i stránka dostanou jen zelený souhrn. Claude na PC má klíč k n8n, proto přes n8n nesmí projít nic víc.</li>
+    <li><b>Proč n8n:</b> hlídá kolo zvenku (když spadne GitHub, sám o tom nedá vědět), drží rozpočet a stav mezi koly a posílá rozlišené e-maily.</li>
+    <li><b>Chyba se vyrábí před čistým během:</b> když Claude API nejde, kolo skončí dřív, než běží jakýkoli test. Opakování kola tak nikdy neopakuje pád testu.</li>
+    <li><b>Zastavení celého měření:</b> vyčerpaný strop, třetí neplatné kolo za sebou, hlídač. Znovu ho spustíš tlačítkem v n8n.</li>
+  </ul>
+</div>
+
+<script>
+// Draws arrows from each card to the cards listed in data-next; data-dash marks targets drawn dashed.
+function draw() {
+  const wrap = document.getElementById('wrap');
+  const svg = document.getElementById('arrows');
+  const base = wrap.getBoundingClientRect();
+  svg.innerHTML = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a6"/></marker></defs>';
+  const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height }; };
+  const link = (a, b, dashed) => {
+    const A = box(a), B = box(b);
+    let x1, y1, x2, y2;
+    if (Math.abs((A.x + A.w / 2) - (B.x + B.w / 2)) < 10) { // same lane: bottom to top
+      x1 = A.x + A.w / 2; y1 = A.y + A.h; x2 = B.x + B.w / 2; y2 = B.y;
+    } else { // other lane: side to side
+      const right = B.x > A.x;
+      x1 = right ? A.x + A.w : A.x; y1 = A.y + A.h / 2;
+      x2 = right ? B.x : B.x + B.w; y2 = B.y + Math.min(B.h / 2, 28);
+    }
+    const mx = (x1 + x2) / 2;
+    const d = Math.abs(y2 - y1) > 4 && Math.abs(x2 - x1) > 10 ? `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}` : `M${x1},${y1} L${x2},${y2}`;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#8a94a6'); p.setAttribute('stroke-width', '2');
+    if (dashed) p.setAttribute('stroke-dasharray', '6 5');
+    p.setAttribute('marker-end', 'url(#ah)');
+    svg.appendChild(p);
+  };
+  document.querySelectorAll('[data-next]').forEach((a) => {
+    const dash = (a.dataset.dash || '').split(' ');
+    a.dataset.next.split(' ').forEach((id) => { const b = document.getElementById(id); if (b) link(a, b, dash.includes(id)); });
+  });
+  document.querySelectorAll('[data-from]').forEach((b) => { const a = document.getElementById(b.dataset.from); if (a) link(a, b, false); });
+  link(document.getElementById('s2'), document.getElementById('m2'), false);
+}
+window.addEventListener('load', draw);
+window.addEventListener('resize', draw);
+</script>
+</body>
+</html>
