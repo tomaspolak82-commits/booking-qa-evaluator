@@ -7,7 +7,7 @@
 **Předává:** do Výsledku a do kroku 4: název přepínače sady, délku přípravy a každého běhu v minutách, cestu k `record.json` po běhu (`reports/last-run.json` a `reports/runs/<runId>/record.json`), jestli se databáze znovu založila, a text zkušební chyby (soubor, původní a nový úsek) pro `config/trial-bug.json`.
 
 ## Než začneš (Tomáš)
-1. Okno sady (`C:\git\projects\booking-qa-suite`) dostane tento text a změnu Tomáš schválí a pushne:
+1. Session QA Suite (Claude Code v `C:\git\projects\booking-qa-suite`) dostane tento text, až doběhnou testy QA Suite na GitHubu; změnu Tomáš schválí a pushne:
 
 ```
 Evaluator (booking-qa-evaluator) potřebuje v jednom jobu GitHub Actions pustit jádro dvakrát: jednou na čisté app_src, podruhé s jednou změnou v app_src. Teď to scripts/lib/run-suite.mjs odmítne (app.dirty -> REFUSED). Navrhni a udělej výslovné povolení: jen když GITHUB_ACTIONS=true a je nastavená proměnná prostředí (název zvol ty), HEAD app_src se pořád musí rovnat APP_COMMIT, změny v pracovní kopii jsou povolené, record.json má app.dirty=true a app.diffHash. Bez proměnné se nic nemění. Je to soubor soudce, takže postup schválení podle pravidel sady. Do evaluatoru nic nepiš; výsledek mi řekni: název proměnné a commit na main.
