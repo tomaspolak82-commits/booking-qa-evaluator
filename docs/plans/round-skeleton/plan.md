@@ -1,0 +1,45 @@
+# Hrubé kolo v Actions: plán
+
+Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti jen tento soubor, soubor svého kroku a architekturu z řádku Architektura.
+
+**Cíl:** v soukromém repu kol jde z GitHubu ručně spustit zkušební kolo: příprava, čistý běh jádra sady, zkušební chyba, druhý běh, verdikt po jednotlivých testech a záznam, a v logu Actions není nic z chyby.
+**Zadání:** `docs/spec.md` (P2, P5, P6, P9 část; R1, R2, R4, R9, R13), `docs/roadmap.md` řádek 1.
+**Přístup:** nejdřív základ repa s testem architektury, pak samostatný pokus v Actions, který ověří nejrizikovější předpoklad (sada pustí v jednom jobu dva běhy, druhý se změněnou aplikací). Logika verdiktu a souhrnu vznikne jako čisté funkce s testy, skript kola je jen spojí. Bez generátoru: chybu dodá pevná zkušební chyba.
+**Architektura:** `docs/architecture.md`
+
+## Platí pro všechny kroky
+- Node 24.16.0, ES moduly, testy `node:test` přes `npm test`; v části 1 žádná závislost z npm.
+- Sada `tomaspolak82-commits/booking-qa-suite`, aplikace `tomaspolak82-commits/massage-booking`; commit aplikace se čte ze sady (`scripts/lib/config.mjs`, `APP_COMMIT`), nikdy se nepíše ručně.
+- Sada se pouští jen svými skripty: `scripts/ci/retry.sh`, `scripts/ci/db-up.sh`, `scripts/ci-setup-db.mjs`, `scripts/ci-run.mjs`; aplikace musí ležet v `<sada>/app_src`.
+- Runner `ubuntu-24.04`, `timeout-minutes: 45` (předpoklad, změří krok 2).
+- Soukromé repo kol `tomaspolak82-commits/booking-qa-evaluator-runs`. Zkušební kola zapisují do `trials/<id>/`, nikdy do `rounds/`, `ledger.json` ani `summaries/` (otázka 3).
+- Zkušební značka v každé zkušební chybě: `QA-TRIAL-MARKER-5c1e`. Kontrola úniku hledá přesně tento text.
+- Podprocesu se před spuštěním odebere `GITHUB_STEP_SUMMARY` a `GITHUB_OUTPUT` (sada do nich jinak píše text výsledku).
+- Push do jakéhokoli repa jen po Tomášově „pushni“. Do repa sady ani aplikace evaluator nikdy nezapisuje (R9).
+
+## Kroky
+| # | Krok | Co půjde vidět nebo ověřit | Závisí na | Stav |
+|---|---|---|---|---|
+| 1 | [Základ repa a test architektury](01-repo-base.md) | `npm test` zelený; podstrčené porušení každého pravidla test shodí | – | čeká |
+| 2 | [Pokus v Actions: dva běhy v jednom jobu](02-actions-spike.md) | běh v soukromém repu: čistý běh zelený, druhý se zkušební chybou doběhne a má stejné testy; databáze znovu založená | Tomáš: otázky 2 a 4 | čeká na Tomáše |
+| 3 | [Verdikt a souhrn kola](03-verdict-summary.md) | testy R1, R2, stavů kola a kontroly souhrnu zelené | 1 | čeká |
+| 4 | [Skript kola a workflow](04-round-script.md) | `npm test` zelený včetně kontroly workflow (A8); skript kola projde nanečisto s podstrčenými výsledky | 2, 3, Tomáš: otázka 3 | čeká |
+| 5 | [První zkušební kolo v Actions](05-first-trial-round.md) | Tomáš spustí kolo v GitHubu, v `trials/<id>/` je verdikt `caught`, kontrola logu najde 0 značek; druhé spuštění stejného čísla nic neudělá | 4, Tomáš: otázka 4 (veřejné repo) | čeká |
+| 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 5 | čeká |
+
+## Předpoklady a otázky
+Čísla otázek (2, 3, 4) jsou z konverzace 2026-12-17; odpovědi Tomáše se zapíšou sem k bodu.
+- **Sada odmítne druhý běh** (`scripts/lib/run-suite.mjs`: `app.dirty` → REFUSED). Bez přepínače v sadě kolo nejde. Návrh: sada přidá výslovné povolení změněné aplikace jen v Actions a jen s commitem `APP_COMMIT` (otázka 2). Mění se od kroku 2.
+- **Zkušební data čitelná z PC:** `trials/` a artefakty zkušebních běhů smí session evaluatoru číst (doplnění A11), zkušební chyba leží veřejně v `config/trial-bug.json` (doplnění tabulky Díly). Ostrá kola ji nikdy nepoužijí. Otázka 3, mění krok 4.
+- **Veřejné repo evaluatoru:** volající workflow potřebuje toto repo na GitHubu. Předpoklad: založí se jako veřejné v kroku 5 (otázka 4).
+- **Log jobu přes API:** předpoklad, že log dokončeného jobu jde stáhnout z dalšího jobu téhož běhu (`GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs`). Ověří krok 5; když ne, kontrola poběží jako samostatné workflow spuštěné po skončení kola (`workflow_run`).
+- **Souhrn ve zkušebním kole** má oblast `trial`; seznam oblastí `config/areas.json` vznikne v části 2, funkce souhrnu proto dostane povolené oblasti jako parametr.
+
+## Kde to nejspíš selže
+1. Text chyby nebo padlého testu projde do logu Actions nebo do souhrnu běhu (Playwright, `ci-run.mjs`, `GITHUB_STEP_SUMMARY`): test v kroku 1 (`exec.mjs`) a kontrola logu v kroku 5.
+2. Druhý běh nepustí všechny testy prvního (pád serveru, přerušení): stav `infra_fail` bez verdiktu, test v kroku 3.
+3. Zkušební chyba se nesestaví: stav `invalid`, test v kroku 3.
+4. Stejné číslo kola spuštěné dvakrát: druhé skončí bez práce, test v kroku 3 (funkce) a zkouška v kroku 5.
+5. Databáze z prvního běhu zůstane pro druhý: zkouška v kroku 2.
+
+## Rozhodnutí během práce
