@@ -1,6 +1,6 @@
 # booking-qa-evaluator: architektura
 
-Stav: 2026-12-17, návrh čeká na Tomáše. Mění se jen podle oddílu „Změna“ níže. Body zadání P1–P13 a pravidla R1–R13 jsou v `docs/spec.md`.
+Stav: 2026-12-17, návrh čeká na Tomáše (upraven po druhém názoru Codexu). Mění se jen podle oddílu „Změna“ níže. Body zadání P1–P13 a pravidla R1–R13 jsou v `docs/spec.md`.
 
 Slepota: tento soubor neobsahuje konkrétní chyby, témata ani pokyn generátoru a nesmí je obsahovat nikdy.
 
@@ -8,33 +8,47 @@ Slepota: tento soubor neobsahuje konkrétní chyby, témata ani pokyn generátor
 
 Tři místa, každé s jedním úkolem:
 
-1. **n8n** (Tomášův server): každých 15 minut jeden „tik“. Tik se podívá na stav v datové tabulce n8n a na veřejný `site/data/rounds.json` a rozhodne: nic, spustit kolo, zkontrolovat běžící kolo, opakovat po výpadku, ohlásit (hlídač 4 h), poslat e-mail, zapsat souhrn na veřejnou stránku. Kolo je „na řadě“, když od začátku posledního kola uplynuly 3 dny a je po 3:00; když n8n v tu dobu neběží, spustí kolo první tik po návratu (P1, P7). Tlačítko v n8n nastaví „na řadě hned“ a zruší zastavení.
-2. **Soukromé repo `booking-qa-evaluator-runs`**: obsahuje jen krátká volající workflow (`round.yml`, `critic.yml`), která volají znovupoužitelná workflow z tohoto veřejného repa na pevném commitu, a záznamy kol ve složce `rounds/`. Běh, logy a minuty patří soukromému repu.
+1. **n8n** (Tomášův server): každých 15 minut jeden „tik“. Tik se podívá do své datové tabulky a rozhodne: nic, spustit kolo, zkontrolovat běžící kolo, spustit znovu po výpadku přípravy, ohlásit (hlídač 4 h), poslat e-mail, zapsat souhrn na veřejnou stránku. Kolo je „na řadě“, když od začátku posledního kola uplynuly 3 dny a je po 3:00; když n8n v tu dobu neběží, spustí kolo první tik po návratu (P1, P7). Tlačítko v n8n nastaví „na řadě hned“ a zruší zastavení.
+2. **Soukromé repo `booking-qa-evaluator-runs`**: obsahuje jen krátká volající workflow (`round.yml`, `critic.yml`, `disputes.yml`), která volají znovupoužitelná workflow z tohoto veřejného repa na pevném commitu, a záznamy: `rounds/<id>/` (detail), `ledger.json` (otisky, oblasti a zdůvodnění vyrobených chyb pro generátor), `summaries/<id>.json` a `summaries/disputes.json` (jediné, co čte n8n). Běh, logy a minuty patří soukromému repu.
 3. **Toto veřejné repo**: veškerý kód (workflow volaná přes `workflow_call`, skripty kola, logika), export workflow n8n, veřejná stránka (GitHub Pages) a README.
 
-Průběh jednoho kola v Actions (jeden job, aby se příprava platila jednou):
-1. Stáhne sadu booking-qa-suite (aktuální `main`, zapíše commit a jeho datum jako verzi sady) a aplikaci na commitu, který má sada připnutý. Připraví prostředí stejnými vstupními skripty sady jako její workflow „E2E core“ (`scripts/ci/*`, `scripts/ci-setup-db.mjs`, `scripts/ci-run.mjs`).
-2. Čistý běh jádra. Zelený je stav `ok` nebo `known_bug`; jiný stav kolo ukončí bez verdiktu (P2, R1).
-3. Vybere oblast (R10), zavolá generátor přes Claude API, chybu ověří a použije; nejvýš 3 pokusy (P3, P4, R5, R12).
-4. Běh jádra na kopii s chybou a verdikt podle R2 (P5, P6).
-5. Detail zapíše do `rounds/<id>/` soukromého repa a vedle něj `summaries/<id>.json` jen s poli veřejného souhrnu.
+### Kolo v Actions
 
-n8n si přečte jen `summaries/<id>.json` (R13), podle něj pošle e-mail (P8) a přidá řádek do veřejného `site/data/rounds.json` (P10). Tím se veřejný soubor stává i stavem pro rozpočet, střídání oblastí a počítání neplatných kol za sebou; n8n si navíc drží jen běžící kolo a příznak zastavení.
+Číslo kola přidělí n8n a předá ho jako vstup spolu s commitem sady, který při prvním pokusu kola zjistí (aktuální `main`); opakovaný pokus téhož kola dostane stejné číslo i stejný commit. Workflow má skupinu souběhu `round` (běží nejvýš jedno kolo) a skript kola nejdřív zkontroluje, jestli `rounds/<id>/` už nemá konečný výsledek; když ano, skončí bez práce. Jeden job, aby se instalace platila jednou:
 
-Měsíční kritik (P13): tik ho jednou měsíčně spustí stejným způsobem. Kritik zapíše zprávu do soukromého repa a ke každému podezřelému kolu založí issue se zaškrtávátky „souhlasím / nesouhlasím / nevím“. n8n dostane jen počet a čísla kol. Každé další kolo zapíše do souhrnu seznam kol, která Tomáš svým zaškrtnutím zpochybnil, a n8n je na stránce označí.
+1. Stáhne toto repo na commitu, který mu předá volající workflow (stejný jako pin v `uses:`), sadu na předaném commitu a aplikaci na commitu, který má sada připnutý. Připraví prostředí vstupními skripty sady jako její workflow „E2E core“ (`scripts/ci/*`, `scripts/ci-setup-db.mjs`). Když příprava selže, kolo skončí `infra_fail` dřív, než běží jakýkoli test, a n8n ho smí spustit znovu (R8).
+2. Vybere oblast podle `ledger.json` (R10), zavolá generátor přes Claude API a chybu ověří (sestavení, změna kódu mimo komentáře a mezery, úplné zdůvodnění); nejvýš 3 pokusy (P3, P4, R5, R12). Chyba se pak vrátí zpátky, aplikace je zase čistá. Když Claude API nejde ani po krátkém opakování, kolo skončí `api_unavailable`; žádný test do té doby neběžel, takže opakování kola žádný test neopakuje (R8).
+3. Čistý běh jádra skriptem sady `scripts/ci-run.mjs`. Sada si při každém běhu sama znovu sestaví aplikaci, znovu založí databázi a spustí server (`scripts/lib/run-suite.mjs`). Zelený je stav `ok` nebo `known_bug`; jiný stav kolo ukončí bez verdiktu (P2, R1). Vyrobená chyba se tím nepoužije, ale v `ledger.json` zůstane jako spotřebovaná (R5).
+4. Použije chybu a druhý běh jádra stejným skriptem.
+5. Verdikt z výsledků po jednotlivých testech (`record.json` každého běhu: `id`, `status`, `expectedStatus`): chyceno, právě když aspoň jeden test se stejným `id` má na čisté kopii `passed` a na kopii s chybou `failed` nebo `timedOut` (R2). Když druhý běh neobsahuje všechny testy prvního (přerušený běh), kolo je `infra_fail` bez verdiktu.
+6. Detail zapíše do `rounds/<id>/`, doplní `ledger.json` a zapíše `summaries/<id>.json`.
+
+Všechny podprocesy (příprava, sestavení, Playwright, skripty sady) běží s výstupem do souborů v `rounds/<id>/logs/`; do logu Actions jde jen název kroku, stav a čísla (A5). Výpis neošetřené chyby jde také jen do souboru.
+
+### n8n
+
+Datová tabulka n8n drží: běžící kolo (číslo, commit sady, čas startu, pokus, čas prvního selhání), zastavení s důvodem a měsíční součty útraty a minut. Tik:
+- před spuštěním kola si v rozpočtu zarezervuje nejhorší cenu kola (3 pokusy generátoru s horní mezí tokenů podle `config/limits.json`, minuty podle `timeout-minutes`); když by rezervace přesáhla strop, kolo nespustí a pošle e-mail (R7, P12). Po souhrnu nahradí rezervaci skutečnou útratou a minutami; kolo bez souhrnu nechá v rozpočtu s nejhorší cenou.
+- spuštění: před každým spuštěním i opakováním zkontroluje přes API GitHubu, jestli běh s tímto číslem kola (v názvu běhu) už neexistuje. Opakuje jen `infra_fail` z přípravy a `api_unavailable`, s prodlužující se pauzou, nejdéle 2 h od prvního selhání; pak e-mail (P7, R8).
+- hlídač: kolo bez souhrnu 4 h od startu → e-mail a zastavení. Pozdní souhrn po zásahu hlídače se zapíše, ale e-mail o výsledku nepřijde podruhé (jeden konečný výsledek na kolo).
+- po souhrnu pošle e-mail (P8) a zapíše řádek do veřejného `site/data/rounds.json` (P10). Veřejný soubor je jen výstup, n8n z něj nic nečte.
+- jednou denně přečte `summaries/disputes.json` a označí zpochybněná kola na stránce; jednou měsíčně spustí kritika.
+
+Měsíční kritik (P13): zapíše zprávu do soukromého repa a ke každému podezřelému kolu založí issue se zaškrtávátky „souhlasím / nesouhlasím / nevím, řiď se doporučením“. Workflow `disputes.yml` v soukromém repu se spustí při každé úpravě issue, z odpovědí spočítá seznam zpochybněných kol a zapíše `summaries/disputes.json`; nejednoznačná odpověď (víc zaškrtnutých) kolo nezpochybní a v souboru je označená k vyřešení. n8n dostane z kritika jen počet a čísla kol.
 
 ## Díly
 
 | Díl | Složka | Za co odpovídá | Smí používat |
 |---|---|---|---|
-| logika | `src/` | čisté funkce bez vstupu a výstupu: verdikt a stav kola, výběr oblasti, otisk chyby, kontrola platnosti, veřejný souhrn | jen `src/`, `@babel/parser` |
-| běh | `runner/` | skripty kola a kritika v Actions: příprava, generátor, použití chyby, spuštění jádra, zápis záznamu | `src/`, `config/`, vestavěné moduly Node, `@anthropic-ai/sdk` (jen `runner/generate.mjs` a `runner/critic.mjs`) |
+| logika | `src/` | čisté funkce bez vstupu a výstupu: verdikt a stav kola, výběr oblasti, otisk chyby, kontrola platnosti, souhrn pro n8n a jeho kontrola, zpochybnění z odpovědí | jen `src/`, `@babel/parser` |
+| běh | `runner/` | skripty kola, kritika a zpochybnění v Actions: příprava, generátor, použití chyby, spuštění jádra, zápis záznamu, kontrola úniku | `src/`, `config/`, vestavěné moduly Node, `@anthropic-ai/sdk` (jen `runner/generate.mjs` a `runner/critic.mjs`) |
 | n8n | `n8n/` | `workflow.json` (export), `code/*.js` (zdroj každého Code uzlu, soběstačný), `deploy.mjs` | v `code/` nic (n8n neumí import); `deploy.mjs` vestavěné moduly Node |
 | stránka | `site/` | veřejná stránka: `index.html`, `style.css`, `app.js`, `lib/score.js`, `data/rounds.json` | jen `site/` |
-| nastavení | `config/` | `areas.json` (veřejný seznam oblastí, aspoň 8, a soubory aplikace v každé), `pricing.json` (ceny modelu pro výpočet útraty), `limits.json` (strop 5 USD, 1 000 minut, 3 pokusy, 4 h) | – |
-| workflow | `.github/workflows/` | `round.yml`, `critic.yml` (jen `workflow_call`), `ci.yml` (testy tohoto repa), `pages.yml` | `runner/` |
+| nastavení | `config/` | `areas.json` (veřejný seznam oblastí, aspoň 8, a soubory aplikace v každé), `pricing.json` (ceny modelu), `limits.json` (strop 5 USD, 1 000 minut, 3 pokusy, horní mez tokenů, 4 h) | – |
+| workflow | `.github/workflows/` | `round.yml`, `critic.yml`, `disputes.yml` (jen `workflow_call`), `ci.yml` (testy tohoto repa), `pages.yml` | `runner/` |
 | předloha soukromého repa | `runs-repo/` | volající workflow a README soukromého repa, přesně v té podobě, v jaké tam leží | – |
-| nástroje na PC | `scripts/` | kontrola úniku chyb (P9), porovnání `runs-repo/` se soukromým repem (jen složka `.github/`) | `src/`, vestavěné moduly Node |
+| nástroje na PC | `scripts/` | porovnání `runs-repo/` se soukromým repem (jen složka `.github/`) | vestavěné moduly Node |
+| nastavení Claude Code | `.claude/` | `settings.json` se zákazy čtení podle A11 | – |
 | testy | `tests/` | `node:test`, včetně `architecture.test.js` | vše |
 | dokumenty | `docs/` | zadání, architektura, plány, rozhodnutí | – |
 
@@ -45,15 +59,16 @@ V kořeni smí být jen `README.md`, `package.json`, `package-lock.json`, `.giti
 A1. Soubory leží jen ve složkách z tabulky Díly a importují jen to, co povoluje sloupec „Smí používat“. Test: `tests/architecture.test.js`.
 A2. `src/` a `site/lib/` nečtou soubory, nespouštějí procesy ani nevolají síť (žádný import `node:fs`, `node:child_process`, `node:net`, `node:http(s)` ani volání `fetch`). Test: `tests/architecture.test.js`.
 A3. Claude API volají jen `runner/generate.mjs` a `runner/critic.mjs`; klíč i pokyn generátoru čtou jen z proměnných prostředí (GitHub Secrets) a nikde v repu nejsou. Test: `tests/architecture.test.js` (import SDK a adresa `api.anthropic.com` jinde, čtení pokynu odjinud než z `process.env`).
-A4. Veřejný souhrn kola vyrábí jen `src/public-summary.js` z pevného seznamu polí (číslo kola, datum, oblast, verze sady, stav, zpochybněná kola, útrata v USD, minuty). Jiné pole neprojde. Test: `tests/public-summary.test.js` (R4, R13).
-A5. Skripty v `runner/` nepíšou do logu nic jiného než stav a čísla: výstup jen přes `runner/log.mjs`, který přijímá jen název kroku, stav a čísla. Obsah chyby, zdůvodnění a výstup generátoru jdou jen do souborů v `rounds/<id>/`. Test: `tests/architecture.test.js` (žádné `console.*` ani `process.stdout` v `runner/` mimo `log.mjs`) a `tests/log.test.js`.
+A4. Souhrn pro n8n vyrábí jen `src/public-summary.js` a před zápisem ho kontroluje podle pevného schématu: pole jen číslo kola, datum, oblast, commit a datum sady, stav, útrata, minuty; každá hodnota z uzavřeného seznamu nebo pevného formátu (oblast jen z `config/areas.json`, stav jen z tabulky Stavy kola, commit 40 znaků 0–9a–f, čísla, datum ISO). Souhrn, který neprojde, se nezapíše a kolo skončí `infra_fail`. Test: `tests/public-summary.test.js` (podstrčený text chyby v každém poli neprojde; R4, R13).
+A5. Do logu Actions jde jen název kroku, stav a čísla, a to jen přes `runner/log.mjs`. Podprocesy se spouštějí jen přes `runner/exec.mjs`, který jejich výstup i chybový výstup zapisuje do souboru; neošetřená chyba se zapíše do souboru a do logu jde jen „kód chyby“. Test: `tests/architecture.test.js` (v `runner/` žádné `console.*`, `process.stdout`/`stderr` ani `child_process` mimo `log.mjs` a `exec.mjs`) a provozní test se zkušební značkou ve zkušební chybě, po kterém se celý log běhu prohledá (`tests/` + část 1 roadmapy).
 A6. Kód každého Code uzlu v `n8n/workflow.json` je přesně obsah souboru v `n8n/code/` se stejným názvem jako uzel. Test: `tests/n8n-export.test.js`.
-A7. Workflow n8n nemá uzly AI, nevolá Claude API a z GitHubu čte jen `summaries/` a stav běhů. Test: `tests/n8n-export.test.js` (R13).
-A8. Workflow v `.github/workflows/` a `runs-repo/` mají nejmenší oprávnění, cizí repa stahují s `persist-credentials: false` a do repa sady ani aplikace nezapisují; zapisuje se jen do soukromého repa kol. Test: `tests/workflows.test.js` (R9).
+A7. Workflow n8n nemá uzly AI, nevolá Claude API a z GitHubu čte jen `summaries/` soukromého repa a seznam a stav běhů; zapisuje jen `site/data/rounds.json` tohoto repa. Test: `tests/n8n-export.test.js` (R13).
+A8. Workflow v `.github/workflows/` a `runs-repo/` mají nejmenší oprávnění, cizí repa stahují s `persist-credentials: false` a do repa sady ani aplikace nezapisují; zapisuje se jen do soukromého repa kol. Commit tohoto repa předaný volajícím workflow je stejný jako pin v jeho `uses:`. Test: `tests/workflows.test.js` (R9).
 A9. Závislosti jsou jen `@anthropic-ai/sdk` a `@babel/parser` s přesnou verzí bez `^` a `~`. Test: `tests/architecture.test.js`.
-A10. Rozhodnutí kola (verdikt, stav, výběr oblasti, otisk, platnost) a tiku n8n (co dělat, kdy opakovat, kdy zastavit, předmět e-mailu, rozpočet) jsou v testovaných funkcích v `src/` a `n8n/code/`, ne ve skriptech s vstupem a výstupem ani v nastavení uzlů n8n. Kontrola očima při kontrole souladu; test nechytí rozhodnutí schované v nastavení uzlu n8n (např. podmínka v uzlu If).
-A11. Sessions Claude Code tohoto repa nikdy nečtou `rounds/` ani `summaries/` soukromého repa, issue kritika ani běhy n8n s daty; ze soukromého repa smí číst jen `.github/` a seznam běhů. Kontrola očima a zákaz v `.claude/settings.json` tohoto repa; test nechytí čtení přes prohlížeč.
+A10. Rozhodnutí kola (verdikt, stav, výběr oblasti, otisk, platnost, zpochybnění) a tiku n8n (co dělat, kdy opakovat, kdy zastavit, předmět e-mailu, rezervace rozpočtu) jsou v testovaných funkcích v `src/` a `n8n/code/`, ne ve skriptech se vstupem a výstupem ani v nastavení uzlů n8n. Kontrola očima při kontrole souladu; test nechytí rozhodnutí schované v nastavení uzlu n8n (např. podmínka v uzlu If).
+A11. Sessions Claude Code tohoto repa nikdy nečtou `rounds/`, `ledger.json` ani `summaries/` soukromého repa, issue kritika ani běhy n8n s daty; ze soukromého repa smí číst jen `.github/` a seznam běhů. Kontrola úniku (P9) proto běží v Actions soukromého repa (`runner/leak-check.mjs`), ne na PC, a do logu píše jen počet nálezů. Zákaz v `.claude/settings.json` tohoto repa; test nechytí čtení přes prohlížeč.
 A12. Veřejná stránka počítá skóre jen funkcí `site/lib/score.js` z `site/data/rounds.json` (R3, R6, P10). Test: `tests/score.test.js`.
+A13. Otisk chyby se počítá z nejmenšího rozdílu mezi původním a změněným souborem (jen změněné řádky, bez mezer a odsazení), ne z textu, který generátor nabídl k náhradě; dvě různě široké náhrady se stejným výsledkem mají stejný otisk (R5). Test: `tests/fingerprint.test.js`.
 
 ## Stavy kola
 
@@ -62,20 +77,20 @@ A12. Veřejná stránka počítá skóre jen funkcí `site/lib/score.js` z `site
 | chyceno | `caught` | běh |
 | nechyceno | `not_caught` | běh |
 | neplatné | `invalid` | běh (3 neplatné pokusy) |
-| selhání prostředí | `infra_fail` | běh, nebo n8n po 2 h výpadku |
+| selhání prostředí | `infra_fail` | běh (příprava, přerušený běh, neplatný souhrn), nebo n8n po 2 h opakování |
 | pád testu na čisté kopii | `baseline_test_fail` | běh |
 | nesestavení aplikace | `baseline_build_fail` | běh |
 
-Mimo P6, jen v n8n: `budget_stop` (kolo se nespustilo, R7), `timeout` (hlídač, P7), `api_unavailable` (dočasný, běh ho vrátí, když Claude API nejde ani po krátkém opakování; n8n kolo spustí znovu s prodlužující se pauzou, nejdéle 2 h od prvního selhání, pak `infra_fail` a e-mail, R8).
+Mimo P6, jen v n8n: `budget_stop` (kolo se nespustilo, R7), `timeout` (hlídač, P7), `api_unavailable` (dočasný stav z běhu; n8n kolo spustí znovu, nejdéle 2 h od prvního selhání, pak `infra_fail` a e-mail, R8).
 
 ## Technika
 
 - Node 24.16.0 (stejná verze jako sada), JavaScript ES moduly bez TypeScriptu a bez sestavování, testy `node:test` (`npm test`). Důvod: méně dílů, které se můžou rozbít; sada používá stejnou verzi Node.
-- `@anthropic-ai/sdk`: oficiální knihovna, opakování a strukturovaný výstup; verze a model se ověří v dokumentaci při stavbě generátoru.
+- `@anthropic-ai/sdk`: oficiální knihovna, opakování a strukturovaný výstup; verze, model a horní mez tokenů se ověří v dokumentaci při stavbě generátoru.
 - `@babel/parser` (sada používá 8.1.7): rozpozná změnu jen v komentářích nebo mezerách porovnáním stromu kódu bez komentářů (P4).
-- Chyba je náhrada jednoho úseku v jednom souboru (soubor, původní text, nový text, zdůvodnění: změna, situace, důsledek). Otisk je SHA-256 ze souboru a obou textů bez mezer a odsazení (R5).
+- Chyba je náhrada jednoho úseku v jednom souboru (soubor, původní text, nový text, zdůvodnění: změna, situace, důsledek); otisk podle A13.
 - Stránka: čisté HTML, CSS a JavaScript, GitHub Pages z tohoto repa, česky.
-- n8n: stávající server z projektu n8n-automations, datová tabulka pro běžící kolo a zastavení, e-mail stávajícím způsobem serveru. Nahrávání jako v n8n-automations: skript uloží koncept, zveřejňuje Tomáš.
+- n8n: stávající server z projektu n8n-automations, datová tabulka pro běžící kolo, zastavení a rozpočet, e-mail stávajícím způsobem serveru. Nahrávání jako v n8n-automations: skript uloží koncept, zveřejňuje Tomáš.
 - Přístupy (každý až po Tomášově OK podle skillu `novy-klic`): klíč Claude API jen v Secrets soukromého repa, s limitem útraty v Claude Console; jemný token GitHubu pro n8n (spouštění workflow a čtení v soukromém repu, zápis do tohoto repa); v Actions jen `GITHUB_TOKEN` soukromého repa.
 - Nepoužívá se: AI uzly n8n, databáze, Docker, frameworky, TypeScript, druhé kopírování workflow sady (spouští se její vstupní skripty).
 
