@@ -1,6 +1,6 @@
 # booking-qa-evaluator: architektura
 
-Stav: 2026-12-17, návrh čeká na Tomáše (upraven po druhém názoru Codexu). Mění se jen podle oddílu „Změna“ níže. Body zadání P1–P13 a pravidla R1–R13 jsou v `docs/spec.md`.
+Stav: 2026-12-17, schváleno Tomášem (po druhém názoru Codexu). Mění se jen podle oddílu „Změna“ níže. Body zadání P1–P13 a pravidla R1–R13 jsou v `docs/spec.md`.
 
 Slepota: tento soubor neobsahuje konkrétní chyby, témata ani pokyn generátoru a nesmí je obsahovat nikdy.
 
@@ -30,10 +30,13 @@ Všechny podprocesy (příprava, sestavení, Playwright, skripty sady) běží s
 Datová tabulka n8n drží: běžící kolo (číslo, commit sady, čas startu, pokus, čas prvního selhání), zastavení s důvodem a měsíční součty útraty a minut. Tik:
 - před spuštěním kola si v rozpočtu zarezervuje nejhorší cenu kola (3 pokusy generátoru s horní mezí tokenů podle `config/limits.json`, minuty podle `timeout-minutes`); když by rezervace přesáhla strop, kolo nespustí a pošle e-mail (R7, P12). Po souhrnu nahradí rezervaci skutečnou útratou a minutami; kolo bez souhrnu nechá v rozpočtu s nejhorší cenou.
 - spuštění: před každým spuštěním i opakováním zkontroluje přes API GitHubu, jestli běh s tímto číslem kola (v názvu běhu) už neexistuje. Opakuje jen `infra_fail` z přípravy a `api_unavailable`, s prodlužující se pauzou, nejdéle 2 h od prvního selhání; pak e-mail (P7, R8).
-- vlastní chyba tiku (n8n nedosáhne na GitHub, neplatná odpověď) se počítá stejně jako výpadek: tik si zapíše čas prvního selhání, další tik to zkusí znovu a e-mail přijde až po 2 h trvání. n8n nemá chybové workflow, které by posílalo e-mail po každé spadlé exekuci (P7).
+- vlastní chyba tiku (n8n nedosáhne na GitHub, neplatná odpověď) se počítá stejně jako výpadek: tik ji připočte k počítadlu neúspěšných tiků za sebou, další tik to zkusí znovu a e-mail přijde až při 8 neúspěšných ticích za sebou (2 h); jeden úspěšný tik počítadlo vynuluje (Tomáš 2026-12-17). n8n nemá chybové workflow, které by posílalo e-mail po každé spadlé exekuci (P7).
+- e-mail, který chce Tomášovu akci, obsahuje větu „Otevři okno Claude Code ve složce … a napiš: …“ s hotovým textem (P8). Text sestaví funkce v `n8n/code/` jen z polí souhrnu a odkazu na běh, takže v něm obsah chyby být nemůže. Kam míří: problém sady (čistý běh červený) → `C:\git\projects\booking-qa-suite`, vše ostatní → `C:\git\projects\booking-qa-evaluator`.
 - hlídač: kolo bez souhrnu 4 h od startu → e-mail a zastavení. Pozdní souhrn po zásahu hlídače se zapíše, ale e-mail o výsledku nepřijde podruhé (jeden konečný výsledek na kolo).
 - po souhrnu pošle e-mail (P8) a zapíše řádek do veřejného `site/data/rounds.json` (P10). Veřejný soubor je jen výstup, n8n z něj nic nečte.
 - jednou denně přečte `summaries/disputes.json` a označí zpochybněná kola na stránce; jednou měsíčně spustí kritika.
+
+Hlídač zvenku (Tomáš 2026-12-17): když n8n vypadne na dny, jeho hlídač mlčí. Proto workflow `watchdog.yml` v tomto veřejném repu jednou denně podle plánu přečte `site/data/rounds.json`; když je poslední kolo starší než 4 dny, běh spadne a GitHub pošle Tomášovi e-mail o padlém běhu. Chybová zpráva běhu obsahuje stejnou větu „Otevři okno Claude Code ve složce … a napiš: …“.
 
 Měsíční kritik (P13): zapíše zprávu do soukromého repa a ke každému podezřelému kolu založí issue se zaškrtávátky „souhlasím / nesouhlasím / nevím, řiď se doporučením“. Workflow `disputes.yml` v soukromém repu se spustí při každé úpravě issue, z odpovědí spočítá seznam zpochybněných kol a zapíše `summaries/disputes.json`; nejednoznačná odpověď (víc zaškrtnutých) kolo nezpochybní a v souboru je označená k vyřešení. n8n dostane z kritika jen počet a čísla kol.
 
@@ -46,7 +49,7 @@ Měsíční kritik (P13): zapíše zprávu do soukromého repa a ke každému po
 | n8n | `n8n/` | `workflow.json` (export), `code/*.js` (zdroj každého Code uzlu, soběstačný), `deploy.mjs` | v `code/` nic (n8n neumí import); `deploy.mjs` vestavěné moduly Node |
 | stránka | `site/` | veřejná stránka: `index.html`, `style.css`, `app.js`, `lib/score.js`, `data/rounds.json` | jen `site/` |
 | nastavení | `config/` | `areas.json` (veřejný seznam oblastí, aspoň 8, a soubory aplikace v každé), `pricing.json` (ceny modelu), `limits.json` (strop 5 USD, 1 000 minut, 3 pokusy, horní mez tokenů, 4 h) | – |
-| workflow | `.github/workflows/` | `round.yml`, `critic.yml`, `disputes.yml` (jen `workflow_call`), `ci.yml` (testy tohoto repa), `pages.yml` | `runner/` |
+| workflow | `.github/workflows/` | `round.yml`, `critic.yml`, `disputes.yml` (jen `workflow_call`), `ci.yml` (testy tohoto repa), `pages.yml`, `watchdog.yml` (hlídač zvenku) | `runner/` |
 | předloha soukromého repa | `runs-repo/` | volající workflow a README soukromého repa, přesně v té podobě, v jaké tam leží | – |
 | nástroje na PC | `scripts/` | porovnání `runs-repo/` se soukromým repem (jen složka `.github/`) | vestavěné moduly Node |
 | nastavení Claude Code | `.claude/` | `settings.json` se zákazy čtení podle A11 | – |
