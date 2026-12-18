@@ -9,4 +9,4 @@ Plán další části se píše, až je předchozí hotová a prošla kontrolou 
 | 3 | n8n: tik, spuštění a hlídání běhu, opakování po výpadku (8 tiků za sebou), hlídač, rozpočet, zastavení, tři druhy e-mailů s větou „otevři složku … a napiš …“, zápis souhrnu; hlídač zvenku v GitHubu (4 dny bez kola) | P1, P7, P8, P12, R7, R8, R13 | zatím ne | čeká |
 | 4 | Veřejná stránka a README: historie kol, skóre od 5 platných kol, vysvětlení slepoty a mezí | P10, P11, R3, R4, R6 | zatím ne | čeká |
 | 5 | Měsíční kritik a zpochybnění kol | P13 | zatím ne | čeká |
-| 6 | Slepota a ostrý start: kontrola úniku, zákaz v sadě pro soukromé repo, první ostré kolo, Tomášova kontrola | P9, P4 a P5 (člověk), R4, R11 | zatím ne | čeká |
+| 6 | Slepota a ostrý start: kontrola úniku, zákaz v sadě pro soukromé repo, zákaz `gh run view --log` a `gh run download` soukromého repa v `.claude/settings.json` tohoto repa (v části 1 povolené kvůli zkušebním během), první ostré kolo, Tomášova kontrola | P9, P4 a P5 (člověk), R4, R11 | zatím ne | čeká |

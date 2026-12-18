@@ -1,0 +1,293 @@
+// Architecture rules A1, A2, A3, A5 and A9 from docs/architecture.md.
+// Every check is a pure function over [{ path, text }] that returns findings;
+// each rule has a test on the real repo and a test with a planted violation.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { builtinModules } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+// --- Parts (table "Díly") -------------------------------------------------
+
+const ROOT_FILES = ['README.md', 'package.json', 'package-lock.json', '.gitignore', 'LICENSE'];
+
+// Order matters: the first matching prefix wins.
+const PARTS = [
+  { name: 'logic', prefix: 'src/' },
+  { name: 'runner', prefix: 'runner/' },
+  { name: 'n8n-code', prefix: 'n8n/code/' },
+  { name: 'n8n', prefix: 'n8n/' },
+  { name: 'site', prefix: 'site/' },
+  { name: 'config', prefix: 'config/' },
+  { name: 'workflows', prefix: '.github/workflows/' },
+  { name: 'runs-repo', prefix: 'runs-repo/' },
+  { name: 'scripts', prefix: 'scripts/' },
+  { name: 'claude', prefix: '.claude/' },
+  { name: 'tests', prefix: 'tests/' },
+  { name: 'docs', prefix: 'docs/' },
+];
+
+const SDK = '@anthropic-ai/sdk';
+const PARSER = '@babel/parser';
+const API_FILES = ['runner/generate.mjs', 'runner/critic.mjs'];
+
+export function partOf(file) {
+  if (ROOT_FILES.includes(file)) return 'root';
+  const part = PARTS.find((p) => file.startsWith(p.prefix));
+  return part ? part.name : null;
+}
+
+// What a part may import, besides files of its own part ("Smí používat").
+// Returns null when allowed, otherwise a reason.
+function importRule(file, part, target) {
+  switch (part) {
+    case 'tests':
+      return null;
+    case 'logic':
+      if (target.kind === 'package' && target.name === PARSER) return null;
+      return 'src/ may import only src/ and @babel/parser';
+    case 'runner':
+      if (target.kind === 'builtin') return null;
+      if (target.kind === 'local' && ['logic', 'config'].includes(target.part)) return null;
+      if (target.kind === 'package' && target.name === SDK && API_FILES.includes(file)) return null;
+      return 'runner/ may import only src/, config/, Node built-ins and the SDK in generate/critic';
+    case 'n8n-code':
+      return 'n8n/code/ may not import anything (n8n cannot import)';
+    case 'n8n':
+      if (file === 'n8n/deploy.mjs' && target.kind === 'builtin') return null;
+      return 'n8n/ may import only Node built-ins in deploy.mjs';
+    case 'scripts':
+      if (target.kind === 'builtin') return null;
+      return 'scripts/ may import only Node built-ins';
+    case 'site':
+      return 'site/ may import only site/';
+    default:
+      return `${part} may not import anything`;
+  }
+}
+
+// --- Import parsing --------------------------------------------------------
+
+const CODE_EXT = /\.(m?js|cjs)$/;
+
+const IMPORT_PATTERNS = [
+  /\bimport\s+[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]/g, // import x from 'a'
+  /\bexport\s+[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]/g, // export x from 'a'
+  /\bimport\s*['"]([^'"]+)['"]/g, // import 'a'
+  /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g, // import('a')
+  /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g, // require('a')
+];
+
+export function importsOf(text) {
+  const found = new Set();
+  for (const pattern of IMPORT_PATTERNS) {
+    for (const match of text.matchAll(pattern)) found.add(match[1]);
+  }
+  return [...found];
+}
+
+const BUILTINS = new Set(builtinModules);
+
+function packageName(spec) {
+  const parts = spec.split('/');
+  return spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
+}
+
+export function classify(file, spec) {
+  if (spec.startsWith('node:') || BUILTINS.has(spec) || BUILTINS.has(spec.split('/')[0])) {
+    return { kind: 'builtin', name: spec.replace(/^node:/, '') };
+  }
+  if (spec.startsWith('.') || spec.startsWith('/')) {
+    const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(file), spec));
+    return { kind: 'local', path: resolved, part: partOf(resolved) };
+  }
+  return { kind: 'package', name: packageName(spec) };
+}
+
+// --- Checks ----------------------------------------------------------------
+
+// A1: location of every file and imports between parts.
+export function checkA1(files) {
+  const findings = [];
+  for (const { path: file, text } of files) {
+    const part = partOf(file);
+    if (part === null) {
+      findings.push(`A1: ${file} is outside the parts listed in docs/architecture.md`);
+      continue;
+    }
+    if (!CODE_EXT.test(file)) continue;
+    for (const spec of importsOf(text)) {
+      const target = classify(file, spec);
+      if (target.kind === 'local' && target.part === part && part !== 'n8n-code') continue;
+      if (target.kind === 'local' && target.part === null) {
+        findings.push(`A1: ${file} imports ${spec}, which is outside every part`);
+        continue;
+      }
+      const reason = importRule(file, part, target);
+      if (reason) findings.push(`A1: ${file} imports ${spec}: ${reason}`);
+    }
+  }
+  return findings;
+}
+
+// A2: src/ and site/lib/ have no file system, processes or network.
+const A2_FORBIDDEN = ['fs', 'child_process', 'net', 'http', 'https'];
+
+export function checkA2(files) {
+  const findings = [];
+  for (const { path: file, text } of files) {
+    if (!(file.startsWith('src/') || file.startsWith('site/lib/')) || !CODE_EXT.test(file)) continue;
+    for (const spec of importsOf(text)) {
+      const base = spec.replace(/^node:/, '').split('/')[0];
+      if (A2_FORBIDDEN.includes(base)) findings.push(`A2: ${file} imports ${spec}`);
+    }
+    if (/\bfetch\s*\(/.test(text)) findings.push(`A2: ${file} calls fetch(`);
+  }
+  return findings;
+}
+
+// A3: Claude API only in runner/generate.mjs and runner/critic.mjs.
+// Reading the generator prompt only from process.env is added in part 2.
+export function checkA3(files) {
+  const findings = [];
+  for (const { path: file, text } of files) {
+    if (API_FILES.includes(file) || file.startsWith('tests/') || file.startsWith('docs/')) continue;
+    if (CODE_EXT.test(file) && importsOf(text).some((s) => packageName(s) === SDK)) {
+      findings.push(`A3: ${file} imports ${SDK}`);
+    }
+    if (text.includes('api.anthropic.com')) findings.push(`A3: ${file} contains api.anthropic.com`);
+  }
+  return findings;
+}
+
+// A5: in runner/ only log.mjs writes output and only exec.mjs starts processes.
+const A5_ALLOWED = ['runner/log.mjs', 'runner/exec.mjs'];
+const A5_FORBIDDEN = [/\bconsole\./, /\bprocess\.stdout\b/, /\bprocess\.stderr\b/, /child_process/];
+
+export function checkA5(files) {
+  const findings = [];
+  for (const { path: file, text } of files) {
+    if (!file.startsWith('runner/') || A5_ALLOWED.includes(file)) continue;
+    for (const pattern of A5_FORBIDDEN) {
+      if (pattern.test(text)) findings.push(`A5: ${file} uses ${pattern.source.replace(/\\[b.]/g, '')}`);
+    }
+  }
+  return findings;
+}
+
+// A9: only the two allowed dependencies, pinned to an exact version.
+const A9_ALLOWED = [SDK, PARSER];
+
+export function checkA9(files) {
+  const pkg = files.find((f) => f.path === 'package.json');
+  if (!pkg) return ['A9: package.json is missing'];
+  const json = JSON.parse(pkg.text);
+  const findings = [];
+  for (const field of ['dependencies', 'devDependencies']) {
+    for (const [name, version] of Object.entries(json[field] ?? {})) {
+      if (!A9_ALLOWED.includes(name)) findings.push(`A9: ${field} has ${name}, which is not allowed`);
+      if (!/^\d+\.\d+\.\d+$/.test(version)) findings.push(`A9: ${name} has version ${version}, not exact`);
+    }
+  }
+  for (const field of ['optionalDependencies', 'peerDependencies', 'bundleDependencies', 'bundledDependencies']) {
+    if (json[field] && Object.keys(json[field]).length) findings.push(`A9: package.json has ${field}`);
+  }
+  return findings;
+}
+
+// --- Real repository ------------------------------------------------------
+
+function repoFiles() {
+  const out = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  return out
+    .split('\0')
+    .filter(Boolean)
+    .filter((file) => existsSync(path.join(ROOT, file)))
+    .map((file) => ({ path: file, text: readFileSync(path.join(ROOT, file), 'utf8') }));
+}
+
+const files = repoFiles();
+
+test('repo file list is not empty and contains package.json', () => {
+  assert.ok(files.some((f) => f.path === 'package.json'));
+  assert.ok(files.some((f) => f.path === 'tests/architecture.test.js'));
+});
+
+for (const [rule, check] of Object.entries({ A1: checkA1, A2: checkA2, A3: checkA3, A5: checkA5, A9: checkA9 })) {
+  test(`${rule}: the repository follows the rule`, () => {
+    assert.deepEqual(check(files), []);
+  });
+}
+
+// --- Planted violations ----------------------------------------------------
+
+const f = (p, text = '') => ({ path: p, text });
+
+test('A1 catches a file outside the parts', () => {
+  assert.equal(checkA1([f('notes.txt')]).length, 1);
+  assert.equal(checkA1([f('.github/dependabot.yml')]).length, 1);
+  assert.deepEqual(checkA1([f('README.md'), f('docs/x.md'), f('.claude/settings.json')]), []);
+});
+
+test('A1 catches forbidden imports between parts', () => {
+  assert.equal(checkA1([f('src/verdict.js', "import { run } from '../runner/exec.mjs';")]).length, 1);
+  assert.equal(checkA1([f('src/verdict.js', "import { readFileSync } from 'node:fs';")]).length, 1);
+  assert.equal(checkA1([f('site/app.js', "import x from '../src/score.js';")]).length, 1);
+  assert.equal(checkA1([f('n8n/code/tick.js', "const x = require('./helper.js');")]).length, 1);
+  assert.equal(checkA1([f('scripts/compare.mjs', "import x from '../runner/log.mjs';")]).length, 1);
+  assert.equal(checkA1([f('runner/round.mjs', "import Anthropic from '@anthropic-ai/sdk';")]).length, 1);
+  assert.equal(checkA1([f('runner/round.mjs', "const m = await import('left-pad');")]).length, 1);
+});
+
+test('A1 allows imports permitted by the table', () => {
+  const ok = [
+    f('src/verdict.js', "import { parse } from '@babel/parser';\nimport { x } from './state.js';"),
+    f('runner/round.mjs', "import { verdict } from '../src/verdict.js';\nimport fs from 'node:fs';"),
+    f('runner/generate.mjs', "import Anthropic from '@anthropic-ai/sdk';"),
+    f('runner/round.mjs', "import limits from '../config/limits.json' with { type: 'json' };"),
+    f('n8n/deploy.mjs', "import { readFileSync } from 'node:fs';"),
+    f('site/app.js', "import { score } from './lib/score.js';"),
+    f('tests/x.test.js', "import { run } from '../runner/exec.mjs';"),
+  ];
+  assert.deepEqual(checkA1(ok), []);
+});
+
+test('A2 catches file system, processes and network in src/ and site/lib/', () => {
+  assert.equal(checkA2([f('src/a.js', "import fs from 'fs';")]).length, 1);
+  assert.equal(checkA2([f('src/a.js', "import { readFile } from 'node:fs/promises';")]).length, 1);
+  assert.equal(checkA2([f('src/a.js', "import { spawn } from 'node:child_process';")]).length, 1);
+  assert.equal(checkA2([f('site/lib/score.js', "import https from 'https';")]).length, 1);
+  assert.equal(checkA2([f('site/lib/score.js', "const r = await fetch('/x');")]).length, 1);
+  assert.deepEqual(checkA2([f('site/app.js', "const r = await fetch('data/rounds.json');")]), []);
+});
+
+test('A3 catches the Claude API outside generate.mjs and critic.mjs', () => {
+  assert.equal(checkA3([f('runner/round.mjs', "import Anthropic from '@anthropic-ai/sdk';")]).length, 1);
+  assert.equal(checkA3([f('n8n/code/tick.js', "const u = 'https://api.anthropic.com/v1/messages';")]).length, 1);
+  assert.equal(checkA3([f('n8n/workflow.json', '{"url": "https://api.anthropic.com/v1"}')]).length, 1);
+  assert.deepEqual(checkA3([f('runner/critic.mjs', "import Anthropic from '@anthropic-ai/sdk';")]), []);
+});
+
+test('A5 catches output and processes in runner/ outside log.mjs and exec.mjs', () => {
+  assert.equal(checkA5([f('runner/tmp-violation.mjs', "console.log('x');")]).length, 1);
+  assert.equal(checkA5([f('runner/round.mjs', "process.stdout.write('x');")]).length, 1);
+  assert.equal(checkA5([f('runner/round.mjs', "process.stderr.write('x');")]).length, 1);
+  assert.equal(checkA5([f('runner/round.mjs', "import { spawn } from 'node:child_process';")]).length, 1);
+  assert.deepEqual(checkA5([f('runner/log.mjs', "process.stdout.write('x');")]), []);
+  assert.deepEqual(checkA5([f('runner/exec.mjs', "import { spawn } from 'node:child_process';")]), []);
+});
+
+test('A9 catches other dependencies and loose versions', () => {
+  const pkg = (deps) => [f('package.json', JSON.stringify(deps))];
+  assert.equal(checkA9(pkg({ dependencies: { 'left-pad': '1.3.0' } })).length, 1);
+  assert.equal(checkA9(pkg({ dependencies: { '@anthropic-ai/sdk': '^1.0.0' } })).length, 1);
+  assert.equal(checkA9(pkg({ devDependencies: { '@babel/parser': '~8.1.7' } })).length, 1);
+  assert.deepEqual(checkA9(pkg({ dependencies: { '@anthropic-ai/sdk': '1.2.3', '@babel/parser': '8.1.7' } })), []);
+});

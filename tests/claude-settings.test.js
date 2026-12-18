@@ -1,0 +1,34 @@
+// A11: sessions of this repo must not read round data of the private runs repo.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const settingsUrl = new URL('../.claude/settings.json', import.meta.url);
+
+const PATTERNS = [
+  'gh api *booking-qa-evaluator-runs/contents/rounds*',
+  'gh api *booking-qa-evaluator-runs/contents/ledger.json*',
+  'gh api *booking-qa-evaluator-runs/contents/summaries*',
+  'gh api *booking-qa-evaluator-runs/git/*',
+  'gh api *booking-qa-evaluator-runs/issues*',
+  'gh issue *booking-qa-evaluator-runs*',
+  'git clone *booking-qa-evaluator-runs*',
+  'gh repo clone *booking-qa-evaluator-runs*',
+];
+
+test('.claude/settings.json is valid JSON with a deny list', () => {
+  const settings = JSON.parse(readFileSync(settingsUrl, 'utf8'));
+  assert.ok(Array.isArray(settings.permissions?.deny));
+});
+
+test('.claude/settings.json denies every A11 rule for Bash and PowerShell', () => {
+  const deny = JSON.parse(readFileSync(settingsUrl, 'utf8')).permissions.deny;
+  for (const tool of ['Bash', 'PowerShell']) {
+    for (const pattern of PATTERNS) assert.ok(deny.includes(`${tool}(${pattern})`), `missing ${tool}(${pattern})`);
+  }
+});
+
+test('.claude/settings.json has no allow rules that could widen access', () => {
+  const settings = JSON.parse(readFileSync(settingsUrl, 'utf8'));
+  assert.deepEqual(settings.permissions.allow ?? [], []);
+});

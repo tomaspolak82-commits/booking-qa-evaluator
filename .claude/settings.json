@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(gh api *booking-qa-evaluator-runs/contents/rounds*)",
+      "Bash(gh api *booking-qa-evaluator-runs/contents/ledger.json*)",
+      "Bash(gh api *booking-qa-evaluator-runs/contents/summaries*)",
+      "Bash(gh api *booking-qa-evaluator-runs/git/*)",
+      "Bash(gh api *booking-qa-evaluator-runs/issues*)",
+      "Bash(gh issue *booking-qa-evaluator-runs*)",
+      "Bash(git clone *booking-qa-evaluator-runs*)",
+      "Bash(gh repo clone *booking-qa-evaluator-runs*)",
+      "PowerShell(gh api *booking-qa-evaluator-runs/contents/rounds*)",
+      "PowerShell(gh api *booking-qa-evaluator-runs/contents/ledger.json*)",
+      "PowerShell(gh api *booking-qa-evaluator-runs/contents/summaries*)",
+      "PowerShell(gh api *booking-qa-evaluator-runs/git/*)",
+      "PowerShell(gh api *booking-qa-evaluator-runs/issues*)",
+      "PowerShell(gh issue *booking-qa-evaluator-runs*)",
+      "PowerShell(git clone *booking-qa-evaluator-runs*)",
+      "PowerShell(gh repo clone *booking-qa-evaluator-runs*)"
+    ]
+  }
+}
