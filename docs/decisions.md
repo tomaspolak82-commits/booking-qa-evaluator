@@ -54,3 +54,10 @@
 - **Proč:** rozhodování v testovaných funkcích, jedna kopie kódu kola, žádné opakování testů. Číslo běhu po spuštění GitHub podle nalezené dokumentace nevrací, n8n ho najde podle čísla kola v názvu běhu a před každým spuštěním kontroluje, jestli už neběží.
 - **Co to stojí, když je to špatně:** tik dělá asi 96 běhů n8n denně (úspěšné neukládat); rezervace nejhorší ceny může kolo zastavit dřív, než by skutečná útrata strop překročila.
 - **Přehodnotit:** po prvních 10 kolech podle minut a počtu opakování.
+
+## 2026-12-18 Úpravy po druhém názoru na koncept (Codex gpt-6.3-astra high, Gemini 4 Neon high)
+
+- **Co:** (1) Konečný výsledek kola (`verdict.json`) se zapíše, jen když začal čistý běh jádra; selhání přípravy a `api_unavailable` zapíšou jen záznam pokusu a název běhu nese číslo kola i pokusu. Opravuje rozpor v architektuře: `infra_fail` byl konečný stav, takže opakování po výpadku přípravy by skončilo bez práce, a kontrola „běh s tímto číslem kola už existuje“ by opakování nepustila. (2) Volající workflow v soukromém repu má i `actions: read` (volané workflow oprávnění jen snižuje, dokumentace GitHubu). Job měření nemá token pro zápis, zápis záznamu dělá samostatný job. (3) Pokus v kroku 2 pustí kontrolní druhý čistý běh a změří falešné „chyceno“ z nestabilních testů; patch zkušební chyby je v souboru, ne ve skriptu workflow (GitHub vypisuje skript kroku do logu). (4) `runner/exec.mjs` odebírá i `GITHUB_ENV` a `GITHUB_PATH`.
+- **Proč:** ověřené nálezy obou konzultantů; odpovědi ve scratchpadu session 2026-12-18 (`druhy-nazor-2026-12-18-koncept`).
+- **Co to stojí, když je to špatně:** kontrolní běh přidá asi 8 minut k jednorázovému pokusu; rozdělení jobů přidá předání artefaktu.
+- **Přehodnotit:** když kontrolní běh ukáže nestabilní testy, R2 potřebuje změnu (Tomáš).

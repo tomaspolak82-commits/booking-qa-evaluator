@@ -14,7 +14,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 - Runner `ubuntu-24.04`, `timeout-minutes: 45` (předpoklad, změří krok 2).
 - Soukromé repo kol `tomaspolak82-commits/booking-qa-evaluator-runs`. Zkušební kola zapisují do `trials/<id>/`, nikdy do `rounds/`, `ledger.json` ani `summaries/`.
 - Zkušební značka v každé zkušební chybě: `QA-TRIAL-MARKER-5c1e`. Kontrola úniku hledá přesně tento text.
-- Podprocesu se před spuštěním odebere `GITHUB_STEP_SUMMARY` a `GITHUB_OUTPUT` (sada do nich jinak píše text výsledku).
+- Podprocesu se před spuštěním odebere `GITHUB_STEP_SUMMARY`, `GITHUB_OUTPUT`, `GITHUB_ENV` a `GITHUB_PATH` (sada do nich jinak píše text výsledku).
 - Push do jakéhokoli repa jen po Tomášově „pushni“. Do repa sady ani aplikace evaluator nikdy nezapisuje (R9).
 
 ## Kroky

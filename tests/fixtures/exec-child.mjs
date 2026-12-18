@@ -5,7 +5,14 @@ import { run } from '../../runner/exec.mjs';
 const [logFile, mode] = process.argv.slice(2);
 let result;
 if (mode === 'env') {
-  result = await run(process.execPath, ['-e', "console.log(JSON.stringify({s: process.env.GITHUB_STEP_SUMMARY ?? null, o: process.env.GITHUB_OUTPUT ?? null}))"], { logFile });
+  const probe = [
+    'const e = process.env;',
+    'console.log(JSON.stringify({',
+    '  s: e.GITHUB_STEP_SUMMARY ?? null, o: e.GITHUB_OUTPUT ?? null,',
+    '  e: e.GITHUB_ENV ?? null, p: e.GITHUB_PATH ?? null,',
+    '}));',
+  ].join('\n');
+  result = await run(process.execPath, ['-e', probe], { logFile });
 } else if (mode === 'fail') {
   result = await run(process.execPath, ['-e', 'process.exit(3)'], { logFile });
 } else if (mode === 'missing') {

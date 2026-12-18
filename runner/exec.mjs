@@ -3,7 +3,8 @@
 import { spawn } from 'node:child_process';
 import { openSync, closeSync, writeSync } from 'node:fs';
 
-const STRIPPED = ['GITHUB_STEP_SUMMARY', 'GITHUB_OUTPUT'];
+// Files a step can write to change the job (summary, outputs, env, PATH).
+const STRIPPED = ['GITHUB_STEP_SUMMARY', 'GITHUB_OUTPUT', 'GITHUB_ENV', 'GITHUB_PATH'];
 
 export function run(command, args = [], { cwd, env = process.env, logFile } = {}) {
   if (!logFile) throw new Error('run: logFile is required');

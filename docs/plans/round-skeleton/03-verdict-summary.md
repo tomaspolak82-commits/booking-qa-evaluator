@@ -14,7 +14,7 @@
   2. `baseline.status` `build_fail` → `baseline_build_fail`;
   3. `baseline.status` `test_fail` → `baseline_test_fail` (R1);
   4. `mutant` je `null` nebo `infra_fail` → `infra_fail`;
-  5. `mutant.status` `build_fail` → `invalid` (P4: aplikace se s chybou musí sestavit);
+  5. `mutant.status` `build_fail` → `invalid` (P4: aplikace se s chybou musí sestavit). Před psaním testu zjisti v `scripts/lib/run-suite.mjs` sady, jaký stav sada vrátí, když se aplikace sestaví, ale server nenaběhne; chyba, která shodí start, je podle P4 `invalid`, ne `infra_fail` (nález druhého názoru 2026-12-18). Výsledek zapiš do Výsledku;
   6. nějaké `id` z `baseline.tests` chybí v `mutant.tests`, nebo má v mutantu stav `interrupted` / `not run` → `infra_fail` (přerušený běh);
   7. `caughtBy` = `id` s `status` i `expectedStatus` `passed` v `baseline` a `status` `failed` nebo `timedOut` v `mutant`; neprázdné → `caught`, jinak `not_caught` (R2).
 - [ ] Testy v `tests/verdict.test.js` (názvy ze spec, kde je mají):

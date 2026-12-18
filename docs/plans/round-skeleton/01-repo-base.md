@@ -6,7 +6,7 @@
 **Přebírá:** `docs/architecture.md` (tabulka Díly, A1–A13), `.gitignore`.
 **Předává:**
 - `runner/log.mjs`: `logStep(name, status, numbers = {})` vypíše jeden řádek `<name>: <status> k=v …`; `name` a `status` jen `/^[a-z0-9_ -]+$/i`, hodnoty v `numbers` jen konečná čísla, jinak vyhodí chybu. `guard(fn, errorFile)` spustí `fn`, neošetřenou chybu zapíše celou do `errorFile`, do logu jen `error: <kód>` (`error.code` nebo `unhandled`) a vrátí kód 1.
-- `runner/exec.mjs`: `run(command, args, { cwd, env, logFile })` → `{ code, durationMs }`; stdout i stderr jdou do `logFile` (připisuje), z `env` (výchozí `process.env`) vždy odebere `GITHUB_STEP_SUMMARY` a `GITHUB_OUTPUT`; nikdy nevyhazuje kvůli nenulovému kódu. Když se příkaz nespustí vůbec (chybí program), zapíše chybu do `logFile` a vrátí `{ code: null, durationMs, error: <error.code> }`.
+- `runner/exec.mjs`: `run(command, args, { cwd, env, logFile })` → `{ code, durationMs }`; stdout i stderr jdou do `logFile` (připisuje), z `env` (výchozí `process.env`) vždy odebere `GITHUB_STEP_SUMMARY`, `GITHUB_OUTPUT`, `GITHUB_ENV` a `GITHUB_PATH` (poslední dvě doplněny 2026-12-18 po druhém názoru); nikdy nevyhazuje kvůli nenulovému kódu. Když se příkaz nespustí vůbec (chybí program), zapíše chybu do `logFile` a vrátí `{ code: null, durationMs, error: <error.code> }`.
 
 ## Postup
 - [x] `package.json`: `"name": "booking-qa-evaluator"`, `"private": true`, `"type": "module"`, `"engines": { "node": "24.16.0" }`, `"scripts": { "test": "node --test tests/" }`, žádné `dependencies`. Ověř spuštěním: `npm test` s jedním prázdným testem v `tests/` vypíše `# tests 1`; když `node --test tests/` soubory nenajde, použij `node --test "tests/**/*.test.js"` a zapiš to do Výsledku.
