@@ -61,3 +61,10 @@
 - **Proč:** ověřené nálezy obou konzultantů; odpovědi ve scratchpadu session 2026-12-18 (`druhy-nazor-2026-12-18-koncept`).
 - **Co to stojí, když je to špatně:** kontrolní běh přidá asi 8 minut k jednorázovému pokusu; rozdělení jobů přidá předání artefaktu.
 - **Přehodnotit:** když kontrolní běh ukáže nestabilní testy, R2 potřebuje změnu (Tomáš).
+
+## 2026-12-18 Generátor chyb přes Gemini API (Tomáš)
+
+- **Co:** chyby do aplikace vymýšlí model Googlu přes placené Gemini API v GitHub Actions soukromého repa, ne Claude. Kritik zůstává zatím na Claude API, rozhodne se v části 5. Spec P3, P7, P12 a oddíl 7 upraveny; pravidla A3 a A9 (knihovna Claude) se změní v části 2, až se ověří knihovna Googlu.
+- **Proč:** testy sady píše Claude; chyby od stejného modelu by sdílely jeho slepá místa a skóre by bylo slabší (druhý názor Codexu i Gemini 2026-12-18). Placená úroveň Gemini API nepoužívá data k trénování, bezplatná ano (aistudio.google.com/docs/pricing, 2026-12-18).
+- **Co to stojí, když je to špatně:** další dodavatel, klíč a strop. Odhad útraty generátoru při 10 kolech měsíčně asi 1 až 2 USD (Hydrogen) nebo 2 až 4 USD (Neon); změří první kola.
+- **Přehodnotit:** když generátor vyrábí nepraktické chyby (kontrola prvních 5 kol, P4) nebo útrata přesáhne strop.
