@@ -11,7 +11,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 - Node 24.16.0, ES moduly, testy `node:test` přes `npm test`; v části 1 žádná závislost z npm.
 - Sada `tomaspolak82-commits/booking-qa-suite`, aplikace `tomaspolak82-commits/massage-booking`; commit aplikace se čte ze sady (`scripts/lib/config.mjs`, `APP_COMMIT`), nikdy se nepíše ručně.
 - Sada se pouští jen svými skripty: `scripts/ci/retry.sh`, `scripts/ci/db-up.sh`, `scripts/ci-setup-db.mjs`, `scripts/ci-run.mjs`; aplikace musí ležet v `<sada>/app_src`.
-- Runner `ubuntu-24.04`, `timeout-minutes: 45` (předpoklad, změří krok 2).
+- Runner `ubuntu-24.04`, `timeout-minutes: 45` (krok 2 změřil 20 minut se třemi běhy).
 - Soukromé repo kol `tomaspolak82-commits/booking-qa-evaluator-runs`. Zkušební kola zapisují do `trials/<id>/`, nikdy do `rounds/`, `ledger.json` ani `summaries/`.
 - Zkušební značka v každé zkušební chybě: `QA-TRIAL-MARKER-5c1e`. Kontrola úniku hledá přesně tento text.
 - Podprocesu se před spuštěním odebere `GITHUB_STEP_SUMMARY`, `GITHUB_OUTPUT`, `GITHUB_ENV` a `GITHUB_PATH` (sada do nich jinak píše text výsledku).
@@ -21,7 +21,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | # | Krok | Co půjde vidět nebo ověřit | Závisí na | Stav |
 |---|---|---|---|---|
 | 1 | [Základ repa a test architektury](01-repo-base.md) | `npm test` zelený; podstrčené porušení každého pravidla test shodí | – | hotový |
-| 2 | [Pokus v Actions: dva běhy v jednom jobu](02-actions-spike.md) | běh v soukromém repu: čistý běh zelený, druhý se zkušební chybou doběhne a má stejné testy; databáze znovu založená | Tomáš: „pushni“ do soukromého repa | čeká na Tomáše |
+| 2 | [Pokus v Actions: dva běhy v jednom jobu](02-actions-spike.md) | běh v soukromém repu: čistý běh zelený, druhý se zkušební chybou doběhne a má stejné testy; databáze znovu založená | Tomáš: „pushni“ do soukromého repa | hotový |
 | 3 | [Verdikt a souhrn kola](03-verdict-summary.md) | testy R1, R2, stavů kola a kontroly souhrnu zelené | 1 | čeká |
 | 4 | [Skript kola a workflow](04-round-script.md) | `npm test` zelený včetně kontroly workflow (A8); skript kola projde nanečisto s podstrčenými výsledky | 2, 3 | čeká |
 | 5 | [První zkušební kolo v Actions](05-first-trial-round.md) | Tomáš spustí kolo v GitHubu, v `trials/<id>/` je verdikt `caught`, kontrola logu najde 0 značek; druhé spuštění stejného čísla nic neudělá | 4, Tomáš: „pushni“ | čeká |

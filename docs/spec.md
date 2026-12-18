@@ -104,7 +104,7 @@ Automatizace běží bez Tomáše: n8n podle plánu řídí kolo, AI kroky volaj
 
 ## 8. Otevřené otázky
 
-- **Minuty GitHubu:** strop 1 000 minut je odhad; přepočítat, až bude změřená délka běhu jádra v Actions. Kola (čistý běh i běh s chybou) běží v soukromém repu a minuty se počítají; vlastní běhy sady při pushi běží ve veřejném repu sady, kde se podle dokumentace GitHubu nepočítají (ověřit při stavbě) **(Tomáš: „ještě uděláme výpočet“)**.
+- **Minuty GitHubu:** změřeno 2026-12-18: příprava 1,8 minuty, jeden běh jádra asi 6 minut, takže kolo (čistý běh a běh s chybou) asi 14 minut bez generátoru a 10 kol měsíčně asi 140 minut. Strop 1 000 minut má velkou rezervu; potvrdit po prvním celém kole. Kola (čistý běh i běh s chybou) běží v soukromém repu a minuty se počítají; vlastní běhy sady při pushi běží ve veřejném repu sady, kde se podle dokumentace GitHubu nepočítají (ověřit při stavbě) **(Tomáš: „ještě uděláme výpočet“)**.
 - **Jádro a síla měření:** zkušební chybu z prosince chytil jen test mimo jádro. Skóre tedy měří jádro, ne celou sadu, a README to musí říct. Přehodnotit po prvních 10 platných kolech.
 - **Ekvivalentní chyby:** změna, která chování aplikace nezmění, projde kontrolou platnosti (P4) a bude nechycená neprávem. V první verzi známá mez, na stránce s poznámkou; podezřelá kola hledá kritik (P13).
 - **Zkoušení při stavbě:** generátor se při stavbě zkouší jen na zkušebních chybách v oddělené zkušební kopii; ostrá kola žádnou z nich nepoužijí.
