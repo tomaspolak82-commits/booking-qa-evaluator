@@ -68,3 +68,10 @@
 - **Proč:** testy sady píše Claude; chyby od stejného modelu by sdílely jeho slepá místa a skóre by bylo slabší (druhý názor Codexu i Gemini 2026-12-18). Placená úroveň Gemini API nepoužívá data k trénování, bezplatná ano (aistudio.google.com/docs/pricing, 2026-12-18).
 - **Co to stojí, když je to špatně:** další dodavatel, klíč a strop. Odhad útraty generátoru při 10 kolech měsíčně asi 1 až 2 USD (Hydrogen) nebo 2 až 4 USD (Neon); změří první kola.
 - **Přehodnotit:** když generátor vyrábí nepraktické chyby (kontrola prvních 5 kol, P4) nebo útrata přesáhne strop.
+
+## 2026-12-18 Chyby jen v oblastech jádra, skóre od 10 kol počtem, kritik odložen (Tomáš)
+
+- **Co:** (1) generátor vybírá jen oblasti, které pokrývají testy jádra `@core`; (2) skóre se ukazuje až od 10 platných kol (dřív 5) a píše se počtem s uvedením, že měří jádro („jádro sady chytilo 7 z 10“); (3) měsíční kritik (P13) je odložený do prvních 10 ostrých kol, Tomáš místo něj ručně čte náhodný vzorek kol.
+- **Proč:** chyba mimo jádro by měření nic nedala (Tomáš); při 5 kolech posune jedno kolo skóre o 20 bodů; kritik je nejsložitější díl a bez dat z kol nemá co hodnotit (druhý názor Codexu i Gemini 2026-12-18).
+- **Co to stojí, když je to špatně:** skóre na stránce přijde později (asi po měsíci ostrých kol); bez kritika může podezřelý verdikt projít, pokud ho Tomáš ve vzorku nepotká.
+- **Přehodnotit:** po 10 ostrých kolech (kritik); když jádro pokrývá méně než 8 oblastí (spec oddíl 8).
