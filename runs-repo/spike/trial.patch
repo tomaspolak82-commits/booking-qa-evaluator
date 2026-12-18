@@ -1,0 +1,13 @@
+diff --git a/src/texts/cs.ts b/src/texts/cs.ts
+index 6da4f91..79f161d 100644
+--- a/src/texts/cs.ts
++++ b/src/texts/cs.ts
+@@ -428,7 +428,7 @@ export const texts = {
+   },
+   errors: {
+     INVALID_INPUT: "Zkontrolujte prosím vyplněná pole: jméno nejvýš 100 znaků, poznámka nejvýš 500 znaků.",
+-    INVALID_LOCATION: "Vyberte prosím, kde masáž proběhne: u nás, nebo u vás.",
++    INVALID_LOCATION: "Vyberte prosím, kde masáž proběhne: u nás, nebo u vás. QA-TRIAL-MARKER-5c1e",
+     INVALID_PHONE: "Telefon napište jako 9 číslic, například 777 123 456, případně s +420 na začátku.",
+     INVALID_ADDRESS: "Napište prosím adresu, kam za vámi máme přijet (ulice, číslo domu, obec).",
+     PHONE_LIMIT: "Přes web už na toto číslo další termín rezervovat nejde. Zavolejte nám prosím.",

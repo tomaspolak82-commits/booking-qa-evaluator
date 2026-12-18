@@ -3,20 +3,16 @@
 **Cíl:** je ověřené, že v jednom jobu soukromého repa jde připravit sadu jednou a pustit jádro dvakrát (čistě a se zkušební chybou), a víme, kolik to trvá minut.
 **Plní:** P2, P5
 **Soubory:** vytvořit `runs-repo/.github/workflows/spike.yml` a `runs-repo/spike/trial.patch` (dočasné, smaže je krok 4).
-**Přebírá:** přepínač sady pro běh se změněnou aplikací (otázka 2; přesný název proměnné doplň sem, až ho sada má na `main`).
+**Přebírá:** přepínač sady pro běh se změněnou aplikací: `QA_ALLOW_DIRTY_APP=1` (jen spolu s `GITHUB_ACTIONS=true`), commit sady `7f4b82d`, na `main` od 2026-12-18. `HEAD` aplikace se musí rovnat `APP_COMMIT`; nový soubor v `app_src` nejdřív `git -C app_src add`, jinak se běh odmítne; při `build_fail` nevznikne `record.json`.
 **Předává:** do Výsledku a do kroku 4: název přepínače sady, délku přípravy a každého běhu v minutách, cestu k `record.json` po běhu (`reports/last-run.json` a `reports/runs/<runId>/record.json`), jestli se databáze znovu založila, a text zkušební chyby (soubor, původní a nový úsek) pro `config/trial-bug.json`.
 
 ## Než začneš (Tomáš)
-1. Session QA Suite (Claude Code v `C:\git\projects\booking-qa-suite`) dostane tento text, až doběhnou testy QA Suite na GitHubu; změnu Tomáš schválí a pushne:
-
-```
-Evaluator (booking-qa-evaluator) potřebuje v jednom jobu GitHub Actions pustit jádro dvakrát: jednou na čisté app_src, podruhé s jednou změnou v app_src. Teď to scripts/lib/run-suite.mjs odmítne (app.dirty -> REFUSED). Navrhni a udělej výslovné povolení: jen když GITHUB_ACTIONS=true a je nastavená proměnná prostředí (název zvol ty), HEAD app_src se pořád musí rovnat APP_COMMIT, změny v pracovní kopii jsou povolené, record.json má app.dirty=true a app.diffHash. Bez proměnné se nic nemění. Je to soubor soudce, takže postup schválení podle pravidel sady. Do evaluatoru nic nepiš; výsledek mi řekni: název proměnné a commit na main.
-```
-2. Soukromé repo `booking-qa-evaluator-runs` existuje (otázka 4) a Tomáš napsal „pushni“ pro `spike.yml`.
+1. Hotovo 2026-12-18: přepínač v repu QA Suite je na `main`.
+2. Tomáš napíše „pushni“ pro `spike.yml` a `trial.patch` do soukromého repa `booking-qa-evaluator-runs` (repo je prázdné, půjde o první commit).
 
 ## Postup
-- [ ] Vyber zkušební chybu: v `massage-booking` na commitu `APP_COMMIT` najdi chování, které ověřuje aspoň jeden test `@core` sady (`grep -r "@core" tests/` v sadě), a navrhni náhradu jednoho úseku, která ho rozbije a obsahuje text `QA-TRIAL-MARKER-5c1e` (např. v textu odpovědi nebo hlášky). Aplikace se s ní musí sestavit.
-- [ ] `spike.yml`: `on: workflow_dispatch`, `permissions: contents: read`, `concurrency: spike`, job `ubuntu-24.04`, `timeout-minutes: 45`. Kroky:
+- [x] Vyber zkušební chybu: v `massage-booking` na commitu `APP_COMMIT` najdi chování, které ověřuje aspoň jeden test `@core` sady (`grep -r "@core" tests/` v sadě), a navrhni náhradu jednoho úseku, která ho rozbije a obsahuje text `QA-TRIAL-MARKER-5c1e` (např. v textu odpovědi nebo hlášky). Aplikace se s ní musí sestavit.
+- [x] `spike.yml`: `on: workflow_dispatch`, `permissions: contents: read`, `concurrency: spike`, job `ubuntu-24.04`, `timeout-minutes: 45`. Kroky:
   1. checkout sady (`main`, `persist-credentials: false`) do `suite`, přečti `APP_COMMIT` stejně jako `e2e-core.yml` sady, checkout aplikace do `suite/app_src`;
   2. Node 24.16.0, `npm ci` sady a aplikace, instalace Chromium, databáze, role: přesně jako `e2e-core.yml`, výstup každého příkazu do `out/setup.log` (`> … 2>&1`);
   3. běh 1: `node scripts/ci-run.mjs > ../out/run1.log 2>&1` s `GITHUB_STEP_SUMMARY=` prázdnou, ulož kód; zkopíruj `reports/result.json` a `reports/last-run.json` do `out/run1-*`;
@@ -27,6 +23,11 @@ Evaluator (booking-qa-evaluator) potřebuje v jednom jobu GitHub Actions pustit 
   8. do logu jen čísla: kódy běhů, počet testů všech běhů, počet ID z běhu 1 chybějících v běhu 2, počet testů passed→failed mezi během 1 a 1b a mezi během 1 a 2, počet výskytů značky v `out/`, minuty kroků;
   9. `actions/upload-artifact` se složkou `out/`, `retention-days: 7`.
 - [ ] Po Tomášově „pushni“ spusť běh (`gh workflow run spike.yml -R tomaspolak82-commits/booking-qa-evaluator-runs`), počkej na konec (`gh run watch`) a stáhni artefakt (zkušební data, otázka 3).
+
+## Rozdělané
+- Hotové a commitnuté: `spike.yml` a `trial.patch`. Chyba: `src/texts/cs.ts` řádek 431, hláška `INVALID_LOCATION` dostane na konec značku; má ji chytit test jádra TC-01-08. Patch jde na `APP_COMMIT` použít (`git apply --check`), výpočet čísel ověřen na vzorku ze záznamu sady, actionlint hlásí jen styl SC1007 (záměrně prázdné proměnné).
+- První krok po „pushni“: odeslat obsah `runs-repo/` do kořene soukromého repa. Repo se neklonuje (A11): ve scratchpadu `git init -b main`, zkopírovat soubory, commit, `git push`. Přes `gh api` workflow nejspíš nepůjde, token `gh` nemá rozsah `workflow`. `trial.patch` musí mít konce řádků LF (`git show HEAD:runs-repo/spike/trial.patch` je má).
+- Značka nesmí být ve `spike.yml` ani v komentáři: GitHub vypisuje text kroků `run:` do logu.
 
 ## Hotovo, když
 - [ ] `gh run view <id> -R …-runs --json conclusion` → `success`.

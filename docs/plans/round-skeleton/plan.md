@@ -21,14 +21,14 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | # | Krok | Co půjde vidět nebo ověřit | Závisí na | Stav |
 |---|---|---|---|---|
 | 1 | [Základ repa a test architektury](01-repo-base.md) | `npm test` zelený; podstrčené porušení každého pravidla test shodí | – | hotový |
-| 2 | [Pokus v Actions: dva běhy v jednom jobu](02-actions-spike.md) | běh v soukromém repu: čistý běh zelený, druhý se zkušební chybou doběhne a má stejné testy; databáze znovu založená | Tomáš: přepínač v sadě | čeká na Tomáše |
+| 2 | [Pokus v Actions: dva běhy v jednom jobu](02-actions-spike.md) | běh v soukromém repu: čistý běh zelený, druhý se zkušební chybou doběhne a má stejné testy; databáze znovu založená | Tomáš: „pushni“ do soukromého repa | čeká na Tomáše |
 | 3 | [Verdikt a souhrn kola](03-verdict-summary.md) | testy R1, R2, stavů kola a kontroly souhrnu zelené | 1 | čeká |
 | 4 | [Skript kola a workflow](04-round-script.md) | `npm test` zelený včetně kontroly workflow (A8); skript kola projde nanečisto s podstrčenými výsledky | 2, 3 | čeká |
 | 5 | [První zkušební kolo v Actions](05-first-trial-round.md) | Tomáš spustí kolo v GitHubu, v `trials/<id>/` je verdikt `caught`, kontrola logu najde 0 značek; druhé spuštění stejného čísla nic neudělá | 4, Tomáš: „pushni“ | čeká |
 | 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 5 | čeká |
 
 ## Předpoklady a otázky
-- **Sada odmítne druhý běh** (`scripts/lib/run-suite.mjs`: `app.dirty` → REFUSED). Sada přidá výslovné povolení změněné aplikace jen v Actions a jen s commitem `APP_COMMIT`; Tomáš souhlasil 2026-12-17, text pro okno sady je v kroku 2. Čeká se na název proměnné a commit sady.
+- **Sada odmítne druhý běh** (`scripts/lib/run-suite.mjs`: `app.dirty` → REFUSED). Sada přidá výslovné povolení změněné aplikace jen v Actions a jen s commitem `APP_COMMIT`; Tomáš souhlasil 2026-12-17, hotovo 2026-12-18: `QA_ALLOW_DIRTY_APP=1`, commit sady `7f4b82d`.
 - **Zkušební data čitelná z PC** (Tomáš souhlasil 2026-12-17): `trials/` a artefakty a logy zkušebních běhů smí session evaluatoru číst (doplnění A11), zkušební chyba leží veřejně v `config/trial-bug.json` (doplnění tabulky Díly). Ostrá kola ji nikdy nepoužijí. Zápis do architektury v kroku 4.
 - **Repa** (Tomáš souhlasil 2026-12-17): soukromé `booking-qa-evaluator-runs` založené 2026-12-17; toto repo se zveřejní v kroku 5 s README „rozpracováno“.
 - **Log jobu přes API:** předpoklad, že log dokončeného jobu jde stáhnout z dalšího jobu téhož běhu (`GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs`). Ověří krok 5; když ne, kontrola poběží jako samostatné workflow spuštěné po skončení kola (`workflow_run`).
