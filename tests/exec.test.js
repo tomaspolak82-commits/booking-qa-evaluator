@@ -104,14 +104,16 @@ test('guard: unhandled error goes to the file, log gets only the code', () => {
 });
 
 test('guard: a code that is not a code of Node is not logged', () => {
-  const errorFile = tmpFile('error.log');
-  const out = runScript([
-    `import { guard } from '${logModule}';`,
-    `const e = new Error('x'); e.code = '${MARKER}';`,
-    `process.exit(await guard(async () => { throw e; }, ${JSON.stringify(errorFile)}));`,
-  ].join('\n'));
-  assert.equal(out.status, 1);
-  assert.equal(out.stdout, 'error: unhandled\n');
+  for (const code of [MARKER, 'SOME_TEXT']) {
+    const errorFile = tmpFile('error.log');
+    const out = runScript([
+      `import { guard } from '${logModule}';`,
+      `const e = new Error('x'); e.code = '${code}';`,
+      `process.exit(await guard(async () => { throw e; }, ${JSON.stringify(errorFile)}));`,
+    ].join('\n'));
+    assert.equal(out.status, 1);
+    assert.equal(out.stdout, 'error: unhandled\n');
+  }
 });
 
 test('guard: error.code is logged when present', () => {

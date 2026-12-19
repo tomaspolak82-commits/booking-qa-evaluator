@@ -16,8 +16,24 @@ const FAILED = ['failed', 'timedOut'];
 // it apart from a broken environment. A port that is already used has another message and stays infra_fail.
 const SERVER_DID_NOT_START = /(Process from|Timed out waiting \d+ms from) config\.webServer/;
 
-// Playwright reports a crash of its own test process as a failed test. It says nothing about the app.
-const TEST_PROCESS_CRASHED = /worker process exited unexpectedly/;
+// Failures of the environment that the suite reports as failed tests: a crash of Playwright's own test process, a
+// database that refused or dropped the connection (library pg), a browser that did not start. They say nothing about
+// the app. Only the start of the message counts, because a text of the app may be inside it. Other errors of pg, such
+// as a violated constraint, can be caused by the app and stay failures of the test.
+const ENVIRONMENT_FAILURE = new RegExp(
+  '^(' +
+    [
+      'Error: worker process exited unexpectedly',
+      'error: password authentication failed for user ',
+      'error: terminating connection due to administrator command',
+      'Error: browserType\\.launch: ',
+    ].join('|') +
+    ')',
+);
+
+function brokenByEnvironment(run) {
+  return run.tests.some((t) => FAILED.includes(t.status) && ENVIRONMENT_FAILURE.test(t.error?.message ?? ''));
+}
 
 // Result of a round that began its tests and could not finish them.
 export const UNFINISHED_ROUND = { state: 'infra_fail', caughtBy: [] };
@@ -57,7 +73,9 @@ export function roundVerdict({ baseline, mutant }) {
 
   if (baseline === null || baseline.status === 'infra_fail') return without('infra_fail');
   if (baseline.status === 'build_fail') return without('baseline_build_fail');
-  if (baseline.status === 'test_fail') return without('baseline_test_fail');
+  if (baseline.status === 'test_fail') {
+    return without(brokenByEnvironment(baseline) ? 'infra_fail' : 'baseline_test_fail');
+  }
 
   if (mutant === null) return without('infra_fail');
   if (mutant.status === 'build_fail') return without('invalid');
@@ -69,8 +87,7 @@ export function roundVerdict({ baseline, mutant }) {
   const incomplete = baseline.tests.some(
     ({ id }) => !statusOnMutant.has(id) || UNFINISHED.includes(statusOnMutant.get(id)),
   );
-  const crashed = mutant.tests.some((t) => TEST_PROCESS_CRASHED.test(t.error?.message ?? ''));
-  if (incomplete || crashed) return without('infra_fail');
+  if (incomplete || brokenByEnvironment(mutant)) return without('infra_fail');
 
   const caughtBy = baseline.tests
     .filter((t) => t.status === 'passed' && t.expectedStatus === 'passed' && FAILED.includes(statusOnMutant.get(t.id)))

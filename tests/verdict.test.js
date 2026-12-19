@@ -79,14 +79,35 @@ test('an interrupted mutant run is infra_fail, even when another test failed', (
   }
 });
 
-test('a crashed test process is infra_fail, not a caught bug', () => {
-  // Text of Playwright 1.65.2, seen in runs of the suite on the clean app (2026-12-11 and 2026-12-16).
-  const message = 'Error: worker process exited unexpectedly (code=3221225794, signal=null)';
-  const state = (error) =>
-    roundVerdict({ baseline: green, mutant: run('test_fail', [{ ...t('a', 'failed'), error }, t('b', 'passed')]) }).state;
-  assert.equal(state({ message, location: null }), 'infra_fail');
-  assert.equal(state({ message: 'Error: expect(received).toBe(expected)', location: null }), 'caught');
+// Texts seen in runs of the suite on the clean app (2026-12-11 and 2026-12-16, Playwright 1.65.2).
+const ENVIRONMENT_FAILURES = [
+  'Error: worker process exited unexpectedly (code=3221225794, signal=null)',
+  'error: password authentication failed for user "massage_app"',
+  'error: terminating connection due to administrator command',
+  'Error: browserType.launch: Target page, context or browser has been closed',
+];
+// Failures a bug in the app can cause. The last two carry the text of a broken environment inside the message.
+const TEST_FAILURES = [
+  'Error: expect(received).toBe(expected)',
+  'error: new row for relation "audit_log" violates check constraint "audit_log_client_values_known"',
+  'Error: browserContext.newPage: Target crashed ',
+  'Error: expect(received).toBe(expected)\n\nReceived: "error: password authentication failed for user"',
+  'Error: expect(received).toBe(expected)\n\nReceived: "worker process exited unexpectedly"',
+];
+const failedWith = (error) => run('test_fail', [{ ...t('a', 'failed'), error }, t('b', 'passed')]);
+
+test('a crashed test process, a lost database or a browser that did not start is infra_fail, not a caught bug', () => {
+  const state = (error) => roundVerdict({ baseline: green, mutant: failedWith(error) }).state;
+  for (const message of ENVIRONMENT_FAILURES) assert.equal(state({ message, location: null }), 'infra_fail', message);
+  for (const message of TEST_FAILURES) assert.equal(state({ message, location: null }), 'caught', message);
   assert.equal(state(null), 'caught');
+});
+
+test('a clean run broken by the environment is infra_fail, not a failure of the suite', () => {
+  const state = (error) => roundVerdict({ baseline: failedWith(error), mutant: null }).state;
+  for (const message of ENVIRONMENT_FAILURES) assert.equal(state({ message, location: null }), 'infra_fail', message);
+  for (const message of TEST_FAILURES) assert.equal(state({ message, location: null }), 'baseline_test_fail', message);
+  assert.equal(state(null), 'baseline_test_fail');
 });
 
 test('a bug that stops the app from starting is invalid, other failures of the environment are not', () => {
