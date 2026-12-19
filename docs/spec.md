@@ -67,12 +67,13 @@ Každý bod: návrh Clauda → odpověď Tomáše (ano / jinak: … / je mi jedn
 11. Rozhodnutí o kole, které označil kritik, zapíše Tomáš sám v prohlížeči na GitHubu v soukromém repu zaškrtnutím, bez Clauda na PC, aby ten konkrétní chyby neviděl. → ano, zaškrtávátka „souhlasím“ / „nesouhlasím“ a nepovinná věta **(Tomáš)**. Kritik u každého označeného kola napíše vysvětlení pro neprogramátora (co se změnilo, proč je verdikt podezřelý, co doporučuje); třetí volba „nevím, řiď se doporučením kritika“ → ano **(Tomáš)**
 12. Po zastavení celého měření (strop, 3 neplatná kola, hlídač) ho Tomáš znovu rozběhne tlačítkem v n8n; plán pak pokračuje sám. → ano **(Tomáš)**
 
-### Část 2: generátor (návrh 2026-12-19, čeká na Tomáše)
+### Část 2: generátor (návrh 2026-12-19, upraveno po druhém názoru Codexu, čeká na Tomáše)
 
-13. Oblasti se na stránce a v e-mailu jmenují česky a tak, aby jim rozuměl i člověk mimo IT. Návrh 12 oblastí podle user stories s testy jádra: Výběr služby a místa, Volné časy a pauzy, Lhůty pro rezervaci, Odeslání rezervace a limit na telefon, Přihlášení a oprávnění, Přehled a potvrzování rezervací, Hromadné rušení dnů, Ruční zápis, Blokování hodin a dnů, Správa služeb, Rozvrh a nastavení, Klienti a poznámky. Oblast, ke které se při stavbě nenajdou vlastní soubory aplikace, se sloučí s jinou; pod 8 se nepůjde. → čeká
-14. Obtížnost: chyba je taková, jakou by programátor udělal omylem při běžné úpravě a kolega by ji při kontrole mohl přehlédnout. Ne schválně schovaná a ne taková, po které aplikace nefunguje vůbec. Patří sem i chyby v oprávněních a úniku dat. → čeká
-15. Model Googlu (levnější Hydrogen, nebo dražší Neon) se vybere zkouškou: každý vyrobí 5 zkušebních chyb, Tomáš přečte jen jejich zdůvodnění, zamíchaná a bez jména modelu, a u každého řekne, jestli se to v rezervačním systému opravdu může stát. Při stejném výsledku vyhraje levnější. Žádná z těchto chyb se v ostrém kole nepoužije. → čeká
-16. Chyba, kterou čekání nespraví (neplatný klíč, v aplikaci chybí soubor z oblasti), se neopakuje 2 hodiny: měření se hned zastaví a Tomáš dostane e-mail „chyba nastavení“ s tím, co udělat. Na stránce se takové kolo neukáže. → čeká
+13. Oblasti se na stránce a v e-mailu jmenují česky a tak, aby jim rozuměl i člověk mimo IT. Návrh 12 oblastí podle user stories s testy jádra: Výběr služby a místa, Volné časy a pauzy, Lhůty pro rezervaci, Odeslání rezervace a limit na telefon, Přihlášení a oprávnění, Přehled a potvrzování rezervací, Hromadné rušení dnů, Ruční zápis, Blokování hodin a dnů, Správa služeb, Rozvrh a nastavení, Klienti a poznámky. Některé se při stavbě můžou sloučit. Kdyby jich vyšlo méně než 8, rozhodne Tomáš (sekce 8). Všechny oblasti se střídají rovnoměrně (R20). → čeká
+14. Obtížnost: chyba vznikne při představitelné běžné úpravě, má konkrétní následek pro uživatele a aplikace s ní jinak funguje. Není schválně schovaná. Patří sem i chyby v oprávněních a úniku dat. Obtížnost neumí ověřit stroj, posuzuje ji Tomáš při zkoušce modelu (bod 15) a u prvních 5 platných kol (P4). → čeká
+15. Model Googlu se vybere zkouškou, levnější Hydrogen první: vyrobí 5 zkušebních chyb v 5 různých oblastech, na každou má jeden pokus. Tomáš přečte v soukromém repu jen jejich zdůvodnění a u každého řekne, jestli se to v rezervačním systému může stát a jestli to má následek pro uživatele. Vyhoví-li aspoň 4 z 5 (neplatná chyba je neúspěch), bere se Hydrogen. Jinak totéž s dražším Neonem; když neprojde ani ten, ostré měření nezačne. Zkouška pozná nepoužitelný model, ne malý rozdíl mezi modely. → čeká
+16. Chyba, kterou čekání nespraví (neplatný klíč, v aplikaci chybí soubor z oblasti), se neopakuje 2 hodiny: celé měření se hned zastaví a Tomáš dostane jeden e-mail „chyba nastavení“ s tím, co udělat. Znovu ho rozběhne tlačítkem (bod 12). Na stránce se takové kolo neukáže. Po schválení se doplní do bodů 4 a 8 sekce 7. → čeká
+17. Před použitím chyby se jiným, samostatným dotazem na model ověří, že změna opravdu způsobí to, co slibuje zdůvodnění. Když ne, chyba je neplatná. Důvod: změna, která nic nepokazí, by se počítala jako nechycená a neprávem zhoršila skóre. Kontrola proběhne před testy, takže výsledek kola neovlivní; spolehlivá na 100 % není. → čeká
 
 ## 6. Pravidla, která platí vždy
 
@@ -92,16 +93,18 @@ Každý bod: návrh Clauda → odpověď Tomáše (ano / jinak: … / je mi jedn
 | R12 | Chyba bez úplného zdůvodnění (změna, situace, důsledek) je neplatná. | `mutant-without-rationale-is-invalid` |
 | R13 | Obsah chyby, její zdůvodnění ani zpráva kritika neprojdou n8n; n8n dostane jen stav, oblast a odkaz. | `n8n-receives-no-mutant-details` |
 
-### Část 2: generátor (návrh 2026-12-19, čeká na Tomáše)
+### Část 2: generátor (návrh 2026-12-19, upraveno po druhém názoru Codexu, čeká na Tomáše)
 
 | # | Pravidlo | Test |
 |---|---|---|
-| R14 | Každá chyba, kterou generátor vyrobil (použitá, zahozená, nepoužitá i ze zkoušení), zůstane zapsaná a žádné další kolo ji nepoužije. | `every-generated-mutant-is-recorded` |
-| R15 | Když kolo spadne před prvním testem, jeho opakování použije už vyrobenou chybu a nezaplatí novou. | `retry-reuses-prepared-mutant` |
-| R16 | Chyba mění jen soubor, který patří do vybrané oblasti. | `mutant-stays-in-area-files` |
-| R17 | Když se nesestaví aplikace bez chyby, kolo skončí jako „nesestavení aplikace“, nikdy jako „neplatné“. | `broken-baseline-is-not-invalid` |
-| R18 | Chyba nastavení (bod 16 sekce 5) se neopakuje; opakuje se jen výpadek (R8). | `config-error-is-not-retried` |
-| R19 | Útrata za generátor se zapíše i u kola, které skončí selháním. | `generator-cost-always-recorded` |
+| R14 | Každá rozpoznatelná chyba, kterou generátor vyrobil (použitá, zahozená, nepoužitá i ze zkoušení), zůstane zapsaná a žádné jiné kolo ji nepoužije. Do střídání oblastí (R10, R20) se za ostré kolo počítá jen oblast použité chyby, zkoušky se nepočítají. | `every-generated-mutant-is-recorded` |
+| R15 | Když kolo spadne před prvním testem, jeho opakování zachová oblast, vyrobené chyby i počet vyčerpaných pokusů. Odmítnutou chybu znovu nepoužije; nejvýš 3 pokusy platí pro celé kolo, ne pro každé opakování. | `retry-reuses-prepared-mutant` |
+| R16 | Chyba mění jen tu část aplikace, která patří do vybrané oblasti. Každá oblast má vyjmenované části aplikace a testy jádra, které ji pokrývají; celý soubor nestačí, když ho sdílí víc oblastí. | `mutant-stays-in-area` |
+| R17 | Kolo neskončí jako „neplatné“, dokud se neověří, že se sestaví aplikace bez chyby. Když se nesestaví, je to vždy „nesestavení aplikace“. | `broken-baseline-is-not-invalid` |
+| R18 | Chyba nastavení (bod 16 sekce 5) se neopakuje a zastaví měření; opakuje se jen výpadek (R8). | `config-error-is-not-retried` |
+| R19 | Útrata za generátor se zapíše i u kola, které skončí selháním, a do měsíčního stropu se počítají i zkoušky, zahozené chyby a opakování. Když skutečnou útratu nejde zjistit, počítá se nejvyšší možná. | `generator-cost-always-recorded` |
+| R20 | Z oblastí, které dovolí R10, se vybere ta, která byla použita nejméněkrát; při shodě rozhodne los. | `areas-are-balanced` |
+| R21 | Pro chyby ze zkoušení generátoru platí stejná slepota jako pro ostrá kola: sessions Claude Code je nečtou a v logu nejsou. Jediná výjimka je veřejná zkušební chyba z části 1. | `generator-trials-are-blind` |
 
 ## 7. Agent
 
