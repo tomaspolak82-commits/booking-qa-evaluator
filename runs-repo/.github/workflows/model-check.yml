@@ -11,9 +11,9 @@ permissions: {}
 jobs:
   check:
     permissions: {}
-    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/model-check.yml@292cddd193b7c71c7d9017835b091aa1dd535f05
+    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/model-check.yml@becddfe236a3b9f346bed6c3b71f20cea9079973
     with:
-      evaluator_commit: 292cddd193b7c71c7d9017835b091aa1dd535f05
+      evaluator_commit: becddfe236a3b9f346bed6c3b71f20cea9079973
     # One by one, never all of them.
     secrets:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

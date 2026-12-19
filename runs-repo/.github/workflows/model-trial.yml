@@ -31,12 +31,12 @@ jobs:
     permissions:
       contents: write
       actions: read
-    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/model-trial.yml@292cddd193b7c71c7d9017835b091aa1dd535f05
+    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/model-trial.yml@becddfe236a3b9f346bed6c3b71f20cea9079973
     with:
       # fromJSON: the called workflow takes a number, whatever type the dispatch delivers.
       trial_id: ${{ fromJSON(inputs.trial_id) }}
       suite_commit: ${{ inputs.suite_commit }}
-      evaluator_commit: 292cddd193b7c71c7d9017835b091aa1dd535f05
+      evaluator_commit: becddfe236a3b9f346bed6c3b71f20cea9079973
     # One by one, never all of them.
     secrets:
       GENERATOR_PROMPT: ${{ secrets.GENERATOR_PROMPT }}
