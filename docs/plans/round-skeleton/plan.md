@@ -18,6 +18,8 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 - Push do jakéhokoli repa jen po Tomášově „pushni“. Do repa sady ani aplikace evaluator nikdy nezapisuje (R9).
 
 ## Kroky
+Plán dokončen 2026-12-19.
+
 | # | Krok | Co půjde vidět nebo ověřit | Závisí na | Stav |
 |---|---|---|---|---|
 | 1 | [Základ repa a test architektury](01-repo-base.md) | `npm test` zelený; podstrčené porušení každého pravidla test shodí | – | hotový |
@@ -27,7 +29,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 5 | [První zkušební kolo v Actions](05-first-trial-round.md) | Tomáš spustí kolo v GitHubu, v `trials/<id>/` je verdikt `caught`, kontrola logu najde 0 značek; druhé spuštění stejného čísla nic neudělá | 4, Tomáš: „pushni“ | hotový |
 | 5a | [Opravy po kontrole celku](05a-check-fixes.md) | `npm test` zelený; kolo 2 v GitHubu skončí `caught` s novým kódem | 5, Tomáš: „pushni“ a nový pin | hotový |
 | 5b | [Souhrn i pro násilně ukončené kolo](05b-killed-round-summary.md) | test: kolo zabité uprostřed testů má platný `summary.json` se stavem `infra_fail` | 5a | hotový |
-| 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 5b | čeká |
+| 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 5b | hotový |
 
 ## Předpoklady a otázky
 - **Sada odmítne druhý běh** (`scripts/lib/run-suite.mjs`: `app.dirty` → REFUSED). Sada přidá výslovné povolení změněné aplikace jen v Actions a jen s commitem `APP_COMMIT`; Tomáš souhlasil 2026-12-17, hotovo 2026-12-18: `QA_ALLOW_DIRTY_APP=1`, commit sady `7f4b82d`.
