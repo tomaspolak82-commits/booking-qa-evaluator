@@ -23,7 +23,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 1 | [Zámky slepoty a testy při pushi](01-blind-locks.md) | pokus přečíst zkoušky generátoru je zablokovaný; `ci.yml` pouští `npm test` | – | hotový |
 | 2 | [Oblasti aplikace](02-areas.md) | seznam nejméně 8 oblastí; test ověří, že všechny soubory a funkce v aplikaci existují | – | hotový |
 | 3 | [Kontrola chyby a výběr oblasti](03-mutant-checks.md) | testy odmítnou každý druh neplatné chyby; 120 vylosovaných kol střídá oblasti rovnoměrně | 2 | hotový |
-| 4 | [Volání modelů](04-model-calls.md) | `npm test` s podvrženými odpověďmi: platná, neplatná, výpadek, špatný klíč | 1, 3 | čeká |
+| 4 | [Volání modelů](04-model-calls.md) | `npm test` s podvrženými odpověďmi: platná, neplatná, výpadek, špatný klíč | 1, 3 | hotový |
 | 4a | [Workflow zkoušky modelů](04a-trial-workflow.md) | test: log bez obsahu chyby, job s klíčem nespouští cizí kód | 4 | čeká |
 | 5 | [Zkouška modelů](05-model-trial.md) | Tomáš přečte zdůvodnění bez jmen modelů a rozhodne; známe cenu jedné chyby | 4a, Tomáš: klíč, „pushni“, posouzení | čeká |
 | 6 | [Kontrola souladu](06-conformity-check.md) | nálezy proti zadání a architektuře, nebo žádné | 5 | čeká |
@@ -53,3 +53,4 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 5. Kolo spadne mezi vyrobením chyby a testy: opakování ji najde zapsanou (test v kroku 7).
 
 ## Rozhodnutí během práce
+- Volání modelů (změna A3, bez DigitalOceanu, odmítnutí modelu = pokus, selhání kontroly chybu nezahodí): `docs/decisions.md`, zápis „Volání modelů“.

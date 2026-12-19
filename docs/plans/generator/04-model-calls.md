@@ -17,15 +17,23 @@
 - Chybová hláška API, odpověď ani pokyn nesmí být v textu `ApiError`; jen `kind`, stav a cena.
 
 ## Postup
-- [ ] `apiFailure`: test na každý stav, pak kód.
-- [ ] Test na tělo požadavku obou volání (`provider`, schéma, limit, vypršení přes `AbortSignal`), pak `generateMutant`.
-- [ ] Testy odpovědí: platná; není JSON; `length`; odmítnutí kontrolorem; 401; 429; 200 s chybou 502 v těle; vypršení; chybějící `usage.cost`; příliš velký vstup.
-- [ ] Test se značkou: značka v pokynu, v odpovědi a v chybě API není v žádné vyhozené chybě.
-- [ ] A3 v `tests/architecture.test.js`: `openrouter.ai` a jméno proměnné `GENERATOR_PROMPT` (obsah pokynu v repu není nikde) jen v `runner/generate.mjs` (a workflow), s podstrčeným porušením; `config/models.json` nemá model od Claude a má neprázdné `providers`.
-- [ ] Spec, architektura a `docs/decisions.md`: dva modely přes OpenRouter místo Gemini API, jedno společné skóre, střídání modelů podle oblasti. Hlášení o kroku začne „Architektura změněna: …“.
+- [x] `apiFailure`: test na každý stav, pak kód.
+- [x] Test na tělo požadavku obou volání (`provider`, schéma, limit, vypršení přes `AbortSignal`), pak `generateMutant`.
+- [x] Testy odpovědí: platná; není JSON; `length`; odmítnutí kontrolorem; 401; 429; 200 s chybou 502 v těle; vypršení; chybějící `usage.cost`; příliš velký vstup.
+- [x] Test se značkou: značka v pokynu, v odpovědi a v chybě API není v žádné vyhozené chybě.
+- [x] A3 v `tests/architecture.test.js`: `openrouter.ai` a jméno proměnné `GENERATOR_PROMPT` (obsah pokynu v repu není nikde) jen v `runner/generate.mjs` (a workflow), s podstrčeným porušením; `config/models.json` nemá model od Claude a má neprázdné `providers`.
+- [x] Spec, architektura a `docs/decisions.md`: dva modely přes OpenRouter místo Gemini API, jedno společné skóre, střídání modelů podle oblasti. Hlášení o kroku začne „Architektura změněna: …“.
 
 ## Hotovo, když
-- [ ] `npm test` → 0 fail, testy z Postupu existují
-- [ ] ve spec (i v sekci 7), architektuře (i v „Přístupy“) a diagramu nezůstala věta, že chyby vyrábí Gemini API nebo Claude API; zmínky o kritikovi zůstávají
+- [x] `npm test` → 0 fail, testy z Postupu existují
+- [x] ve spec (i v sekci 7), architektuře (i v „Přístupy“) a diagramu nezůstala věta, že chyby vyrábí Gemini API nebo Claude API; zmínky o kritikovi zůstávají
 
 ## Výsledek
+- Vznikly `runner/generate.mjs` (`generateMutant`, `ApiError`, `secretsFromEnv`), `src/api-failure.js`, `config/models.json`, `config/limits.json` a testy. `npm test` → 187 pass, 0 fail. Skutečné volání neproběhlo, to až krok 5.
+- **Odchylka:** když selže volání kontrolora, nevyhodí se `ApiError`; vrátí se chyba s `problems: ['api_unavailable']` nebo `['config_error']`. Jinak by se vyrobená chyba ztratila (R14). Když je to špatně: volající musí tyto dva kódy rozlišit od neplatného pokusu.
+- **Odchylka:** odmítnutí modelem (`error_type` `refusal`, `content_policy_violation`, `max_tokens_exceeded`) je `bad_response`, i když má kód 403 nebo 400. Když je to špatně: zakázaný pokyn stojí 3 pokusy, než se na něj přijde.
+- **Odchylka:** chybějící klíč, pokyn, soubor nebo funkce oblasti a stejný model v obou rolích jsou `config_error` s cenou 0 ještě před voláním.
+- **DigitalOcean vynechán:** OpenRouter u něj má sídlo v USA, ale prázdné místo zpracování, a dokumentace k němu nic určitého neříká.
+- Ověřeno v dokumentaci OpenRouteru 2026-12-19: pole `provider`, cena za milion tokenů, chyba se stavem 200 v těle, `usage.cost` v každé odpovědi, přemýšlení se počítá do `max_tokens`.
+- Největší oblast má 126 443 znaků vstupu (limit 400 000); nejdražší jedno vyrobení chyby proto vychází asi na 0,22 USD.
+- **Známá mez:** i odmítnuté volání (třeba 429) se počítá horní mezí ceny. Opakovaný výpadek proto může v rozpočtu ukázat útratu, která nevznikla; řeší krok 7.

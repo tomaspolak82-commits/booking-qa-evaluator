@@ -6,6 +6,10 @@
 **Přebírá:** `generateMutant`, `apiFailure`, `pickArea({ areas, history, random })`, `pickModel({ models, area, history })`, `areaProblems(areas, files)` (`files` = `{ cesta: text }` aplikace na `APP_COMMIT`), `config/models.json`.
 **Předává:** `prepared.json` kola = `{ area, model, attemptsUsed, costUsd, candidates }`, v soukromém repu i jako artefakt pro `measure`; `ledger.json` = všechny vyrobené chyby s otiskem, oblastí, modelem, zdůvodněním, původem (`live`, `rehearsal`, `model-trial`) a příznakem `used`; nový job `keep` (jediný další s `contents: write`) mezi `start` a `measure`.
 
+## Pozor
+- `generateMutant` vrací selhání kontrolora v `problems` jako `api_unavailable` nebo `config_error`: chybu zapsat do `ledger.json`, ale nepočítat ji jako neplatný pokus; první kolo odloží, druhý ho zastaví.
+- Volání odmítnuté dřív, než model začal pracovat (429, 503), se dnes počítá horní mezí ceny. Rozhodnout, jestli je v rozpočtu počítat za nulu; opakovaný výpadek by jinak mohl měření zastavit kvůli útratě, která nevznikla.
+
 ## Postup
 (doplnit při uzavření kroku 6)
 

@@ -1,6 +1,6 @@
 # booking-qa-evaluator
 
-Slepé mutační měření sady testů [booking-qa-suite](https://github.com/tomaspolak82-commits/booking-qa-suite): do kopie rezervačního systému massage-booking se vloží chyba, kterou vymyslí jiný model AI než ten, který píše testy (Gemini API), pustí se na ni sada testů a změří se, jestli ji testy chytí. Celé kolo bude řídit automatizace v n8n (spuštění, opakování při selhání prostředí, upozornění s odkazem na report).
+Slepé mutační měření sady testů [booking-qa-suite](https://github.com/tomaspolak82-commits/booking-qa-suite): do kopie rezervačního systému massage-booking se vloží chyba, kterou vymyslí jiný model AI než ten, který píše testy (střídavě Gemini a DeepSeek přes OpenRouter), pustí se na ni sada testů a změří se, jestli ji testy chytí. Celé kolo bude řídit automatizace v n8n (spuštění, opakování při selhání prostředí, upozornění s odkazem na report).
 
 Cíl: předvést malé softwarové firmě testování, AI a automatizaci jako jeden funkční výrobek.
 

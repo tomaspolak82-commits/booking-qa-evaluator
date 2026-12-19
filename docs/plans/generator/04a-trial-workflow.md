@@ -2,12 +2,31 @@
 
 **Cíl:** zkoušku modelů jde spustit jedním ručním workflow v soukromém repu a její výsledek se zapíše slepě.
 **Plní:** P4, P12 (útrata); bod 15, pravidla R14, R19, R21.
-**Soubory:** vytvořit `runner/model-trial.mjs`, `.github/workflows/model-trial.yml`, `runs-repo/.github/workflows/model-trial.yml`, `tests/model-trial.test.js`; změnit `tests/workflows.test.js`, `docs/architecture.md`.
-**Přebírá:** `generateMutant`, `apiFailure`, `config/models.json`, `config/limits.json` z kroku 4; `logStep` a `guard` z `runner/log.mjs`.
+**Soubory:** vytvořit `runner/model-trial.mjs`, `runner/trial-build.mjs`, `runner/trial-record.mjs`, `src/rationales.js`, `src/trial-inputs.js`, `.github/workflows/model-trial.yml`, `runs-repo/.github/workflows/model-trial.yml`, `tests/model-trial.test.js`; změnit `tests/workflows.test.js`, `docs/architecture.md`.
+**Přebírá:** `generateMutant({ model, checker, area, sources, earlier, prompt, key, fetch, limits })` → `{ mutant, problems, checked, costUsd }`, `ApiError` (`kind`, `status`, `costUsd`), `secretsFromEnv(process.env)` → `{ prompt, key }`, `config/models.json`, `config/limits.json` z kroku 4; `pickArea`, `fingerprint`, `applyBug`, `areaProblems`, `appCommitOf` ze `src/`; `logStep` a `guard` z `runner/log.mjs`.
 **Předává:** `model-trials/<id>/` v soukromém repu: `mutants.json` (chyby s otiskem, oblastí, modelem, zdůvodněním a útratou) a `rationales.md` (zamíchaná zdůvodnění bez jmen modelů a bez kódu).
 
+## Rozhodnuto
+- **Vstupy:** `src/trial-inputs.js` kontroluje `trial_id` (celé číslo od 1, nejvýš 9 číslic) a oba commity (40 znaků 0-9a-f); vzory vyvézt ze `src/round-inputs.js`. `checkInputs` použít nejde, chce režim `trial` a číslo kola.
+- **Data mezi joby:** artefakty soukromého repa. `generate` předá `attempts.json`; `build` vrátí jen `builds.json` = `[{ id, built }]`, protože pustil cizí kód. `record` vezme `attempts.json` od `generate`, z `builds.json` přijme jen známá `id` a hodnoty true/false, doplní `build_failed` (chybějící `id` = `not_built`) a zapíše `mutants.json` a `rationales.md`.
+- **Stahování v `generate`:** toto repo, `model-trials/` soukromého repa (`ref: main`, sparse), `scripts/lib/config.mjs` sady kvůli `APP_COMMIT`, aplikace na tom commitu jen jako text.
+- **`earlier`:** jen `{ fingerprint, rationale }` pokusů s otiskem z téže oblasti, bez modelu a kódů. Druhý model tedy vidí chybu prvního z téže zkoušky, aby nevyrobil stejnou; pořadí modelů se po oblastech střídá.
+- **Počty a cena:** nejvýš 10 výrob; pravidlo „3 chyby“ platí pro kolo, ne pro zkoušku. Před každým pokusem zastavit, když dosavadní útrata dosáhla `budgetUsd`. Náhoda je `Math.random`, v testech parametr.
+- **Sestavení** nepotřebuje databázi ani tajné údaje (sada staví aplikaci dřív, než databázi založí); stačí `npm ci` aplikace a `next build` bez `NODE_OPTIONS`.
+- **`rationales.md`:** jen pokusy s prázdnými `problems` po sestavení, číslované od 1; `mutants.json` u pokusu drží stejné číslo. Úsek v obrácených apostrofech a cesta k souboru se nahradí slovem „[kód]“. Model kód může popsat i slovy, to skript nepozná.
+
 ## Postup
-(doplnit při uzavření kroku 4)
+Tři joby: `generate` (klíč, `contents: read`, čte aplikaci jen jako text) → `build` (bez oprávnění a bez klíče, sestaví aplikaci) → `record` (`contents: write`, žádný cizí kód). Vstupy `trial_id`, `suite_commit`, `evaluator_commit`; `trial_id` a commit hlídat stejnými vzory jako `src/round-inputs.js`.
+
+- [ ] `runner/model-trial.mjs` (job `generate`): `areaProblems` na aplikaci z `APP_COMMIT`, nález = `config_error` před voláním. Pětkrát `pickArea` (pokaždé s dosud vybranými oblastmi jako historií) dá 5 různých oblastí; v každé vyrobí jednu chybu každý model, kontroluje druhý. `earlier` = chyby téže oblasti z dřívějších `model-trials/*/mutants.json` a z této zkoušky. Test: 10 volání výroby, stejné oblasti pro oba modely.
+- [ ] Každý pokus zapsat do souboru hned: `{ id, area, model, mutant, fingerprint, problems, checked, costUsd }`; `fingerprint` jen když jde změna použít (`applyBug` i `fingerprint` umí vyhodit chybu), jinak `null`. `ApiError` = pokus s `mutant: null` a kódem `kind` (`mutant: null` má i `bad_response`, to je neúspěšný pokus). `config_error` (i v `problems`) ukončí zkoušku hned, `api_unavailable` jen ten pokus. Test: útrata a hotové pokusy zůstanou zapsané i po selhání.
+- [ ] Do logu přes `logStep` jen oblast, pořadí modelu, kódy z `problems` a cena. Test se značkou v pokynu, odpovědi i chybě API.
+- [ ] `runner/trial-build.mjs` (job `build`): nejdřív sestaví čistou aplikaci (když nejde, zkouška končí chybou), pak každou chybu s prázdnými `problems`: `applyBug`, `next build`, vrátit soubor. Výstup jen přes `runner/exec.mjs`. Nesestavená dostane `build_failed`. Nesmí importovat `src/areas.js` ani `src/mutant.js` (vedou na `@babel/parser`, ten se tu neinstaluje).
+- [ ] `src/rationales.js` + test: z pokusů udělá `rationales.md`: zamíchané (losování jako parametr), jen číslo, oblast česky a tři části zdůvodnění; bez modelu, kódu a cest k souborům. Neplatné pokusy do něj nejdou, jen jejich počet. Zdůvodnění píše model, proto z něj odstranit značky Markdownu a HTML.
+- [ ] `runner/trial-record.mjs` (job `record`): běží i po selhání předchozích jobů, kopíruje jen známé soubory do `model-trials/<id>/`, existující `id` nepřepíše. Kód commitu a pushe převzít z jobu `record` v `round.yml` (test `checkPushes` dovoluje jen jeden přesný řádek).
+- [ ] `tests/workflows.test.js`: `model-trial.yml` do `WRITERS` (veřejné i volající) a veřejné do `CALLED_ONLY`; obdoba `checkStart`: `generate` stahuje ze soukromého repa jen `model-trials/`; nový test: klíč a pokyn jen v jobu `generate`, ten instaluje jen `npm ci --ignore-scripts` tohoto repa, `build` má `permissions: {}` a nestahuje soukromé repo. Ke každému podstrčené porušení.
+- [ ] Volající workflow v `runs-repo/`: ruční spuštění, skupina souběhu `model-trial`, tajné údaje předat jménem (`secrets: inherit` je zakázané). Pin zatím stejný jako v `round.yml`, spustit s ním nejde schválně; skutečný se nastaví v kroku 5 po „pushni“.
+- [ ] Architektura: zkouška modelů a její joby (oddíl „Kolo v Actions“, A8, Díly).
 
 ## Hotovo, když
 - [ ] `npm test` → 0 fail; test: do logu nejde text chyby, odpovědi API ani pokynu

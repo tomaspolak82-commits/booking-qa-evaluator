@@ -135,3 +135,10 @@
 - **Proč:** druhý názor (`docs/second-opinion-2026-12-19-missed-bugs.md`) ukázal, že ani zelené testy oblasti neprokážou, že test chybí, a že sada umí jen jednu značku na běh, takže by šlo o 2 až 10 běhů navíc.
 - **Co to stojí, když je to špatně:** u prvních nechycených chyb se z dat nepozná, jestli by je chytil test mimo jádro; zjistí se to jen ručně.
 - **Přehodnotit:** po 10 platných ostrých kolech, podle počtu nechycených chyb a změřených minut.
+
+## 2026-12-19 Volání modelů: jen OpenRouter v jednom souboru (změna A3)
+
+- **Co:** (1) OpenRouter volá jen `runner/generate.mjs` vestavěným `fetch`; knihovna Claude zůstává povolená jen pro kritika. Test nově hlídá i jména obou tajných údajů, modely od Claude a firmu DeepSeek. (2) DeepSeek smí jen k Together a Fireworks v jejich amerických oblastech; DigitalOcean je vynechaný, protože místo zpracování neuvádí ani OpenRouter, ani nalezená dokumentace. (3) Když model odmítne odpovědět, je to spotřebovaný pokus, i když OpenRouter vrací stejný kód 403 jako u špatného klíče. (4) Když selže až kontrola druhým modelem, vyrobená chyba se nezahodí: vrátí se s kódem selhání a použít ji nejde.
+- **Proč:** (1) obsah pokynu a chyb má jedinou cestu ven, kterou jde zkontrolovat. (2) schválená výjimka o datech platí jen pro americké poskytovatele. (3) jinak by jedno odmítnutí zastavilo celé měření jako chyba nastavení. (4) každá vyrobená chyba musí zůstat zapsaná (R14).
+- **Co to stojí, když je to špatně:** (2) při výpadku Together i Fireworks najednou kolo čeká; (3) skutečně zakázaný pokyn se projeví třemi neplatnými pokusy místo hlášky o nastavení.
+- **Přehodnotit:** když zkouška modelů ukáže časté odmítání nebo useknuté odpovědi.

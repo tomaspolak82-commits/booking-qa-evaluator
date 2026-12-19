@@ -1,0 +1,9 @@
+{
+  "attempts": 3,
+  "generateTokens": 16000,
+  "checkTokens": 8000,
+  "timeoutMs": 180000,
+  "inputChars": 400000,
+  "budgetUsd": 5,
+  "minutes": 1000
+}

@@ -70,7 +70,7 @@
       <p>Je kolo na řadě? Od minulého uplynuly 3 dny a je po 3:00, měření není zastavené. Když n8n v tu dobu neběželo, spustí kolo první tik po návratu.</p></div>
 
     <div class="card l1" id="s2" data-next="s3"><b class="num">2</b><h3>Rezervace rozpočtu</h3>
-      <p>Odečte nejhorší možnou cenu kola (Claude API i minuty GitHubu) od stropu 5 USD a 1 000 minut měsíčně.</p>
+      <p>Odečte nejhorší možnou cenu kola (volání modelů i minuty GitHubu) od stropu 5 USD a 1 000 minut měsíčně.</p>
       <div class="end">nestačí → e-mail „strop“, kolo se nekoná</div></div>
     <div class="card l4" id="m2" style="grid-row: span 1"><h3>E-mail: strop vyčerpán</h3><p>Měření stojí, dokud ho nespustíš tlačítkem.</p></div>
 
@@ -83,7 +83,7 @@
     <div class="card l3" id="p1"><h3>Zdroje kódu</h3><p>Veřejné repo evaluatoru (skripty kola), sada booking-qa-suite (jádro testů), aplikace massage-booking. Evaluator do nich nic nezapisuje.</p></div>
 
     <div class="card l2 secret" id="s5" data-next="s6"><b class="num">5</b><h3>Výroba chyby</h3><span class="tag s">obsah chyby</span>
-      <p>Vybere oblast aplikace, která nebyla v posledních 5 kolech. Claude API vymyslí jednu praktickou chybu se zdůvodněním (co změnil, kdo na to narazí, co se mu stane). Kontrola: aplikace se s ní sestaví, nejde jen o komentář nebo mezery, zdůvodnění je úplné. Pak se chyba zase vrátí ven.</p>
+      <p>Vybere oblast aplikace, která nebyla v posledních 5 kolech. Jeden ze dvou modelů (Gemini nebo DeepSeek, přes OpenRouter) vymyslí jednu praktickou chybu se zdůvodněním (co změnil, kdo na to narazí, co se mu stane). Kontrola: nejde jen o komentář nebo mezery, zdůvodnění je úplné, druhý model potvrdí důsledek a aplikace se s ní sestaví. Pak se chyba zase vrátí ven.</p>
       <div class="end">3× neplatná → <code>invalid</code> · API nejde → n8n zkusí znovu</div></div>
 
     <div class="card l2" id="s6" data-next="s7"><b class="num">6</b><h3>Čistý běh jádra</h3>
@@ -131,7 +131,7 @@
   <ul>
     <li><b>Slepota:</b> obsah chyby existuje jen v červených krocích, tedy v soukromém repu. n8n, e-mail i stránka dostanou jen zelený souhrn. Claude na PC má klíč k n8n, proto přes n8n nesmí projít nic víc.</li>
     <li><b>Proč n8n:</b> hlídá kolo zvenku (když spadne GitHub, sám o tom nedá vědět), drží rozpočet a stav mezi koly a posílá rozlišené e-maily.</li>
-    <li><b>Chyba se vyrábí před čistým během:</b> když Claude API nejde, kolo skončí dřív, než běží jakýkoli test. Opakování kola tak nikdy neopakuje pád testu.</li>
+    <li><b>Chyba se vyrábí před čistým během:</b> když OpenRouter nejde, kolo skončí dřív, než běží jakýkoli test. Opakování kola tak nikdy neopakuje pád testu.</li>
     <li><b>Zastavení celého měření:</b> vyčerpaný strop, třetí neplatné kolo za sebou, hlídač. Znovu ho spustíš tlačítkem v n8n.</li>
   </ul>
 </div>

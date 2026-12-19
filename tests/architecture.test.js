@@ -33,7 +33,8 @@ const PARTS = [
 
 const SDK = '@anthropic-ai/sdk';
 const PARSER = '@babel/parser';
-const API_FILES = ['runner/generate.mjs', 'runner/critic.mjs'];
+const GENERATOR_FILE = 'runner/generate.mjs';
+const CRITIC_FILE = 'runner/critic.mjs';
 
 export function partOf(file) {
   if (ROOT_FILES.includes(file)) return 'root';
@@ -53,8 +54,8 @@ function importRule(file, part, target) {
     case 'runner':
       if (target.kind === 'builtin') return null;
       if (target.kind === 'local' && ['logic', 'config'].includes(target.part)) return null;
-      if (target.kind === 'package' && target.name === SDK && API_FILES.includes(file)) return null;
-      return 'runner/ may import only src/, config/, Node built-ins and the SDK in generate/critic';
+      if (target.kind === 'package' && target.name === SDK && file === CRITIC_FILE) return null;
+      return 'runner/ may import only src/, config/, Node built-ins and the SDK in critic';
     case 'n8n-code':
       return 'n8n/code/ may not import anything (n8n cannot import)';
     case 'n8n':
@@ -150,18 +151,39 @@ export function checkA2(files) {
   return findings;
 }
 
-// A3: Claude API only in runner/generate.mjs and runner/critic.mjs.
-// Reading the generator prompt only from process.env is added in part 2.
+// A3: OpenRouter only in runner/generate.mjs, the Claude API only in runner/critic.mjs. The names of the secrets are only
+// in runner/generate.mjs and in the workflows that pass them on. No bug comes from a model of Claude or from the company DeepSeek.
+const MODELS_FILE = 'config/models.json';
+const SECRETS = ['GENERATOR_PROMPT', 'OPENROUTER_API_KEY'];
+const isWorkflow = (file) => /^(runs-repo\/)?\.github\/workflows\//.test(file);
+
 export function checkA3(files) {
   const findings = [];
   for (const { path: file, text } of files) {
-    if (API_FILES.includes(file) || file.startsWith('tests/') || file.startsWith('docs/')) continue;
-    if (CODE_EXT.test(file) && importsOf(text).some((s) => packageName(s) === SDK)) {
-      findings.push(`A3: ${file} imports ${SDK}`);
+    if (file.startsWith('tests/') || file.startsWith('docs/')) continue;
+    if (file !== CRITIC_FILE) {
+      if (CODE_EXT.test(file) && importsOf(text).some((s) => packageName(s) === SDK)) findings.push(`A3: ${file} imports ${SDK}`);
+      if (text.includes('api.anthropic.com')) findings.push(`A3: ${file} contains api.anthropic.com`);
     }
-    if (text.includes('api.anthropic.com')) findings.push(`A3: ${file} contains api.anthropic.com`);
+    if (file !== GENERATOR_FILE) {
+      if (text.includes('openrouter.ai')) findings.push(`A3: ${file} contains openrouter.ai`);
+      for (const name of SECRETS) {
+        if (text.includes(name) && !isWorkflow(file)) findings.push(`A3: ${file} contains ${name}`);
+      }
+    }
+    if (file === MODELS_FILE) findings.push(...modelFindings(JSON.parse(text)));
   }
   return findings;
+}
+
+function modelFindings(models) {
+  return models.flatMap(({ id, providers }) => {
+    const found = [];
+    if (/claude|anthropic/i.test(id)) found.push(`A3: ${MODELS_FILE} has the model ${id}`);
+    if (!Array.isArray(providers) || providers.length === 0) found.push(`A3: ${MODELS_FILE}: ${id} has no providers`);
+    else if (providers.some((p) => /^deepseek\b/i.test(p))) found.push(`A3: ${MODELS_FILE}: ${id} goes to the company DeepSeek`);
+    return found;
+  });
 }
 
 // A5: in runner/ only log.mjs writes output and only exec.mjs starts processes; src/ does neither.
@@ -267,7 +289,7 @@ test('A1 allows imports permitted by the table', () => {
   const ok = [
     f('src/verdict.js', "import { parse } from '@babel/parser';\nimport { x } from './state.js';"),
     f('runner/round.mjs', "import { verdict } from '../src/verdict.js';\nimport fs from 'node:fs';"),
-    f('runner/generate.mjs', "import Anthropic from '@anthropic-ai/sdk';"),
+    f('runner/critic.mjs', "import Anthropic from '@anthropic-ai/sdk';"),
     f('runner/round.mjs', "import limits from '../config/limits.json' with { type: 'json' };"),
     f('n8n/deploy.mjs', "import { readFileSync } from 'node:fs';"),
     f('site/app.js', "import { score } from './lib/score.js';"),
@@ -285,11 +307,34 @@ test('A2 catches file system, processes and network in src/ and site/lib/', () =
   assert.deepEqual(checkA2([f('site/app.js', "const r = await fetch('data/rounds.json');")]), []);
 });
 
-test('A3 catches the Claude API outside generate.mjs and critic.mjs', () => {
+test('A3 catches the Claude API outside critic.mjs', () => {
+  assert.equal(checkA3([f('runner/generate.mjs', "import Anthropic from '@anthropic-ai/sdk';")]).length, 1);
   assert.equal(checkA3([f('runner/round.mjs', "import Anthropic from '@anthropic-ai/sdk';")]).length, 1);
   assert.equal(checkA3([f('n8n/code/tick.js', "const u = 'https://api.anthropic.com/v1/messages';")]).length, 1);
   assert.equal(checkA3([f('n8n/workflow.json', '{"url": "https://api.anthropic.com/v1"}')]).length, 1);
   assert.deepEqual(checkA3([f('runner/critic.mjs', "import Anthropic from '@anthropic-ai/sdk';")]), []);
+});
+
+test('A3 catches OpenRouter and the secrets of the generator outside generate.mjs', () => {
+  assert.equal(checkA3([f('runner/round.mjs', "const u = 'https://openrouter.ai/api/v1';")]).length, 1);
+  assert.equal(checkA3([f('n8n/workflow.json', '{"url": "https://openrouter.ai/api/v1"}')]).length, 1);
+  assert.equal(checkA3([f('runner/round.mjs', 'const p = process.env.GENERATOR_PROMPT;')]).length, 1);
+  assert.equal(checkA3([f('config/limits.json', '{"GENERATOR_PROMPT": "text"}')]).length, 1);
+  assert.equal(checkA3([f('runner/round.mjs', 'const k = process.env.OPENROUTER_API_KEY;')]).length, 1);
+  assert.deepEqual(checkA3([
+    f('runner/generate.mjs', "const u = 'https://openrouter.ai/api/v1'; const p = process.env.GENERATOR_PROMPT;"),
+    f('.github/workflows/round.yml', 'GENERATOR_PROMPT: x'),
+    f('runs-repo/.github/workflows/round.yml', 'OPENROUTER_API_KEY: x'),
+  ]), []);
+});
+
+test('A3 catches a model of Claude, a model without providers and the company DeepSeek', () => {
+  const list = (...models) => [f('config/models.json', JSON.stringify(models))];
+  assert.equal(checkA3(list({ id: 'anthropic/claude-x', providers: ['anthropic'] })).length, 1);
+  assert.equal(checkA3(list({ id: 'google/x', providers: [] })).length, 1);
+  assert.equal(checkA3(list({ id: 'google/x' })).length, 1);
+  assert.equal(checkA3(list({ id: 'deepseek/x', providers: ['together/us', 'deepseek'] })).length, 1);
+  assert.deepEqual(checkA3(list({ id: 'deepseek/x', providers: ['together/us'] })), []);
 });
 
 test('A5 catches output and processes in runner/ outside log.mjs and exec.mjs', () => {
