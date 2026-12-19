@@ -79,18 +79,21 @@ test('an interrupted mutant run is infra_fail, even when another test failed', (
   }
 });
 
-// Texts seen in runs of the suite on the clean app (2026-12-11 and 2026-12-16, Playwright 1.65.2).
+// Texts seen in runs of the suite on the clean app (2026-12-11, 2026-12-14 and 2026-12-16, Playwright 1.65.2); the
+// timeout of the launch comes from a trial run of the same Playwright with a limit of 1 ms.
 const ENVIRONMENT_FAILURES = [
   'Error: worker process exited unexpectedly (code=3221225794, signal=null)',
   'error: password authentication failed for user "massage_app"',
   'error: terminating connection due to administrator command',
   'Error: browserType.launch: Target page, context or browser has been closed',
+  'TimeoutError: browserType.launch: Timeout 180000ms exceeded.',
+  'Error: browserContext.newPage: Target crashed ',
 ];
 // Failures a bug in the app can cause. The last two carry the text of a broken environment inside the message.
 const TEST_FAILURES = [
   'Error: expect(received).toBe(expected)',
   'error: new row for relation "audit_log" violates check constraint "audit_log_client_values_known"',
-  'Error: browserContext.newPage: Target crashed ',
+  'Error: page.goto: Target crashed ',
   'Error: expect(received).toBe(expected)\n\nReceived: "error: password authentication failed for user"',
   'Error: expect(received).toBe(expected)\n\nReceived: "worker process exited unexpectedly"',
 ];

@@ -3,11 +3,11 @@
 **Cíl:** část 1 roadmapy je ověřeně hotová a odpovídá zadání i architektuře.
 **Plní:** P2, P5, P6, P9
 **Soubory:** změnit `docs/roadmap.md` (stav části 1), `docs/decisions.md` (trvalá rozhodnutí z plánu).
-**Přebírá:** všechny kroky 1–5d. Důkazy z GitHubu: kolo 1 (běh 50451349069, `caught`) a jeho druhé spuštění (běh 50454831651, `skipped`), Výsledek kroku 5; kolo 2 s opravami z 5a (běh 50460052298, `caught`, 0 značek), Výsledek kroku 5a. Oprava kódu kola se v kolech projeví až po pushi a novém pinu v soukromém repu (postup ve Výsledku kroku 5), obojí až po Tomášově „pushni“.
+**Přebírá:** všechny kroky 1–5e. Důkazy z GitHubu: kolo 1 (běh 50451349069, `caught`) a jeho druhé spuštění (běh 50454831651, `skipped`), Výsledek kroku 5; kolo 2 s opravami z 5a (běh 50460052298, `caught`, 0 značek), Výsledek kroku 5a. Oprava kódu kola se v kolech projeví až po pushi a novém pinu v soukromém repu (postup ve Výsledku kroku 5), obojí až po Tomášově „pushni“.
 **Předává:** část 1 hotová; další je kolo zadání pro část 2 (generátor).
 
 ## Postup
-Pátý průchod: první čtyři proběhly 2026-12-19 (Výsledek níže), `critic` i `/code-review` teď dostanou jen změny kroku 5d (`git diff 40d0770 HEAD -- src runner .github runs-repo tests docs/architecture.md`). Body z „Vědomě neřešíme“ a „Vyvráceno“ a nález z Výsledku kroku 5a (`commit` v `<běh>-result.json`) znovu nehlásit. Bez nálezu k opravě: plán znovu uzavřít (`plan.md`, `docs/roadmap.md` část 1).
+Šestý průchod: prvních pět proběhlo 2026-12-19 (Výsledek níže), `critic` i `/code-review` teď dostanou jen změny kroku 5e (`git diff 5840173 HEAD -- src runner .github runs-repo tests docs/architecture.md`). Body z „Vědomě neřešíme“ a „Vyvráceno“ a nález z Výsledku kroku 5a (`commit` v `<běh>-result.json`) znovu nehlásit. Bez nálezu k opravě: plán znovu uzavřít (`plan.md`, `docs/roadmap.md` část 1).
 - [ ] Kontrola souladu (oddíl „Kontrola souladu“ skillu `planovani`) nad celým plánem: agent `critic` dostane `docs/spec.md`, `docs/architecture.md`, `docs/plans/round-skeleton/` a složky `src/`, `runner/`, `.github/`, `runs-repo/`, `tests/`.
 - [x] Zadání bod po bodu (P2, P5, P6, P9 část; R1, R2, R4, R9, R13 v rozsahu části 1) a ke každému důkaz: test nebo běh v Actions.
 - [ ] `npm test` celé.
@@ -39,3 +39,7 @@ Třetí průchod 2026-12-19 (jen změny kroku 5b, od `5716af8`): `critic` ani `/
 Čtvrtý průchod 2026-12-19 (jen změny kroku 5c, od `4ead308`): `npm test` 99 pass, 0 fail, `plan-check` 0 FAIL, `/code-review` bez nálezu k opravě. `critic`: dva střední nálezy (selhání databáze nebo prohlížeče vyjde `caught`; pád procesu v čistém běhu vyjde `baseline_test_fail`), oba ověřené na skutečných záznamech sady → krok 5d.
 - Vědomě neřešíme navíc: Playwright dá `skipped` i testům po selhání `beforeAll` a v `describe.serial`; sada je dnes nemá, jinak by skutečně chycená chyba vyšla `infra_fail`. Job `record` u kola s uloženým výsledkem zahodí záznam opakovaného pokusu. Kód chyby se pozná podle tvaru, ne podle seznamu kódů Node.
 - Vyvráceno: přeskočený test v obou bězích zablokuje každé kolo (sada `skip` zakazuje v `scripts/lib/lint-tests.mjs` a čistý běh s přeskočeným testem není zelený); dvojí `id` z více projektů Playwrightu (sada má jeden a `retries: 0`); jiný text pádu procesu (v Playwrightu 1.65.2 vzniká na jediném místě).
+
+Pátý průchod 2026-12-19 (jen změny kroku 5d, od `40d0770`): `npm test` 100 pass, 0 fail, `plan-check` 0 FAIL, `/code-review` bez nálezu k opravě. `critic`: pád prohlížeče při otevírání prázdné stránky vyjde `caught` (střední, ověřeno na skutečném záznamu) a vzor mine vypršený start prohlížeče (nízký) → krok 5e.
+- Vědomě neřešíme navíc: jeden test selhaný na prostředí zahodí verdikt celého kola, i když jiné testy chybu chytily (cena zapsaná v `docs/decisions.md`).
+- Vyvráceno: barevné značky na začátku zprávy (ve skutečných záznamech je tyto texty nemají); chyba v aplikaci jako příčina odmítnutého přihlášení k databázi (text vzniká na vlastním spojení testů, ne v aplikaci); sdílený soubor v testu `guard` (`tmpFile` založí pokaždé novou složku).

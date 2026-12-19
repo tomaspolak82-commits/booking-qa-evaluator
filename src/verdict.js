@@ -17,16 +17,18 @@ const FAILED = ['failed', 'timedOut'];
 const SERVER_DID_NOT_START = /(Process from|Timed out waiting \d+ms from) config\.webServer/;
 
 // Failures of the environment that the suite reports as failed tests: a crash of Playwright's own test process, a
-// database that refused or dropped the connection (library pg), a browser that did not start. They say nothing about
-// the app. Only the start of the message counts, because a text of the app may be inside it. Other errors of pg, such
-// as a violated constraint, can be caused by the app and stay failures of the test.
+// database that refused or dropped the connection (library pg), a browser that did not start or crashed while it
+// opened an empty page. They say nothing about the app; a crash on a page of the app may be its fault, so it stays a
+// failure of the test. So do other errors of pg, such as a violated constraint. Only the start of the message counts,
+// because a text of the app may be inside it.
 const ENVIRONMENT_FAILURE = new RegExp(
   '^(' +
     [
       'Error: worker process exited unexpectedly',
       'error: password authentication failed for user ',
       'error: terminating connection due to administrator command',
-      'Error: browserType\\.launch: ',
+      '(Timeout)?Error: browserType\\.launch: ',
+      'Error: browserContext\\.newPage: Target crashed',
     ].join('|') +
     ')',
 );
