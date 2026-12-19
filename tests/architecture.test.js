@@ -151,22 +151,29 @@ export function checkA2(files) {
   return findings;
 }
 
-// A3: OpenRouter only in runner/generate.mjs, the Claude API only in runner/critic.mjs. The names of the secrets are only
+// A3: the address of every service only in its own file. The names of the secrets are only
 // in runner/generate.mjs and in the workflows that pass them on. No bug comes from a model of Claude or from the company DeepSeek.
 const MODELS_FILE = 'config/models.json';
-const SECRETS = ['GENERATOR_PROMPT', 'OPENROUTER_API_KEY'];
+const SECRETS = ['GENERATOR_PROMPT', 'OPENROUTER_API_KEY', 'GEMINI_API_KEY'];
+const ADDRESSES = {
+  'api.anthropic.com': CRITIC_FILE,
+  'openrouter.ai': 'runner/openrouter.mjs',
+  'generativelanguage.googleapis.com': 'runner/gemini.mjs',
+};
+const FAMILY = { openrouter: /^~.+-latest$/, gemini: /^gemini-.+-latest$/ };
 const isWorkflow = (file) => /^(runs-repo\/)?\.github\/workflows\//.test(file);
 
 export function checkA3(files) {
   const findings = [];
   for (const { path: file, text } of files) {
     if (file.startsWith('tests/') || file.startsWith('docs/')) continue;
-    if (file !== CRITIC_FILE) {
-      if (CODE_EXT.test(file) && importsOf(text).some((s) => packageName(s) === SDK)) findings.push(`A3: ${file} imports ${SDK}`);
-      if (text.includes('api.anthropic.com')) findings.push(`A3: ${file} contains api.anthropic.com`);
+    if (file !== CRITIC_FILE && CODE_EXT.test(file) && importsOf(text).some((s) => packageName(s) === SDK)) {
+      findings.push(`A3: ${file} imports ${SDK}`);
+    }
+    for (const [address, only] of Object.entries(ADDRESSES)) {
+      if (file !== only && text.includes(address)) findings.push(`A3: ${file} contains ${address}`);
     }
     if (file !== GENERATOR_FILE) {
-      if (text.includes('openrouter.ai')) findings.push(`A3: ${file} contains openrouter.ai`);
       for (const name of SECRETS) {
         if (text.includes(name) && !isWorkflow(file)) findings.push(`A3: ${file} contains ${name}`);
       }
@@ -177,10 +184,12 @@ export function checkA3(files) {
 }
 
 function modelFindings(models) {
-  return models.flatMap(({ id, providers }) => {
+  return models.flatMap(({ id, family, route, providers }) => {
     const found = [];
-    if (/claude|anthropic/i.test(id)) found.push(`A3: ${MODELS_FILE} has the model ${id}`);
-    if (!/^~.+-latest$/.test(id)) found.push(`A3: ${MODELS_FILE}: ${id} is one version, not a family`);
+    if (/claude|anthropic/i.test(`${id} ${family}`)) found.push(`A3: ${MODELS_FILE} has the model ${id}`);
+    if (!Object.hasOwn(FAMILY, route)) return [...found, `A3: ${MODELS_FILE}: ${id} has an unknown route`];
+    if (!FAMILY[route].test(id)) found.push(`A3: ${MODELS_FILE}: ${id} is one version, not a family`);
+    if (route !== 'openrouter') return found;
     if (!Array.isArray(providers) || providers.length === 0) found.push(`A3: ${MODELS_FILE}: ${id} has no providers`);
     else if (providers.some((p) => /^deepseek\b/i.test(p))) found.push(`A3: ${MODELS_FILE}: ${id} goes to the company DeepSeek`);
     return found;
@@ -316,27 +325,41 @@ test('A3 catches the Claude API outside critic.mjs', () => {
   assert.deepEqual(checkA3([f('runner/critic.mjs', "import Anthropic from '@anthropic-ai/sdk';")]), []);
 });
 
-test('A3 catches OpenRouter and the secrets of the generator outside generate.mjs', () => {
+test('A3 catches the address of a service and the secrets of the generator outside their files', () => {
   assert.equal(checkA3([f('runner/round.mjs', "const u = 'https://openrouter.ai/api/v1';")]).length, 1);
   assert.equal(checkA3([f('n8n/workflow.json', '{"url": "https://openrouter.ai/api/v1"}')]).length, 1);
   assert.equal(checkA3([f('runner/round.mjs', 'const p = process.env.GENERATOR_PROMPT;')]).length, 1);
   assert.equal(checkA3([f('config/limits.json', '{"GENERATOR_PROMPT": "text"}')]).length, 1);
   assert.equal(checkA3([f('runner/round.mjs', 'const k = process.env.OPENROUTER_API_KEY;')]).length, 1);
+  assert.equal(checkA3([f('runner/gemini.mjs', 'const k = process.env.GEMINI_API_KEY;')]).length, 1);
+  assert.equal(checkA3([f('runner/generate.mjs', "const u = 'https://openrouter.ai/api/v1';")]).length, 1);
+  assert.equal(checkA3([f('runner/openrouter.mjs', "const u = 'https://generativelanguage.googleapis.com/v1beta';")]).length, 1);
+  assert.equal(checkA3([f('n8n/workflow.json', '{"url": "https://generativelanguage.googleapis.com/v1beta"}')]).length, 1);
   assert.deepEqual(checkA3([
-    f('runner/generate.mjs', "const u = 'https://openrouter.ai/api/v1'; const p = process.env.GENERATOR_PROMPT;"),
+    f('runner/openrouter.mjs', "const u = 'https://openrouter.ai/api/v1';"),
+    f('runner/gemini.mjs', "const u = 'https://generativelanguage.googleapis.com/v1beta';"),
+    f('runner/generate.mjs', 'const { GENERATOR_PROMPT, OPENROUTER_API_KEY, GEMINI_API_KEY } = process.env;'),
     f('.github/workflows/round.yml', 'GENERATOR_PROMPT: x'),
-    f('runs-repo/.github/workflows/round.yml', 'OPENROUTER_API_KEY: x'),
+    f('runs-repo/.github/workflows/round.yml', 'OPENROUTER_API_KEY: x, GEMINI_API_KEY: y'),
   ]), []);
 });
 
 test('A3 catches a model of Claude, one version, a model without providers and the company DeepSeek', () => {
-  const list = (...models) => [f('config/models.json', JSON.stringify(models))];
-  assert.equal(checkA3(list({ id: '~anthropic/claude-latest', providers: ['anthropic'] })).length, 1);
-  assert.equal(checkA3(list({ id: '~google/x-latest', providers: [] })).length, 1);
-  assert.equal(checkA3(list({ id: '~google/x-latest' })).length, 1);
-  assert.equal(checkA3(list({ id: '~deepseek/x-latest', providers: ['together/us', 'deepseek'] })).length, 1);
-  assert.equal(checkA3(list({ id: 'google/x-4', providers: ['google-vertex/global'] })).length, 1);
+  const list = (model) => [f('config/models.json', JSON.stringify([{ route: 'openrouter', ...model }]))];
+  const bad = [
+    { id: '~anthropic/claude-latest', providers: ['anthropic'] },
+    { id: '~x/y-latest', family: 'claude-opus', providers: ['x'] },
+    { id: '~google/x-latest', providers: [] },
+    { id: '~google/x-latest' },
+    { id: '~deepseek/x-latest', providers: ['together/us', 'deepseek'] },
+    { id: 'google/x-4', providers: ['google-vertex/global'] },
+    { id: 'gemini-3.8-flash', route: 'gemini' },
+    { id: '~google/gemini-flash-latest', route: 'gemini' },
+    { id: '~x/y-latest', route: 'other', providers: ['x'] },
+  ];
+  for (const model of bad) assert.equal(checkA3(list(model)).length, 1, JSON.stringify(model));
   assert.deepEqual(checkA3(list({ id: '~deepseek/x-latest', providers: ['together/us'] })), []);
+  assert.deepEqual(checkA3(list({ id: 'gemini-flash-latest', route: 'gemini' })), []);
 });
 
 test('A5 catches output and processes in runner/ outside log.mjs and exec.mjs', () => {

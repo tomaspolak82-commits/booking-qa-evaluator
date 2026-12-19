@@ -12,6 +12,7 @@
 ## Hotovo, když
 - [ ] klíč: limit 5 USD s měsíčním obnovením, datum platnosti, v OpenRouteru omezený na ZDR a poskytovatele z `config/models.json` (ne na modely, jinak by zablokoval nové verze)
 - [ ] druhý klíč pro Gemini API: vlastní projekt u Googlu jen pro tento účel, placená úroveň, měsíční limit útraty projektu (zabírá asi s 10minutovým zpožděním), klíč omezený jen na Gemini API; ověřit, že projekt neukládá záznamy volání
+- [ ] Gemini API přijme schéma v `generationConfig.responseFormat.text` (`mimeType: APPLICATION_JSON`); když ne, vrátit `responseMimeType` a `responseJsonSchema`
 - [ ] záloha ověřená skutečným voláním: `gemini-flash-latest`, `gemini-pro-latest` a `~openai/gpt-terra-latest` odpoví podle schématu; `gemini-pro-latest` je v dokumentaci doložený jen starším záznamem změn
 - [ ] po prvním běhu: v lozích všech jobů není klíč ani text pokynu (GitHub je má nahradit hvězdičkami), kontroluje je workflow a vypíše jen počet
 - [ ] každý model vyrobil 5 chyb v 5 stejných oblastech, jeden pokus na oblast; v logu jen kódy, počty a cena

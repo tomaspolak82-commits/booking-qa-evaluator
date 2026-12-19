@@ -3,7 +3,7 @@
 **Cíl:** zkoušku modelů jde spustit jedním ručním workflow v soukromém repu a její výsledek se zapíše slepě.
 **Plní:** P4, P12 (útrata); bod 15, pravidla R14, R19, R21.
 **Soubory:** vytvořit `runner/model-trial.mjs`, `runner/trial-build.mjs`, `runner/trial-record.mjs`, `src/rationales.js`, `src/trial-inputs.js`, `.github/workflows/model-trial.yml`, `runs-repo/.github/workflows/model-trial.yml`, `tests/model-trial.test.js`; změnit `tests/workflows.test.js`, `docs/architecture.md`.
-**Přebírá:** `generateMutant({ models, area, sources, earlier, prompt, keys, fetch, limits })` → `{ mutant, problems, checked, costUsd, madeBy, checkedBy, skipped }` (`models` v pořadí přednosti, `madeBy` a `checkedBy` = `{ family, model, version }`, `skipped` = `[{ role, model, reason }]`), `ApiError` (`kind`, `status`, `costUsd`), `secretsFromEnv(process.env)` → `{ prompt, keys }`, `config/models.json`, `config/limits.json` z kroků 4 a 4b; `pickArea`, `fingerprint`, `applyBug`, `areaProblems`, `appCommitOf` ze `src/`; `logStep` a `guard` z `runner/log.mjs`.
+**Přebírá:** `generateMutant({ models, area, sources, earlier, prompt, keys, fetch, limits })` → `{ mutant, problems, checked, costUsd, madeBy, checkedBy, skipped }` (`models` v pořadí přednosti, `madeBy` a `checkedBy` = `{ family, model, version }`, `skipped` = `[{ role, model, reason }]`; `keys` = `{ openrouter, gemini }`, prázdný klíč jedné služby projde a její modely jsou ve `skipped` jako `config_error`), `ApiError` (`kind`, `status`, `costUsd`), `secretsFromEnv(process.env)` → `{ prompt, keys }`, `config/models.json`, `config/limits.json` z kroků 4 a 4b; `pickArea`, `fingerprint`, `applyBug`, `areaProblems`, `appCommitOf` ze `src/`; `logStep` a `guard` z `runner/log.mjs`.
 **Předává:** `model-trials/<id>/` v soukromém repu: `mutants.json` (chyby s otiskem, oblastí, modelem, zdůvodněním a útratou) a `rationales.md` (zamíchaná zdůvodnění bez jmen modelů a bez kódu).
 
 ## Rozhodnuto
@@ -26,7 +26,7 @@ Tři joby: `generate` (klíč, `contents: read`, čte aplikaci jen jako text) �
 - [ ] `runner/trial-record.mjs` (job `record`): běží i po selhání předchozích jobů, kopíruje jen známé soubory do `model-trials/<id>/`, existující `id` nepřepíše. Kód commitu a pushe převzít z jobu `record` v `round.yml` (test `checkPushes` dovoluje jen jeden přesný řádek).
 - [ ] `tests/workflows.test.js`: `model-trial.yml` do `WRITERS` (veřejné i volající) a veřejné do `CALLED_ONLY`; obdoba `checkStart`: `generate` stahuje ze soukromého repa jen `model-trials/`; nový test: oba klíče a pokyn jen v `env` jediného kroku jobu `generate` (ne celého jobu, aby je neviděl `npm ci` ani stahování); job instaluje jen `npm ci --ignore-scripts` tohoto repa, `build` má `permissions: {}` a nestahuje soukromé repo. Ke každému podstrčené porušení.
 - [ ] Job `log-check` i pro zkoušku: prohledá logy ostatních jobů na texty chyb, zdůvodnění, pokyn a klíč a vypíše jen počet; běží i po selhání.
-- [ ] Volající workflow v `runs-repo/`: ruční spuštění, skupina souběhu `model-trial`, tajné údaje předat jménem (`secrets: inherit` je zakázané). Pin zatím stejný jako v `round.yml`, spustit s ním nejde schválně; skutečný se nastaví v kroku 5 po „pushni“.
+- [ ] Volající workflow v `runs-repo/`: ruční spuštění, skupina souběhu `model-trial`, všechny tři tajné údaje předat jménem (`secrets: inherit` je zakázané). Pin zatím stejný jako v `round.yml`, spustit s ním nejde schválně; skutečný se nastaví v kroku 5 po „pushni“.
 - [ ] Architektura: zkouška modelů a její joby (oddíl „Kolo v Actions“, A8, Díly).
 
 ## Hotovo, když

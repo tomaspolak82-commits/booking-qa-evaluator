@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { pickArea, pickModel } from '../src/pick.js';
 
 const AREAS = JSON.parse(readFileSync(new URL('../config/areas.json', import.meta.url), 'utf8'));
-const MODELS = [{ id: 'model-a' }, { id: 'model-b' }];
+const MODELS = ['model-a', 'model-b'].map((family) => ({ id: `~test/${family}-latest`, family, backup: false }));
+const BACKUP = { id: 'model-a-latest', family: 'model-a', backup: true };
 const ROUNDS = 120;
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
 
@@ -25,14 +26,14 @@ function simulate(areas, seed) {
   const history = [];
   for (let round = 0; round < ROUNDS; round += 1) {
     const area = pickArea({ areas, history, random });
-    history.push({ area, model: pickModel({ models: MODELS, area, history }) });
+    history.push({ area, family: pickModel({ models: [...MODELS, BACKUP], area, history }).family });
   }
   return history;
 }
 
 const spread = (counts) => Math.max(...counts) - Math.min(...counts);
 const uses = (ids, list) => ids.map((id) => list.filter((x) => x === id).length);
-const rounds = (...ids) => ids.map((area) => ({ area, model: 'model-a' }));
+const rounds = (...ids) => ids.map((area) => ({ area, family: 'model-a' }));
 
 for (const count of [13, 8]) {
   const areas = AREAS.slice(0, count);
@@ -60,7 +61,7 @@ for (const count of [13, 8]) {
     let overall = 0;
     for (const seed of SEEDS) {
       const history = simulate(areas, seed);
-      const models = (list) => uses(['model-a', 'model-b'], list.map(({ model }) => model));
+      const models = (list) => uses(['model-a', 'model-b'], list.map(({ family }) => family));
       for (const id of ids) {
         const counts = models(history.filter(({ area }) => area === id));
         assert.ok(Math.min(...counts) > 0, `seed ${seed}, ${id}`);
@@ -90,15 +91,24 @@ test('the sixth last area may come back', () => {
 test('no allowed area, no model and a history without an area or a model are errors', () => {
   const areas = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id }));
   assert.throws(() => pickArea({ areas, history: rounds('a', 'b', 'c', 'd', 'e'), random: () => 0 }), /no area/);
-  assert.throws(() => pickArea({ areas, history: [{ model: 'model-a' }], random: () => 0 }), /history/);
+  assert.throws(() => pickArea({ areas, history: [{ family: 'model-a' }], random: () => 0 }), /history/);
   assert.throws(() => pickModel({ models: MODELS, area: 'a', history: [{ area: 'a' }] }), /history/);
   assert.throws(() => pickModel({ models: [], area: 'a', history: [] }), /no model/);
+  assert.throws(() => pickModel({ models: [BACKUP], area: 'a', history: [] }), /no model/);
 });
 
 test('pickModel takes the model less used in the area, then the one less used overall', () => {
-  const history = [{ area: 'a', model: 'model-a' }, { area: 'b', model: 'model-b' }, { area: 'b', model: 'model-a' }];
-  assert.equal(pickModel({ models: MODELS, area: 'a', history }), 'model-b');
-  assert.equal(pickModel({ models: MODELS, area: 'c', history }), 'model-b');
-  assert.equal(pickModel({ models: MODELS, area: 'c', history: [] }), 'model-a');
-  assert.equal(pickModel({ models: [MODELS[0]], area: 'a', history }), 'model-a');
+  const history = [{ area: 'a', family: 'model-a' }, { area: 'b', family: 'model-b' }, { area: 'b', family: 'model-a' }];
+  const pick = (change) => pickModel({ models: MODELS, area: 'a', history, ...change }).family;
+  assert.equal(pick({}), 'model-b');
+  assert.equal(pick({ area: 'c' }), 'model-b');
+  assert.equal(pick({ area: 'c', history: [] }), 'model-a');
+  assert.equal(pick({ models: [MODELS[0]] }), 'model-a');
+});
+
+test('pickModel never picks a backup, and a bug made by a backup counts for its family', () => {
+  assert.equal(pickModel({ models: [BACKUP, ...MODELS], area: 'a', history: [] }), MODELS[0]);
+  const spare = { id: 'spare', family: 'spare', backup: true };
+  assert.equal(pickModel({ models: [spare, ...MODELS], area: 'a', history: [{ area: 'a', family: 'model-a' }] }), MODELS[1]);
+  assert.equal(pickModel({ models: [spare, ...MODELS], area: 'a', history: [{ area: 'a', family: 'spare' }] }), MODELS[0]);
 });

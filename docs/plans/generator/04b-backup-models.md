@@ -24,21 +24,27 @@
 - Cenu Gemini API nevrací: počítá se `promptTokenCount` × cena vstupu + (`candidatesTokenCount` + `thoughtsTokenCount`) × cena výstupu podle `maxPrice`, tedy schválně spíš víc. Chybí-li počty, platí horní mez. Strop ceny na volání tu není, hlídá ho jen limit projektu u Googlu a rozpočet.
 
 ## Postup
-- [ ] Rozdělit `runner/generate.mjs` beze změny chování: `model-call.mjs` (`ApiError`, odeslání, časový limit, horní mez ceny), `openrouter.mjs` (volání OpenRouteru), `generate.mjs` (pořadí a pravidla; dál vyváží `ApiError`). Testy chování zůstanou zelené, upraví se jen A3 a Díly.
-- [ ] Testy a kód `runner/gemini.mjs`: tělo a hlavičky, platná odpověď, každá podoba neodpovědi, 400, 403, 429, 503, vypršení, cena s přemýšlením i bez počtů.
-- [ ] Test tabulky výpadků: nejede nic / DeepSeek / Google na OpenRouteru i přímo / celý OpenRouter (503, 401 i vypršení). U každého, kdo vyrobil a kdo zkontroloval; nikdy stejná `family`. Když neodpoví žádný výrobce = `api_unavailable`; když žádný kontrolor, vyrobená chyba se vrátí s `problems: ['api_unavailable']`.
-- [ ] Test: vadný klíč jedné služby kolo dokončí a je v `skipped`; vadné oba = `config_error`. Nahrazuje dnešní test, že 401 až 403 skončí po prvním volání.
-- [ ] `pickModel` podle `family`, jen hlavní modely (testy dostanou `family`); simulace z kroku 3 dál platí.
-- [ ] Test se značkou i pro Gemini API: klíče, pokyn ani odpověď nejsou v chybě, v adrese ani v těle (klíč).
-- [ ] A3: každá adresa služby jen ve svém souboru, jména tří tajných údajů jen v `runner/generate.mjs` a ve workflow; `config/models.json` má řady, ne verze (`~…-latest`, u Gemini API `…-latest`); ke každému podstrčené porušení.
-- [ ] Spec, architektura, diagram a README podle oddílu Rozhodnuto. Hlášení začne „Architektura změněna: …“.
+- [x] Rozdělit `runner/generate.mjs` beze změny chování: `model-call.mjs` (`ApiError`, odeslání, časový limit, horní mez ceny), `openrouter.mjs` (volání OpenRouteru), `generate.mjs` (pořadí a pravidla; dál vyváží `ApiError`). Testy chování zůstanou zelené, upraví se jen A3 a Díly.
+- [x] Testy a kód `runner/gemini.mjs`: tělo a hlavičky, platná odpověď, každá podoba neodpovědi, 400, 403, 429, 503, vypršení, cena s přemýšlením i bez počtů.
+- [x] Test tabulky výpadků: nejede nic / DeepSeek / Google na OpenRouteru i přímo / celý OpenRouter (503, 401 i vypršení). U každého, kdo vyrobil a kdo zkontroloval; nikdy stejná `family`. Když neodpoví žádný výrobce = `api_unavailable`; když žádný kontrolor, vyrobená chyba se vrátí s `problems: ['api_unavailable']`.
+- [x] Test: vadný klíč jedné služby kolo dokončí a je v `skipped`; vadné oba = `config_error`. Nahrazuje dnešní test, že 401 až 403 skončí po prvním volání.
+- [x] `pickModel` podle `family`, jen hlavní modely (testy dostanou `family`); simulace z kroku 3 dál platí.
+- [x] Test se značkou i pro Gemini API: klíče, pokyn ani odpověď nejsou v chybě, v adrese ani v těle (klíč).
+- [x] A3: každá adresa služby jen ve svém souboru, jména tří tajných údajů jen v `runner/generate.mjs` a ve workflow; `config/models.json` má řady, ne verze (`~…-latest`, u Gemini API `…-latest`); ke každému podstrčené porušení.
+- [x] Spec, architektura, diagram a README podle oddílu Rozhodnuto. Hlášení začne „Architektura změněna: …“.
 
 ## Pozor
 - `tests/generate.test.js` bere první dva modely z `config/models.json`; pořadí v souboru proto nechat jako v tabulce.
 - E-mail o vadném klíči pošle až n8n (část 3); do roadmapy k části 3 připsat, že ho má poznat ze `skipped`, které se do souhrnu dostane jen jako kód bez obsahu.
 
 ## Hotovo, když
-- [ ] `npm test` → 0 fail, test tabulky výpadků existuje a prochází
-- [ ] ve spec, architektuře a diagramu je záloha popsaná stejně jako v tabulce výše
+- [x] `npm test` → 0 fail, test tabulky výpadků existuje a prochází
+- [x] ve spec, architektuře a diagramu je záloha popsaná stejně jako v tabulce výše
 
 ## Výsledek
+Hotovo 2026-12-19: `npm test` → 205 pass, 0 fail. Tabulka výpadků je v `tests/generate.test.js` (test „P7: when any one service does not work…“). Sedm schválně rozbitých míst v kódu testy chytily.
+
+- Odchylka: schéma jde v `generationConfig.responseFormat.text`, ne v `responseJsonSchema`. Starší pole popis rozhraní Googlu označuje za zastaralá. Když to skutečné volání odmítne, vrátí se 400 a záloha neodpoví; ověří krok 5.
+- Odchylka: cena výstupu je `totalTokenCount` − `promptTokenCount`, ne součet dvou počtů. Chybějící `thoughtsTokenCount` by jinak cenu snížil.
+- `pickModel` vrací celou položku z `config/models.json`, historie je `[{ area, family }]`.
+- Skutečné volání neproběhlo, nejsou klíče.

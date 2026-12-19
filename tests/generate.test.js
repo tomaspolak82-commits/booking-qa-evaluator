@@ -1,11 +1,11 @@
-// One bug from one model and its check by the other (spec P3, P4, P12; points 16 and 17; rules R18 and R19).
+// One bug from one model and its check by another family (spec P3, P4, P7, P12; points 16 to 18; rules R18 and R19).
 // No test calls a real model. The code in these tests is invented; none of it comes from the application.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inspect } from 'node:util';
 import { ApiError, generateMutant, secretsFromEnv } from '../runner/generate.mjs';
 import { fingerprint } from '../src/fingerprint.js';
-import models from '../config/models.json' with { type: 'json' };
+import allModels from '../config/models.json' with { type: 'json' };
 import limits from '../config/limits.json' with { type: 'json' };
 
 const FILE = 'src/garden.ts';
@@ -21,8 +21,10 @@ const sources = { [FILE]: GARDEN, 'src/shed.ts': 'export const shed = 1;\n' };
 const area = { id: 'watering', name: 'Zalévání', parts: [{ file: FILE, names: ['water'] }], coreScenarios: ['US-01'] };
 const rationale = { change: 'a later day', situation: 'a gardener waters', consequence: 'the bed is dry' };
 const bug = { file: FILE, original: 'days > 3', replacement: 'days > 4', rationale };
+const models = allModels.filter(({ backup }) => !backup); // the backups have their own tests at the end and in gemini.test.js
 const [model, second] = models;
 const KEY = 'test-key';
+const KEYS = { openrouter: KEY, gemini: 'test-gemini-key' };
 const PROMPT = 'the prompt of the test';
 
 const chat = (value, { cost = 0.01, finish = 'stop', version = 'google/gemini-9' } = {}) => ({
@@ -46,7 +48,7 @@ function fake(...answers) {
 }
 
 const run = (fetch, change = {}) =>
-  generateMutant({ models, area, sources, earlier: [], prompt: PROMPT, key: KEY, fetch, limits, ...change });
+  generateMutant({ models, area, sources, earlier: [], prompt: PROMPT, keys: KEYS, fetch, limits, ...change });
 
 async function failure(promise) {
   try {
@@ -113,8 +115,8 @@ test('the checker gets the change, the rationale and the file, not the prompt of
 
 // --- Answers ---------------------------------------------------------------
 
-const MADE = { model: model.id, version: 'google/gemini-9' };
-const CHECKED = { model: second.id, version: 'deepseek/deepseek-9' };
+const MADE = { family: model.family, model: model.id, version: 'google/gemini-9' };
+const CHECKED = { family: second.family, model: second.id, version: 'deepseek/deepseek-9' };
 const refusal = (status = 403) => () =>
   reply({ error: { code: 403, message: 'x', metadata: { error_type: 'refusal' } }, usage: { cost: 0.01 } }, status);
 const down = (status) => () => reply({ error: { code: status, message: 'x' } }, status);
@@ -144,7 +146,7 @@ test('the other model says that the bug does not do what it promises', async () 
 
 // --- A model that does not answer is never a used attempt -----------------------
 
-const third = { id: '~test/third-latest', providers: ['test'], maxPrice: { prompt: 1, completion: 5 } };
+const third = { id: '~test/third-latest', family: 'third', route: 'openrouter', roles: ['bug', 'check'], backup: false, providers: ['test'], maxPrice: { prompt: 1, completion: 5 } };
 const SILENT = {
   'not JSON': () => reply(chat('no json here')),
   'cut by the limit': () => reply(chat(bug, { finish: 'length' })),
@@ -188,7 +190,7 @@ test('when no model answers, it is an outage to repeat later, with the price of 
   near(error.costUsd, 0.02);
 });
 
-test('R18 config-error-is-not-retried: a wrong key or no credit stops at once, no other model is asked', async () => {
+test('R18 config-error-is-not-retried: with a wrong key or no credit no other model of the same route is asked', async () => {
   for (const status of [401, 402, 403]) {
     const { fetch, calls } = fake(down(status));
     const error = await failure(run(fetch));
@@ -253,14 +255,19 @@ test('a version that is not a plain name of a model is not kept', async () => {
 test('a setup that cannot work is found before the first call and costs nothing', async () => {
   const setups = {
     'too much text': { limits: { ...limits, inputChars: 100 } },
-    'no key': { key: '' },
-    'a key with a line break': { key: 'abc\n' },
+    'no key': { keys: {} },
+    'empty keys': { models: allModels, keys: { openrouter: '', gemini: '' } },
+    'keys with a line break': { models: allModels, keys: { openrouter: 'abc\n', gemini: 'abc\n' } },
     'no prompt': { prompt: ' ' },
     'undefined prompt': { prompt: undefined },
     'a missing file': { sources: {} },
     'a missing function': { area: { ...area, parts: [{ file: FILE, names: ['sow'] }] } },
     'the same model twice': { models: [model, model] },
     'one model only': { models: [model] },
+    'one family only': { models: [model, { ...model, id: 'gemini-flash-latest', route: 'gemini' }] },
+    'nobody makes bugs': { models: models.map((item) => ({ ...item, roles: ['check'] })) },
+    'nobody checks bugs': { models: models.map((item) => ({ ...item, roles: ['bug'] })) },
+    'an unknown route': { models: [model, { ...second, route: 'other' }] },
   };
   for (const [name, change] of Object.entries(setups)) {
     const { fetch, calls } = fake();
@@ -270,14 +277,17 @@ test('a setup that cannot work is found before the first call and costs nothing'
 });
 
 test('the secrets come from the environment', () => {
-  assert.deepEqual(secretsFromEnv({ GENERATOR_PROMPT: 'p', OPENROUTER_API_KEY: 'k', OTHER: 'x' }), { prompt: 'p', key: 'k' });
+  assert.deepEqual(secretsFromEnv({ GENERATOR_PROMPT: 'p', OPENROUTER_API_KEY: 'k', GEMINI_API_KEY: 'g', OTHER: 'x' }), {
+    prompt: 'p',
+    keys: { openrouter: 'k', gemini: 'g' },
+  });
 });
 
 // --- Nothing secret in an error ----------------------------------------------
 
 test('R4: no error carries the prompt, the key, the answer or the message of the service', async () => {
   const MARK = 'MARKER-7f3a';
-  const secret = { prompt: `${MARK} prompt`, key: `${MARK}-key` };
+  const secret = { prompt: `${MARK} prompt`, keys: { openrouter: `${MARK}-key`, gemini: `${MARK}-key` } };
   const noisy = { error: { code: 502, message: MARK, metadata: { raw: MARK, error_type: MARK } }, choices: [{ message: { content: MARK } }] };
   const failing = [
     () => reply(noisy),
@@ -293,6 +303,122 @@ test('R4: no error carries the prompt, the key, the answer or the message of the
   }
   const early = await failure(run(fake().fetch, { ...secret, limits: { ...limits, inputChars: 10 } }));
   assert.ok(!inspect(early, { depth: 10, showHidden: true }).includes(MARK));
+});
+
+// --- The backups (step 4b) ---------------------------------------------------
+
+const GOOGLE = 'generativelanguage.googleapis.com';
+const direct = (value) => ({
+  candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(value) }] } }],
+  modelVersion: 'gemini-9',
+  usageMetadata: { promptTokenCount: 100, totalTokenCount: 200 },
+});
+const ofGoogle = (url) => url.includes(GOOGLE);
+const idOf = (url, body) => (ofGoogle(url) ? url.match(/models\/(.+):generateContent$/)[1] : body.model);
+
+// Every service answers correctly, except the calls for which `broken(id, url)` gives a response or throws.
+function world(broken) {
+  const calls = [];
+  const fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    const id = idOf(url, body);
+    const role = options.body.includes('causes = false') ? 'check' : 'bug';
+    calls.push({ role, id });
+    const failed = broken(id, url, options);
+    if (failed) return failed;
+    const value = role === 'check' ? { causes: true } : bug;
+    return reply(ofGoogle(url) ? direct(value) : chat(value));
+  };
+  return { fetch, calls };
+}
+const byId = (id) => allModels.find((item) => item.id === id);
+const [geminiFlash, deepseek, terra, directFlash, directPro] = allModels.map(({ id }) => id);
+const openRouter = (id, url) => !ofGoogle(url);
+const timeout = () => { throw new DOMException('x', 'TimeoutError'); };
+
+// [what does not work, which calls, the maker and the checker when Gemini is first, the same when DeepSeek is first]
+const OUTAGES = [
+  ['nothing', () => false, [geminiFlash, deepseek], [deepseek, geminiFlash]],
+  ['DeepSeek', (id) => id === deepseek, [geminiFlash, terra], [geminiFlash, terra]],
+  ['Google by both routes', (id) => /gemini/.test(id), [deepseek, terra], [deepseek, terra]],
+  ['Gemini by OpenRouter', (id) => id === geminiFlash, [deepseek, terra], [deepseek, terra]],
+  ['the Gemini API', (id, url) => ofGoogle(url), [geminiFlash, deepseek], [deepseek, geminiFlash]],
+  ['OpenAI', (id) => id === terra, [geminiFlash, deepseek], [deepseek, geminiFlash]],
+  ['the whole OpenRouter', openRouter, [directFlash, directPro], [directFlash, directPro]],
+];
+const KINDS = { 503: down(503), 'a wrong key': down(401), 'a timeout': timeout };
+
+test('P7: when any one service does not work, the bug has a maker and a checker of another family', async () => {
+  for (const [name, hit, ...expected] of OUTAGES) {
+    for (const [kind, answer] of Object.entries(KINDS)) {
+      // A wrong key concerns the whole route, never one model.
+      if (kind === 'a wrong key' && !['the whole OpenRouter', 'the Gemini API'].includes(name)) continue;
+      for (const [i, first] of [geminiFlash, deepseek].entries()) {
+        const { fetch } = world((id, url) => hit(id, url) && answer());
+        const order = [byId(first), ...allModels.filter(({ id }) => id !== first)];
+        const result = await run(fetch, { models: order });
+        const at = `${name}, ${kind}, ${first} first`;
+        assert.deepEqual([result.madeBy.model, result.checkedBy.model], expected[i], at);
+        assert.deepEqual([result.problems, result.checked], [[], true], at);
+        assert.notEqual(result.madeBy.family, result.checkedBy.family, at);
+      }
+    }
+  }
+});
+
+test('nobody makes a bug: an outage. Nobody checks it: the bug is kept with the problem', async () => {
+  const error = await failure(run(world(() => down(503)()).fetch, { models: allModels }));
+  assert.equal(error.kind, 'api_unavailable');
+  const { fetch, calls } = world((id, url, { body }) => body.includes('causes = false') && down(503)());
+  const result = await run(fetch, { models: allModels });
+  assert.deepEqual([result.mutant, result.problems, result.checked], [bug, ['api_unavailable'], false]);
+  assert.deepEqual(calls.map(({ id }) => id), [geminiFlash, deepseek, terra, directPro]);
+});
+
+test('R18 config-error-is-not-retried: a wrong key of one service does not stop the round and is in skipped', async () => {
+  for (const status of [401, 402, 403]) {
+    const { fetch, calls } = world((id, url) => openRouter(id, url) && down(status)());
+    const result = await run(fetch, { models: allModels });
+    assert.deepEqual(result.problems, []);
+    assert.deepEqual(calls.map(({ id }) => id), [geminiFlash, directFlash, directPro], 'OpenRouter is asked only once');
+    assert.deepEqual(result.skipped, [['bug', geminiFlash], ['bug', deepseek], ['check', deepseek], ['check', terra]]
+      .map(([role, id]) => ({ role, model: id, reason: 'config_error' })));
+  }
+});
+
+test('an empty key of one service costs nothing and the other service does the work', async () => {
+  for (const empty of ['', undefined, 'abc\n']) {
+    const { fetch, calls } = world(() => false);
+    const result = await run(fetch, { models: allModels, keys: { ...KEYS, openrouter: empty } });
+    assert.deepEqual(calls.map(({ id }) => id), [directFlash, directPro]);
+    assert.ok(result.skipped.every(({ reason }) => reason === 'config_error'));
+    near(result.costUsd, (100 * 2 + 100 * 10 + 100 * 6 + 100 * 30) / 1e6);
+  }
+});
+
+test('R18 config-error-is-not-retried: wrong keys of both services are an error of the setup, one wrong key with an outage is not', async () => {
+  const both = world(() => down(401)());
+  const error = await failure(run(both.fetch, { models: allModels }));
+  assert.deepEqual([error.kind, both.calls.length], ['config_error', 2]);
+  const mixed = world((id, url) => down(ofGoogle(url) ? 503 : 401)());
+  assert.equal((await failure(run(mixed.fetch, { models: allModels }))).kind, 'api_unavailable');
+});
+
+test('every service gets its own key only', async () => {
+  for (const broken of [() => false, openRouter]) {
+    await run(world((id, url, options) => {
+      const sent = JSON.stringify([url, options.headers, options.body]);
+      const [own, other] = ofGoogle(url) ? [KEYS.gemini, KEYS.openrouter] : [KEYS.openrouter, KEYS.gemini];
+      assert.ok(sent.includes(own) && !sent.includes(`"${other}"`) && !sent.includes(`Bearer ${other}`));
+      return broken(id, url) && down(503)();
+    }).fetch, { models: allModels });
+  }
+});
+
+test('a valid "no" of the checker is final, no backup is asked', async () => {
+  const { fetch, calls } = world((id, url, { body }) => body.includes('causes = false') && reply(chat({ causes: false })));
+  const result = await run(fetch, { models: allModels });
+  assert.deepEqual([result.problems, calls.length], [['not_confirmed'], 2]);
 });
 
 test('the limits keep the promises of the spec', () => {
