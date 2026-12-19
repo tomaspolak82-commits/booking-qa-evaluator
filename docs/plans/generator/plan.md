@@ -23,7 +23,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 1 | [Zámky slepoty a testy při pushi](01-blind-locks.md) | pokus přečíst zkoušky generátoru je zablokovaný; `ci.yml` pouští `npm test` | – | čeká |
 | 2 | [Oblasti aplikace](02-areas.md) | seznam nejméně 8 oblastí; test ověří, že všechny soubory a funkce v aplikaci existují | – | čeká |
 | 3 | [Kontrola chyby a výběr oblasti](03-mutant-checks.md) | testy odmítnou každý druh neplatné chyby; 120 vylosovaných kol střídá oblasti rovnoměrně | 2 | čeká |
-| 4 | [Volání modelů a workflow zkoušky](04-model-calls.md) | `npm test` s podvrženými odpověďmi: platná, neplatná, výpadek, špatný klíč | 1, 3, Tomáš: dva modely a OpenRouter | čeká |
+| 4 | [Volání modelů a workflow zkoušky](04-model-calls.md) | `npm test` s podvrženými odpověďmi: platná, neplatná, výpadek, špatný klíč | 1, 3 | čeká |
 | 5 | [Zkouška modelů](05-model-trial.md) | Tomáš přečte zdůvodnění bez jmen modelů a rozhodne; známe cenu jedné chyby | 4, Tomáš: klíč, „pushni“, posouzení | čeká |
 | 6 | [Kontrola souladu](06-conformity-check.md) | nálezy proti zadání a architektuře, nebo žádné | 5 | čeká |
 | 7 | [Příprava chyby v kole](07-prepare-in-round.md) | test: opakované kolo použije stejnou chybu a nezaplatí novou; chyba je zapsaná dřív, než začnou testy | 6 | čeká |
@@ -32,13 +32,14 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 10 | [Kontrola celku](10-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 9 | čeká |
 
 ## Předpoklady a otázky
-- **Dva modely přes OpenRouter (Tomáš navrhl 2026-12-19, podrobnosti čekají na potvrzení; mění kroky 4, 5 a 7).** Předpoklad: oba přes jeden klíč OpenRouteru se stropem 5 USD a měsíčním obnovením, žádný zvláštní klíč Googlu. `google/gemini-4-hydrogen` a `deepseek/deepseek-v4.1-flash-1214`, v kolech se střídají. Jiná odpověď změní jen `runner/generate.mjs`, `config/models.json` a klíč.
-- **Data (Tomášova výjimka, mění krok 4).** Pokyn a zdůvodnění chyb jsou interní text. Předpoklad: volání vždy s `provider.zdr: true`, `data_collection: "deny"` a `require_parameters: true`; DeepSeek jen u vyjmenovaných amerických poskytovatelů (`provider.only`), nikdy u firmy DeepSeek. Ověřeno 2026-12-19 v seznamu `https://openrouter.ai/api/v1/endpoints/zdr`; Google je v něm s výjimkou „safety retention“ (smí text uložit kvůli zneužití, netrénuje na něm).
+- **Dva modely přes OpenRouter (Tomáš schválil 2026-12-19).** Oba přes jeden klíč OpenRouteru se stropem 5 USD a měsíčním obnovením, žádný zvláštní klíč Googlu. `google/gemini-4-hydrogen` a `deepseek/deepseek-v4.1-flash-1214`, v kolech se střídají.
+- **Data (Tomáš povolil výjimku 2026-12-19, jen pro tento projekt).** Pokyn a zdůvodnění chyb jsou interní text bez osobních údajů. Volání vždy s `provider.zdr: true`, `data_collection: "deny"` a `require_parameters: true`; DeepSeek jen u vyjmenovaných amerických poskytovatelů (`provider.only`), nikdy u firmy DeepSeek. Ověřeno 2026-12-19 v seznamu `https://openrouter.ai/api/v1/endpoints/zdr`; Google je v něm s výjimkou „safety retention“ (smí text uložit kvůli zneužití, netrénuje na něm).
 - **Druhá kontrola (bod 17):** chybu posuzuje vždy ten druhý model, ne ten, který ji vyrobil. Projde-li zkouškou jen jeden model, vyrábí chyby on a druhý dál jen kontroluje.
 - **Skóre:** modely se střídají od prvního ostrého kola, skóre je proto jedno společné a nepočítá se od nuly. Záznam kola nese název modelu.
 - **Cena (odhad):** 1,50 / 7,50 USD za milion tokenů u Hydrogenu, zhruba 0,10 až 0,60 USD u DeepSeeku (ceník OpenRouteru 2026-12-19), tedy asi 1 až 3 USD měsíčně; změří krok 5. K nákupu kreditu kartou se platí 5,5 %, nejméně 0,80 USD.
 - **Útrata z odpovědi:** OpenRouter má vracet cenu v `usage.cost`; ověří krok 5. Když chybí, počítá se horní mez (R19).
-- **Minuty:** job navíc pro zápis chyby před testy, asi 20 účtovaných minut na kolo místo 19.
+- **Minuty zkoušky modelů:** zkouška nepouští testy sady, chyby jen sestaví, všechny v jednom jobu s jednou přípravou (odhad 10 až 20 minut za 10 chyb, změří krok 5). Testy jádra se s vymyšlenou chybou pouštějí až v kroku 9.
+- **Minuty kola:** job navíc pro zápis chyby před testy, asi 20 účtovaných minut na kolo místo 19.
 
 ## Kde to nejspíš selže
 1. Model vrátí úsek, který v souboru není nebo je tam dvakrát: chyba je neplatná, pokus se počítá (test v kroku 3).
