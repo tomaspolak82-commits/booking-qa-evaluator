@@ -1,0 +1,50 @@
+# Generátor chyb: plán
+
+Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti jen tento soubor, soubor svého kroku a architekturu z řádku Architektura.
+
+**Cíl:** kolo si v GitHub Actions samo vymyslí novou platnou chybu ve vybrané oblasti, zapíše ji, pustí na ni jádro sady a uloží verdikt i útratu, aniž by obsah chyby viděl log nebo session Claude Code.
+**Zadání:** `docs/spec.md` (P3, P4, P12 útrata; body 13–18 sekce 5; R5, R10, R12, R14–R21), `docs/roadmap.md` řádek 2, `docs/second-opinion-2026-12-19.md` a `docs/second-opinion-2026-12-19-part-2.md`.
+**Přístup:** nejdřív zámky slepoty, oblasti a čisté funkce s testy. Pak volání modelů a zkouška modelů v Actions, protože nejrizikovější je, jestli modely vůbec vyrobí praktické a platné chyby. Teprve s vybranými modely se generátor zapojí do kola.
+**Architektura:** `docs/architecture.md`
+
+## Platí pro všechny kroky
+- Node 24.16.0, ES moduly, `node:test`. Jediná nová závislost je `@babel/parser` 8.1.9 (přesná verze, `package-lock.json`); modely se volají vestavěným `fetch`, bez knihovny.
+- Konkrétní chyba, téma chyby ani pokyn generátoru nesmí do tohoto repa, logu, hlášení Tomášovi ani do konverzace. Testy používají jen vymyšlený kód, který není z aplikace.
+- Výstupy generátoru v soukromém repu: `model-trials/<id>/` (zkouška modelů), `rehearsals/<id>/` (kolo nanečisto), `rounds/<id>/` (ostré). Session je nečte; ladí se jen podle kódů a čísel v logu.
+- Režimy kola: `trial` (veřejná zkušební chyba, beze změny), `rehearsal` (celá cesta s generátorem), `live`. Ostré kolo se v části 2 nespouští.
+- Nejvýš 3 chyby na celé kolo včetně opakování. Volání modelu má horní mez tokenů a časový limit v `config/limits.json`.
+- Job s klíčem nebo s přístupem k soukromému repu nespouští kód sady ani aplikace. `npm ci` v něm jen s `--ignore-scripts`.
+- Klíč `OPENROUTER_API_KEY` a pokyn `GENERATOR_PROMPT` jsou jen v GitHub Secrets soukromého repa. Klíč vzniká podle skillu `novy-klic`, až po Tomášově OK.
+- Push a nový pin v soukromém repu jen po Tomášově „pushni“.
+
+## Kroky
+| # | Krok | Co půjde vidět nebo ověřit | Závisí na | Stav |
+|---|---|---|---|---|
+| 1 | [Zámky slepoty a testy při pushi](01-blind-locks.md) | pokus přečíst zkoušky generátoru je zablokovaný; `ci.yml` pouští `npm test` | – | čeká |
+| 2 | [Oblasti aplikace](02-areas.md) | seznam nejméně 8 oblastí; test ověří, že všechny soubory a funkce v aplikaci existují | – | čeká |
+| 3 | [Kontrola chyby a výběr oblasti](03-mutant-checks.md) | testy odmítnou každý druh neplatné chyby; 120 vylosovaných kol střídá oblasti rovnoměrně | 2 | čeká |
+| 4 | [Volání modelů a workflow zkoušky](04-model-calls.md) | `npm test` s podvrženými odpověďmi: platná, neplatná, výpadek, špatný klíč | 1, 3, Tomáš: dva modely a OpenRouter | čeká |
+| 5 | [Zkouška modelů](05-model-trial.md) | Tomáš přečte zdůvodnění bez jmen modelů a rozhodne; známe cenu jedné chyby | 4, Tomáš: klíč, „pushni“, posouzení | čeká |
+| 6 | [Kontrola souladu](06-conformity-check.md) | nálezy proti zadání a architektuře, nebo žádné | 5 | čeká |
+| 7 | [Příprava chyby v kole](07-prepare-in-round.md) | test: opakované kolo použije stejnou chybu a nezaplatí novou; chyba je zapsaná dřív, než začnou testy | 6 | čeká |
+| 8 | [Měření s vyrobenou chybou](08-measure-generated.md) | test: rozbitá čistá aplikace není „neplatné“; po nesestavené chybě přijde na řadu další | 7 | čeká |
+| 9 | [Kolo nanečisto v Actions](09-rehearsal.md) | celé kolo s vymyšlenou chybou doběhne, log je čistý, útrata zapsaná | 8, Tomáš: „pushni“ a spuštění | čeká |
+| 10 | [Kontrola celku](10-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 9 | čeká |
+
+## Předpoklady a otázky
+- **Dva modely přes OpenRouter (Tomáš navrhl 2026-12-19, podrobnosti čekají na potvrzení; mění kroky 4, 5 a 7).** Předpoklad: oba přes jeden klíč OpenRouteru se stropem 5 USD a měsíčním obnovením, žádný zvláštní klíč Googlu. `google/gemini-4-hydrogen` a `deepseek/deepseek-v4.1-flash-1214`, v kolech se střídají. Jiná odpověď změní jen `runner/generate.mjs`, `config/models.json` a klíč.
+- **Data (Tomášova výjimka, mění krok 4).** Pokyn a zdůvodnění chyb jsou interní text. Předpoklad: volání vždy s `provider.zdr: true`, `data_collection: "deny"` a `require_parameters: true`; DeepSeek jen u vyjmenovaných amerických poskytovatelů (`provider.only`), nikdy u firmy DeepSeek. Ověřeno 2026-12-19 v seznamu `https://openrouter.ai/api/v1/endpoints/zdr`; Google je v něm s výjimkou „safety retention“ (smí text uložit kvůli zneužití, netrénuje na něm).
+- **Druhá kontrola (bod 17):** chybu posuzuje vždy ten druhý model, ne ten, který ji vyrobil. Projde-li zkouškou jen jeden model, vyrábí chyby on a druhý dál jen kontroluje.
+- **Skóre:** modely se střídají od prvního ostrého kola, skóre je proto jedno společné a nepočítá se od nuly. Záznam kola nese název modelu.
+- **Cena (odhad):** 1,50 / 7,50 USD za milion tokenů u Hydrogenu, zhruba 0,10 až 0,60 USD u DeepSeeku (ceník OpenRouteru 2026-12-19), tedy asi 1 až 3 USD měsíčně; změří krok 5. K nákupu kreditu kartou se platí 5,5 %, nejméně 0,80 USD.
+- **Útrata z odpovědi:** OpenRouter má vracet cenu v `usage.cost`; ověří krok 5. Když chybí, počítá se horní mez (R19).
+- **Minuty:** job navíc pro zápis chyby před testy, asi 20 účtovaných minut na kolo místo 19.
+
+## Kde to nejspíš selže
+1. Model vrátí úsek, který v souboru není nebo je tam dvakrát: chyba je neplatná, pokus se počítá (test v kroku 3).
+2. Odpověď je useknutá limitem tokenů nebo není JSON: neplatný pokus se zapsanou útratou, ne pád kola (test v kroku 4).
+3. Aplikace se posune a funkce z `config/areas.json` zmizí: chyba nastavení, zastavení, žádné opakování (testy v krocích 2 a 7).
+4. Text chyby unikne do logu přes chybovou hlášku API nebo sestavení: kontrola logu hledá skutečné texty chyb kola, ne jen značku (test v kroku 8, zkouška v kroku 9).
+5. Kolo spadne mezi vyrobením chyby a testy: opakování ji najde zapsanou (test v kroku 7).
+
+## Rozhodnutí během práce
