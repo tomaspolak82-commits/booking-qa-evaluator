@@ -18,6 +18,8 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 - Push do jakéhokoli repa jen po Tomášově „pushni“. Do repa sady ani aplikace evaluator nikdy nezapisuje (R9).
 
 ## Kroky
+Plán dokončen 2026-12-19.
+
 | # | Krok | Co půjde vidět nebo ověřit | Závisí na | Stav |
 |---|---|---|---|---|
 | 1 | [Základ repa a test architektury](01-repo-base.md) | `npm test` zelený; podstrčené porušení každého pravidla test shodí | – | hotový |
@@ -30,7 +32,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 5c | [Pád prostředí není chycená chyba](05c-false-caught.md) | `npm test` zelený; skutečné záznamy sady s pádem dají `infra_fail` | 5b | hotový |
 | 5d | [Výpadek prostředí v obou bězích](05d-environment-failures.md) | `npm test` zelený; skutečná selhání databáze a prohlížeče ze záznamů sady dají `infra_fail` | 5c | hotový |
 | 5e | [Pád prohlížeče při otevírání stránky](05e-browser-crash.md) | `npm test` zelený; skutečný záznam sady z 2026-12-14 dá `infra_fail` | 5d | hotový |
-| 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 5e | čeká |
+| 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 5e | hotový |
 
 ## Předpoklady a otázky
 - **Sada odmítne druhý běh** (`scripts/lib/run-suite.mjs`: `app.dirty` → REFUSED). Sada přidá výslovné povolení změněné aplikace jen v Actions a jen s commitem `APP_COMMIT`; Tomáš souhlasil 2026-12-17, hotovo 2026-12-18: `QA_ALLOW_DIRTY_APP=1`, commit sady `7f4b82d`.

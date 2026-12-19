@@ -7,18 +7,18 @@
 **Předává:** část 1 hotová; další je kolo zadání pro část 2 (generátor).
 
 ## Postup
-Šestý průchod: prvních pět proběhlo 2026-12-19 (Výsledek níže), `critic` i `/code-review` teď dostanou jen změny kroku 5e (`git diff 5840173 HEAD -- src runner .github runs-repo tests docs/architecture.md`). Body z „Vědomě neřešíme“ a „Vyvráceno“ a nález z Výsledku kroku 5a (`commit` v `<běh>-result.json`) znovu nehlásit. Bez nálezu k opravě: plán znovu uzavřít (`plan.md`, `docs/roadmap.md` část 1).
-- [ ] Kontrola souladu (oddíl „Kontrola souladu“ skillu `planovani`) nad celým plánem: agent `critic` dostane `docs/spec.md`, `docs/architecture.md`, `docs/plans/round-skeleton/` a složky `src/`, `runner/`, `.github/`, `runs-repo/`, `tests/`.
+Šest průchodů proběhlo 2026-12-19 (Výsledek níže), `critic` i `/code-review` v šestém dostali jen změny kroku 5e (`git diff 5840173 HEAD -- src runner .github runs-repo tests docs/architecture.md`). Body z „Vědomě neřešíme“ a „Vyvráceno“ a nález z Výsledku kroku 5a (`commit` v `<běh>-result.json`) znovu nehlásit. Bez nálezu k opravě: plán znovu uzavřít (`plan.md`, `docs/roadmap.md` část 1).
+- [x] Kontrola souladu (oddíl „Kontrola souladu“ skillu `planovani`) nad celým plánem: agent `critic` dostane `docs/spec.md`, `docs/architecture.md`, `docs/plans/round-skeleton/` a složky `src/`, `runner/`, `.github/`, `runs-repo/`, `tests/`.
 - [x] Zadání bod po bodu (P2, P5, P6, P9 část; R1, R2, R4, R9, R13 v rozsahu části 1) a ke každému důkaz: test nebo běh v Actions.
-- [ ] `npm test` celé.
+- [x] `npm test` celé.
 - [x] Položky 1–5 z „Kde to nejspíš selže“ v `plan.md`: u každé test nebo běh, který ji ověřil.
-- [ ] `/code-review` nad změnami celého plánu.
+- [x] `/code-review` nad změnami celého plánu.
 
 ## Hotovo, když
-- [ ] `npm test` → 0 selhání.
+- [x] `npm test` → 0 selhání.
 - [x] Ke každému bodu zadání části 1 je v Výsledku důkaz (soubor testu nebo odkaz na běh).
-- [ ] `critic` ani `/code-review` nemají nález k opravě podle Tomášových pravidel pro nálezy, nebo jsou opravené jako kroky 5a, 5b….
-- [ ] Kontrolní skript plánu (`plan-check`) → bez FAIL.
+- [x] `critic` ani `/code-review` nemají nález k opravě podle Tomášových pravidel pro nálezy, nebo jsou opravené jako kroky 5a, 5b….
+- [x] Kontrolní skript plánu (`plan-check`) → bez FAIL.
 
 ## Výsledek
 První průchod 2026-12-19: nálezy k opravě → krok 5a. Po něm zopakovat kontrolu nad změnami kroku 5a a uzavřít. Důkazy zatím:
@@ -43,3 +43,7 @@ Třetí průchod 2026-12-19 (jen změny kroku 5b, od `5716af8`): `critic` ani `/
 Pátý průchod 2026-12-19 (jen změny kroku 5d, od `40d0770`): `npm test` 100 pass, 0 fail, `plan-check` 0 FAIL, `/code-review` bez nálezu k opravě. `critic`: pád prohlížeče při otevírání prázdné stránky vyjde `caught` (střední, ověřeno na skutečném záznamu) a vzor mine vypršený start prohlížeče (nízký) → krok 5e.
 - Vědomě neřešíme navíc: jeden test selhaný na prostředí zahodí verdikt celého kola, i když jiné testy chybu chytily (cena zapsaná v `docs/decisions.md`).
 - Vyvráceno: barevné značky na začátku zprávy (ve skutečných záznamech je tyto texty nemají); chyba v aplikaci jako příčina odmítnutého přihlášení k databázi (text vzniká na vlastním spojení testů, ne v aplikaci); sdílený soubor v testu `guard` (`tmpFile` založí pokaždé novou složku).
+
+Šestý průchod 2026-12-19 (jen změny kroku 5e, od `5840173`): `critic` ani `/code-review` nemají nález k opravě, `npm test` 100 pass, 0 fail, `plan-check` 0 FAIL. Kritik pustil verdikt nad všemi záznamy sady se selháním: `infra_fail` dají jen 3 skutečné výpadky, vzor nezahodil žádný jiný záznam. Plán uzavřen.
+- Vyvráceno: neošetřené tečky ve vzoru `browserContext.newPage` (v kódu jsou ošetřené).
+- Neověřeno: kroky 5b až 5e v Actions (čekají na push a nový pin) a skutečné násilné ukončení jobu.
