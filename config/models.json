@@ -1,12 +1,12 @@
 [
   {
-    "id": "google/gemini-4-hydrogen",
+    "id": "~google/gemini-flash-latest",
     "providers": ["google-vertex/global"],
-    "maxPrice": { "prompt": 1.5, "completion": 7.5 }
+    "maxPrice": { "prompt": 2, "completion": 10 }
   },
   {
-    "id": "deepseek/deepseek-v4.1-flash-1214",
+    "id": "~deepseek/deepseek-flash-latest",
     "providers": ["together/us", "fireworks/us"],
-    "maxPrice": { "prompt": 0.3, "completion": 1.2 }
+    "maxPrice": { "prompt": 0.6, "completion": 2.4 }
   }
 ]

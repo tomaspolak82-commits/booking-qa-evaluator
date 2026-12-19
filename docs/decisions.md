@@ -142,3 +142,16 @@
 - **Proč:** (1) obsah pokynu a chyb má jedinou cestu ven, kterou jde zkontrolovat. (2) schválená výjimka o datech platí jen pro americké poskytovatele. (3) jinak by jedno odmítnutí zastavilo celé měření jako chyba nastavení. (4) každá vyrobená chyba musí zůstat zapsaná (R14).
 - **Co to stojí, když je to špatně:** (2) při výpadku Together i Fireworks najednou kolo čeká; (3) skutečně zakázaný pokyn se projeví třemi neplatnými pokusy místo hlášky o nastavení.
 - **Přehodnotit:** když zkouška modelů ukáže časté odmítání nebo useknuté odpovědi.
+
+## 2026-12-19 Řady modelů místo verzí, neodpověď není pokus (Tomáš)
+
+- **Co:** (1) `config/models.json` jmenuje řady `~google/gemini-flash-latest` a `~deepseek/deepseek-flash-latest`; OpenRouter pod nimi sám použije nejnovější verzi a přesnou verzi vrátí v odpovědi, ta se zapíše. Nová verze neprochází zkouškou a skóre běží dál. Nahrazuje konkrétní verze Hydrogen a V4.1 ze zápisu „Dva modely generátoru“. (2) Odmítnutí, výpadek a nečitelná odpověď jednoho modelu nejsou pokus: zeptá se další ze seznamu. Když neodpoví žádný, kolo se odloží (`api_unavailable`). Nahrazuje bod (3) zápisu „Volání modelů“. (3) Cenový strop volání je 2 / 10 USD u Gemini a 0,6 / 2,4 USD u DeepSeeku za milion tokenů, tedy s rezervou na dražší nástupce.
+- **Proč:** Hydrogen dostal 2026-12-18 nástupce (Helium), takže pevná verze by časem přestala fungovat; chyba dodavatele AI nesmí zhoršit kolo.
+- **Co to stojí, když je to špatně:** nová verze může vyrábět hůř a nikdo to předem neověří, pozná se to až podle verze v záznamech; název řady může dodavatel nasměrovat jinam; přeskočení modelu stojí volání navíc.
+- **Známá mez:** se dvěma modely nemá chybu kdo zkontrolovat, když jeden z nich neodpovídá; kolo se pak odloží. Odstraní to třetí, záložní model.
+- **Přehodnotit:** když po změně verze přibude neplatných chyb, nebo když se modely často přeskakují.
+
+## 2026-12-19 Kontrola cest ke klíčům před pushem (Tomáš)
+
+- **Ověřeno:** gitleaks nad celou historií (68 commitů) 0 nálezů; veřejné repo má zapnuté hledání tajných údajů i blokování pushe s nimi; soukromé repo je soukromé, přístup má jen Tomáš; výchozí oprávnění workflow je čtení; workflow veřejného repa žádný tajný údaj nepoužívají, takže cizí pull request se k němu nedostane. Klíč je jen v hlavičce volání, chyby ho nenesou, přesměrování volání na jinou adresu je zakázané.
+- **Doplní se:** klíč a pokyn jen u jednoho kroku jobu, ne u celého jobu (krok 4a); klíč s limitem, platností a omezením na poskytovatele, kontrola logů po prvním běhu (krok 5).

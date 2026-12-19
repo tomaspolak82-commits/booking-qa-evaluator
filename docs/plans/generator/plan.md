@@ -33,11 +33,11 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 10 | [Kontrola celku](10-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 9 | čeká |
 
 ## Předpoklady a otázky
-- **Dva modely přes OpenRouter (Tomáš schválil 2026-12-19).** Oba přes jeden klíč OpenRouteru se stropem 5 USD a měsíčním obnovením, žádný zvláštní klíč Googlu. `google/gemini-4-hydrogen` a `deepseek/deepseek-v4.1-flash-1214`, v kolech se střídají tak, aby každá oblast dostala oba modely (krok 3); tentýž model proto může přijít i vícekrát za sebou.
+- **Dva modely přes OpenRouter (Tomáš schválil 2026-12-19).** Oba přes jeden klíč OpenRouteru se stropem 5 USD a měsíčním obnovením, žádný zvláštní klíč Googlu. Řady `~google/gemini-flash-latest` a `~deepseek/deepseek-flash-latest`, vždy nejnovější verze; v kolech se střídají tak, aby každá oblast dostala oba modely (krok 3); tentýž model proto může přijít i vícekrát za sebou.
 - **Data (Tomáš povolil výjimku 2026-12-19, jen pro tento projekt).** Pokyn a zdůvodnění chyb jsou interní text bez osobních údajů. Volání vždy s `provider.zdr: true`, `data_collection: "deny"` a `require_parameters: true`; DeepSeek jen u vyjmenovaných amerických poskytovatelů (`provider.only`), nikdy u firmy DeepSeek. Ověřeno 2026-12-19 v seznamu `https://openrouter.ai/api/v1/endpoints/zdr`; Google je v něm s výjimkou „safety retention“ (smí text uložit kvůli zneužití, netrénuje na něm).
 - **Druhá kontrola (bod 17):** chybu posuzuje vždy ten druhý model, ne ten, který ji vyrobil. Projde-li zkouškou jen jeden model, vyrábí chyby on a druhý dál jen kontroluje.
 - **Skóre:** modely se střídají od prvního ostrého kola, skóre je proto jedno společné a nepočítá se od nuly. Záznam kola nese název modelu.
-- **Cena (odhad):** 1,50 / 7,50 USD za milion tokenů u Hydrogenu, zhruba 0,10 až 0,60 USD u DeepSeeku (ceník OpenRouteru 2026-12-19), tedy asi 1 až 3 USD měsíčně; změří krok 5. K nákupu kreditu kartou se platí 5,5 %, nejméně 0,80 USD.
+- **Cena (odhad):** 1,50 / 7,50 USD za milion tokenů u Gemini Flash, zhruba 0,10 až 0,60 USD u DeepSeeku (ceník OpenRouteru 2026-12-19), tedy asi 1 až 3 USD měsíčně; změří krok 5. K nákupu kreditu kartou se platí 5,5 %, nejméně 0,80 USD.
 - **Útrata z odpovědi:** OpenRouter má vracet cenu v `usage.cost`; ověří krok 5. Když chybí, počítá se horní mez (R19).
 - **Minuty zkoušky modelů:** zkouška nepouští testy sady, chyby jen sestaví, všechny v jednom jobu s jednou přípravou (odhad 10 až 20 minut za 10 chyb, změří krok 5). Testy jádra se s vymyšlenou chybou pouštějí až v kroku 9.
 - **Minuty kola:** job navíc pro zápis chyby před testy, asi 20 účtovaných minut na kolo místo 19.
@@ -53,4 +53,5 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 5. Kolo spadne mezi vyrobením chyby a testy: opakování ji najde zapsanou (test v kroku 7).
 
 ## Rozhodnutí během práce
-- Volání modelů (změna A3, bez DigitalOceanu, odmítnutí modelu = pokus, selhání kontroly chybu nezahodí): `docs/decisions.md`, zápis „Volání modelů“.
+- Volání modelů (změna A3, bez DigitalOceanu, selhání kontroly chybu nezahodí): `docs/decisions.md`, zápis „Volání modelů“.
+- Modely jsou řady, ne verze; model, který neodpoví, není pokus a zeptá se další: `docs/decisions.md`, zápis „Řady modelů“.

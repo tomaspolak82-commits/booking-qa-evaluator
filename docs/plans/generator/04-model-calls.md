@@ -29,11 +29,12 @@
 - [x] ve spec (i v sekci 7), architektuře (i v „Přístupy“) a diagramu nezůstala věta, že chyby vyrábí Gemini API nebo Claude API; zmínky o kritikovi zůstávají
 
 ## Výsledek
-- Vznikly `runner/generate.mjs` (`generateMutant`, `ApiError`, `secretsFromEnv`), `src/api-failure.js`, `config/models.json`, `config/limits.json` a testy. `npm test` → 187 pass, 0 fail. Skutečné volání neproběhlo, to až krok 5.
+- Vznikly `runner/generate.mjs` (`generateMutant`, `ApiError`, `secretsFromEnv`), `src/api-failure.js`, `config/models.json`, `config/limits.json` a testy. `npm test` → 188 pass, 0 fail. Skutečné volání neproběhlo, to až krok 5.
 - **Odchylka:** když selže volání kontrolora, nevyhodí se `ApiError`; vrátí se chyba s `problems: ['api_unavailable']` nebo `['config_error']`. Jinak by se vyrobená chyba ztratila (R14). Když je to špatně: volající musí tyto dva kódy rozlišit od neplatného pokusu.
-- **Odchylka:** odmítnutí modelem (`error_type` `refusal`, `content_policy_violation`, `max_tokens_exceeded`) je `bad_response`, i když má kód 403 nebo 400. Když je to špatně: zakázaný pokyn stojí 3 pokusy, než se na něj přijde.
+- **Zrušeno týž den (Tomáš):** odmítnutí modelem (`error_type` `refusal`, `content_policy_violation`, `max_tokens_exceeded`) byl neúspěšný pokus. Nově se zeptá další model, viz poslední bod.
 - **Odchylka:** chybějící klíč, pokyn, soubor nebo funkce oblasti a stejný model v obou rolích jsou `config_error` s cenou 0 ještě před voláním.
 - **DigitalOcean vynechán:** OpenRouter u něj má sídlo v USA, ale prázdné místo zpracování, a dokumentace k němu nic určitého neříká.
 - Ověřeno v dokumentaci OpenRouteru 2026-12-19: pole `provider`, cena za milion tokenů, chyba se stavem 200 v těle, `usage.cost` v každé odpovědi, přemýšlení se počítá do `max_tokens`.
 - Největší oblast má 126 443 znaků vstupu (limit 400 000); nejdražší jedno vyrobení chyby proto vychází asi na 0,22 USD.
 - **Známá mez:** i odmítnuté volání (třeba 429) se počítá horní mezí ceny. Opakovaný výpadek proto může v rozpočtu ukázat útratu, která nevznikla; řeší krok 7.
+- **Změna po předání (Tomáš):** `generateMutant` bere seznam `models` místo `model` a `checker`, neodpověď přeskočí a vrací navíc `madeBy`, `checkedBy` a `skipped`; modely jsou řady `~…-latest`; `redirect: 'error'`. Rozhodnuto výše platí jen v tom, co se tím nezměnilo. Chování názvů řad je ověřené v dokumentaci a seznamu modelů, skutečným voláním až v kroku 5.

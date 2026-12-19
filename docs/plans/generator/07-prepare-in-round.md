@@ -7,6 +7,7 @@
 **Předává:** `prepared.json` kola = `{ area, model, attemptsUsed, costUsd, candidates }`, v soukromém repu i jako artefakt pro `measure`; `ledger.json` = všechny vyrobené chyby s otiskem, oblastí, modelem, zdůvodněním, původem (`live`, `rehearsal`, `model-trial`) a příznakem `used`; nový job `keep` (jediný další s `contents: write`) mezi `start` a `measure`.
 
 ## Pozor
+- `generateMutant` bere `models` v pořadí přednosti (první = výběr `pickModel`); do historie patří `madeBy.model`, do záznamu i `version` a `skipped`. Nejhorší cena jednoho pokusu = výroba u všech modelů a kontrola u všech kromě jednoho.
 - `generateMutant` vrací selhání kontrolora v `problems` jako `api_unavailable` nebo `config_error`: chybu zapsat do `ledger.json`, ale nepočítat ji jako neplatný pokus; první kolo odloží, druhý ho zastaví.
 - Volání odmítnuté dřív, než model začal pracovat (429, 503), se dnes počítá horní mezí ceny. Rozhodnout, jestli je v rozpočtu počítat za nulu; opakovaný výpadek by jinak mohl měření zastavit kvůli útratě, která nevznikla.
 

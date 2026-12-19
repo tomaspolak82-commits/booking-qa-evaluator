@@ -21,16 +21,17 @@ const sources = { [FILE]: GARDEN, 'src/shed.ts': 'export const shed = 1;\n' };
 const area = { id: 'watering', name: 'Zalévání', parts: [{ file: FILE, names: ['water'] }], coreScenarios: ['US-01'] };
 const rationale = { change: 'a later day', situation: 'a gardener waters', consequence: 'the bed is dry' };
 const bug = { file: FILE, original: 'days > 3', replacement: 'days > 4', rationale };
-const [model, checker] = models;
+const [model, second] = models;
 const KEY = 'test-key';
 const PROMPT = 'the prompt of the test';
 
-const chat = (value, { cost = 0.01, finish = 'stop' } = {}) => ({
+const chat = (value, { cost = 0.01, finish = 'stop', version = 'google/gemini-9' } = {}) => ({
+  model: version,
   choices: [{ finish_reason: finish, message: { content: typeof value === 'string' ? value : JSON.stringify(value) } }],
   usage: { cost },
 });
 const reply = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
-const yes = () => reply(chat({ causes: true }, { cost: 0.002 }));
+const yes = () => reply(chat({ causes: true }, { cost: 0.002, version: 'deepseek/deepseek-9' }));
 
 // Answers the calls in turn: a function makes the response (or throws). Keeps what was asked.
 function fake(...answers) {
@@ -45,7 +46,7 @@ function fake(...answers) {
 }
 
 const run = (fetch, change = {}) =>
-  generateMutant({ model, checker, area, sources, earlier: [], prompt: PROMPT, key: KEY, fetch, limits, ...change });
+  generateMutant({ models, area, sources, earlier: [], prompt: PROMPT, key: KEY, fetch, limits, ...change });
 
 async function failure(promise) {
   try {
@@ -66,12 +67,14 @@ test('both calls use the approved providers only, without storing data, with a l
   const { fetch, calls } = fake(() => reply(chat(bug)), yes);
   await run(fetch);
   assert.equal(calls.length, 2);
-  for (const [i, [asked, tokens]] of [[model, limits.generateTokens], [checker, limits.checkTokens]].entries()) {
+  for (const [i, [asked, tokens]] of [[model, limits.generateTokens], [second, limits.checkTokens]].entries()) {
     const { url, options, body } = calls[i];
     assert.equal(url, 'https://openrouter.ai/api/v1/chat/completions');
     assert.equal(options.method, 'POST');
     assert.equal(options.headers.Authorization, `Bearer ${KEY}`);
     assert.ok(options.signal instanceof AbortSignal);
+    assert.equal(options.redirect, 'error');
+    assert.ok(!options.body.includes(KEY), 'the key is only in the header');
     assert.equal(body.model, asked.id);
     assert.equal(body.max_tokens, tokens);
     assert.equal(body.stream, undefined);
@@ -110,82 +113,104 @@ test('the checker gets the change, the rationale and the file, not the prompt of
 
 // --- Answers ---------------------------------------------------------------
 
-test('a valid bug that the other model confirmed', async () => {
-  const { fetch } = fake(() => reply(chat(bug)), yes);
-  const { costUsd, ...result } = await run(fetch);
-  assert.deepEqual(result, { mutant: bug, problems: [], checked: true });
+const MADE = { model: model.id, version: 'google/gemini-9' };
+const CHECKED = { model: second.id, version: 'deepseek/deepseek-9' };
+const refusal = (status = 403) => () =>
+  reply({ error: { code: 403, message: 'x', metadata: { error_type: 'refusal' } }, usage: { cost: 0.01 } }, status);
+const down = (status) => () => reply({ error: { code: status, message: 'x' } }, status);
+
+test('a valid bug that the other model confirmed, with the versions that answered', async () => {
+  const { costUsd, ...result } = await run(fake(() => reply(chat(bug)), yes).fetch);
+  assert.deepEqual(result, { mutant: bug, problems: [], checked: true, madeBy: MADE, checkedBy: CHECKED, skipped: [] });
   near(costUsd, 0.012);
-});
-
-test('an unreadable answer is a used attempt, not an outage, and nobody checks it', async () => {
-  const answers = {
-    'not JSON': chat('no json here'),
-    'cut by the limit': chat(bug, { finish: 'length' }),
-    'stopped by a filter': chat(bug, { finish: 'content_filter' }),
-    'another shape': chat({ bug }),
-    'null': chat('null'),
-    'no text': { choices: [{ finish_reason: 'stop', message: { content: null } }], usage: { cost: 0.01 } },
-    'no choices': { choices: [], usage: { cost: 0.01 } },
-  };
-  for (const [name, answer] of Object.entries(answers)) {
-    const { fetch } = fake(() => reply(answer));
-    assert.deepEqual(await run(fetch), { mutant: null, problems: ['bad_response'], checked: false, costUsd: 0.01 }, name);
-  }
-});
-
-test('a model that refuses to answer is a used attempt, although the code is 403 as for a wrong key', async () => {
-  for (const type of ['refusal', 'content_policy_violation', 'max_tokens_exceeded']) {
-    for (const status of [200, 403]) {
-      const { fetch } = fake(() => reply({ error: { code: 403, message: 'x', metadata: { error_type: type } }, usage: { cost: 0.01 } }, status));
-      assert.deepEqual((await run(fetch)).problems, ['bad_response'], `${type} ${status}`);
-    }
-  }
 });
 
 test('a bug that is not valid is not checked by the other model', async () => {
   for (const [change, code] of [[{ original: 'age > 2', replacement: 'age > 3' }, 'outside_part'], [{ rationale: { ...rationale, change: '' } }, 'rationale_missing']]) {
-    const { fetch } = fake(() => reply(chat({ ...bug, ...change })));
-    assert.deepEqual(await run(fetch), { mutant: { ...bug, ...change }, problems: [code], checked: false, costUsd: 0.01 });
+    const result = await run(fake(() => reply(chat({ ...bug, ...change }))).fetch);
+    assert.deepEqual([result.mutant, result.problems, result.checked, result.costUsd], [{ ...bug, ...change }, [code], false, 0.01]);
   }
 });
 
 test('a bug that was already used is refused', async () => {
   const earlier = [{ fingerprint: fingerprint(FILE, GARDEN, GARDEN.replace('days > 3', 'days > 4')), rationale }];
-  const { fetch } = fake(() => reply(chat(bug)));
-  assert.deepEqual((await run(fetch, { earlier })).problems, ['already_used']);
+  assert.deepEqual((await run(fake(() => reply(chat(bug))).fetch, { earlier })).problems, ['already_used']);
 });
 
-test('the other model refuses the bug, or its answer is unreadable', async () => {
-  const refused = fake(() => reply(chat(bug)), () => reply(chat({ causes: false })));
-  assert.deepEqual(await run(refused.fetch), { mutant: bug, problems: ['not_confirmed'], checked: true, costUsd: 0.02 });
-  for (const answer of [chat('yes'), chat({ causes: 'true' }), chat({}), chat({ causes: true }, { finish: 'length' })]) {
-    const { fetch } = fake(() => reply(chat(bug)), () => reply(answer));
-    assert.deepEqual(await run(fetch), { mutant: bug, problems: ['check_failed'], checked: false, costUsd: 0.02 });
+test('the other model says that the bug does not do what it promises', async () => {
+  const result = await run(fake(() => reply(chat(bug)), () => reply(chat({ causes: false }))).fetch);
+  assert.deepEqual([result.mutant, result.problems, result.checked], [bug, ['not_confirmed'], true]);
+});
+
+// --- A model that does not answer is never a used attempt -----------------------
+
+const third = { id: '~test/third-latest', providers: ['test'], maxPrice: { prompt: 1, completion: 5 } };
+const SILENT = {
+  'not JSON': () => reply(chat('no json here')),
+  'cut by the limit': () => reply(chat(bug, { finish: 'length' })),
+  'stopped by a filter': () => reply(chat(bug, { finish: 'content_filter' })),
+  'another shape': () => reply(chat({ bug })),
+  'null': () => reply(chat('null')),
+  'no text': () => reply({ choices: [{ finish_reason: 'stop', message: { content: null } }], usage: { cost: 0.01 } }),
+  'no choices': () => reply({ choices: [], usage: { cost: 0.01 } }),
+  'refused': refusal(),
+  'refused with the status 200': refusal(200),
+  'down': down(503),
+  'the model is gone': down(404),
+  'the model refuses the form of the request': down(400),
+};
+
+test('when a model does not answer, the next one makes the bug and another one checks it', async () => {
+  for (const [name, silent] of Object.entries(SILENT)) {
+    const { fetch, calls } = fake(silent, () => reply(chat(bug)), yes);
+    const result = await run(fetch, { models: [model, second, third] });
+    assert.deepEqual(result.problems, [], name);
+    assert.equal(result.madeBy.model, second.id, name);
+    assert.equal(result.checkedBy.model, model.id, name);
+    assert.deepEqual(result.skipped.map(({ role, model: id }) => [role, id]), [['bug', model.id]], name);
+    assert.deepEqual(calls.map(({ body }) => body.model), [model.id, second.id, model.id], name);
+    assert.ok(result.costUsd >= 0.022 - 1e-9, name);
   }
 });
 
-// --- Failures of the service ------------------------------------------------
+test('when the checker does not answer, the next one checks, never the one that made the bug', async () => {
+  for (const [name, silent] of Object.entries(SILENT)) {
+    const { fetch, calls } = fake(() => reply(chat(bug)), silent, yes);
+    const result = await run(fetch, { models: [model, second, third] });
+    assert.deepEqual([result.problems, result.checkedBy.model], [[], third.id], name);
+    assert.deepEqual(calls.map(({ body }) => body.model), [model.id, second.id, third.id], name);
+  }
+});
 
-test('a wrong key is an error of the setup, a rate limit is an outage', async () => {
-  for (const [status, kind] of [[401, 'config_error'], [429, 'api_unavailable']]) {
-    const { fetch, calls } = fake(() => reply({ error: { code: status, message: 'x' } }, status));
+test('when no model answers, it is an outage to repeat later, with the price of all the calls', async () => {
+  const error = await failure(run(fake(refusal(), () => reply(chat('no json here'))).fetch));
+  assert.equal(error.kind, 'api_unavailable');
+  near(error.costUsd, 0.02);
+});
+
+test('R18 config-error-is-not-retried: a wrong key or no credit stops at once, no other model is asked', async () => {
+  for (const status of [401, 402, 403]) {
+    const { fetch, calls } = fake(down(status));
     const error = await failure(run(fetch));
-    assert.equal(error.kind, kind);
-    assert.equal(error.status, status);
+    assert.deepEqual([error.kind, error.status, calls.length], ['config_error', status, 1]);
     near(error.costUsd, ceiling(calls[0], model, limits.generateTokens));
   }
+  for (const status of [400, 404]) assert.equal((await failure(run(fake(down(status), down(status)).fetch))).kind, 'config_error');
 });
 
 test('the code in the body decides when the status is 200', async () => {
   for (const body of [{ error: { code: 502, message: 'x' } }, { choices: [{ error: { code: 502, message: 'x' }, message: { content: '' } }] }]) {
-    const error = await failure(run(fake(() => reply(body)).fetch));
+    const error = await failure(run(fake(() => reply(body), () => reply(body)).fetch));
     assert.deepEqual([error.kind, error.status], ['api_unavailable', 502]);
   }
 });
 
-test('an error page that is not JSON is judged by its status', async () => {
-  const error = await failure(run(fake(() => reply('<html>', 502)).fetch));
-  assert.deepEqual([error.kind, error.status], ['api_unavailable', 502]);
+test('an error page that is not JSON is judged by its status, an answer that breaks off is an outage', async () => {
+  const page = () => reply('<html>', 502);
+  assert.equal((await failure(run(fake(page, page).fetch))).status, 502);
+  const broken = () => reply('{"choices": [');
+  const error = await failure(run(fake(broken, broken).fetch));
+  assert.deepEqual([error.kind, error.status], ['api_unavailable', null]);
 });
 
 test('R19 generator-cost-always-recorded: a timeout costs the highest possible price', async () => {
@@ -196,32 +221,31 @@ test('R19 generator-cost-always-recorded: a timeout costs the highest possible p
       reject(options.signal.reason);
     });
   });
-  const { fetch, calls } = fake(slow);
+  const { fetch, calls } = fake(slow, slow);
   const error = await failure(run(fetch, { limits: { ...limits, timeoutMs: 5 } }));
   assert.deepEqual([error.kind, error.status], ['api_unavailable', null]);
-  near(error.costUsd, ceiling(calls[0], model, limits.generateTokens));
-});
-
-test('an answer that breaks off is an outage', async () => {
-  const error = await failure(run(fake(() => reply('{"choices": [')).fetch));
-  assert.deepEqual([error.kind, error.status], ['api_unavailable', null]);
+  near(error.costUsd, ceiling(calls[0], model, limits.generateTokens) + ceiling(calls[1], second, limits.generateTokens));
 });
 
 test('R19 generator-cost-always-recorded: a missing or wrong cost is replaced by the highest possible price', async () => {
   for (const cost of [undefined, null, '0.01', -1]) {
-    const answer = { ...chat(bug), usage: { cost } };
-    const { fetch, calls } = fake(() => reply(answer), yes);
+    const { fetch, calls } = fake(() => reply({ ...chat(bug), usage: { cost } }), yes);
     near((await run(fetch)).costUsd, ceiling(calls[0], model, limits.generateTokens) + 0.002);
   }
 });
 
-test('R14 every-generated-mutant-is-recorded: the bug is not lost when the check fails, and it is not usable', async () => {
+test('R14 every-generated-mutant-is-recorded: the bug is not lost when nobody checks it, and it is not usable', async () => {
   for (const [status, kind] of [[401, 'config_error'], [503, 'api_unavailable']]) {
-    const { fetch, calls } = fake(() => reply(chat(bug)), () => reply({ error: { code: status } }, status));
-    const { costUsd, ...result } = await run(fetch);
-    assert.deepEqual(result, { mutant: bug, problems: [kind], checked: false });
-    near(costUsd, 0.01 + ceiling(calls[1], checker, limits.checkTokens));
+    const { fetch, calls } = fake(() => reply(chat(bug)), down(status));
+    const result = await run(fetch);
+    assert.deepEqual([result.mutant, result.problems, result.checked, result.checkedBy], [bug, [kind], false, null]);
+    near(result.costUsd, 0.01 + ceiling(calls[1], second, limits.checkTokens));
   }
+});
+
+test('a version that is not a plain name of a model is not kept', async () => {
+  const result = await run(fake(() => reply(chat(bug, { version: 'a b\n<script>' })), yes).fetch);
+  assert.equal(result.madeBy.version, null);
 });
 
 // --- Before anything is paid -------------------------------------------------
@@ -235,7 +259,8 @@ test('a setup that cannot work is found before the first call and costs nothing'
     'undefined prompt': { prompt: undefined },
     'a missing file': { sources: {} },
     'a missing function': { area: { ...area, parts: [{ file: FILE, names: ['sow'] }] } },
-    'the same model twice': { checker: model },
+    'the same model twice': { models: [model, model] },
+    'one model only': { models: [model] },
   };
   for (const [name, change] of Object.entries(setups)) {
     const { fetch, calls } = fake();
@@ -263,7 +288,7 @@ test('R4: no error carries the prompt, the key, the answer or the message of the
     () => { throw new TypeError(MARK, { cause: new Error(MARK) }); },
   ];
   for (const [i, answer] of failing.entries()) {
-    const error = await failure(run(fake(answer).fetch, secret));
+    const error = await failure(run(fake(answer, answer).fetch, secret));
     assert.ok(!inspect(error, { depth: 10, showHidden: true }).includes(MARK), `answer ${i}`);
   }
   const early = await failure(run(fake().fetch, { ...secret, limits: { ...limits, inputChars: 10 } }));

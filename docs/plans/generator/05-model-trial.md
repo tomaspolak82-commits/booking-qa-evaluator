@@ -10,9 +10,11 @@
 (doplnit při uzavření kroku 4a; každý ruční krok Tomáše zvlášť: klíč podle skillu `novy-klic`, vložení pokynu, spuštění, posouzení)
 
 ## Hotovo, když
+- [ ] klíč: limit 5 USD s měsíčním obnovením, datum platnosti, v OpenRouteru omezený na ZDR a poskytovatele z `config/models.json` (ne na modely, jinak by zablokoval nové verze)
+- [ ] po prvním běhu: v lozích všech jobů není klíč ani text pokynu (GitHub je má nahradit hvězdičkami), kontroluje je workflow a vypíše jen počet
 - [ ] každý model vyrobil 5 chyb v 5 stejných oblastech, jeden pokus na oblast; v logu jen kódy, počty a cena
 - [ ] Tomáš: v soukromém repu na GitHubu otevře jednu stránku s 10 zamíchanými zdůvodněními bez jmen modelů a bez kódu a u každého označí, jestli se to může stát a má to následek pro uživatele
-- [ ] model projde se 4 z 5 (neplatná chyba je neúspěch); neprojde-li Hydrogen, opakuje se zkouška s Neonem; neprojde-li DeepSeek, zůstane jen jako kontrolor
+- [ ] model projde se 4 z 5 (neplatná chyba je neúspěch); neprojde-li Gemini Flash, opakuje se zkouška s dražší řadou Gemini; neprojde-li DeepSeek, zůstane jen jako kontrolor
 - [ ] skutečná cena jedné chyby a měsíční odhad ve Výsledku; nad 5 USD se zastavit a zeptat Tomáše
 
 ## Výsledek

@@ -180,6 +180,7 @@ function modelFindings(models) {
   return models.flatMap(({ id, providers }) => {
     const found = [];
     if (/claude|anthropic/i.test(id)) found.push(`A3: ${MODELS_FILE} has the model ${id}`);
+    if (!/^~.+-latest$/.test(id)) found.push(`A3: ${MODELS_FILE}: ${id} is one version, not a family`);
     if (!Array.isArray(providers) || providers.length === 0) found.push(`A3: ${MODELS_FILE}: ${id} has no providers`);
     else if (providers.some((p) => /^deepseek\b/i.test(p))) found.push(`A3: ${MODELS_FILE}: ${id} goes to the company DeepSeek`);
     return found;
@@ -328,13 +329,14 @@ test('A3 catches OpenRouter and the secrets of the generator outside generate.mj
   ]), []);
 });
 
-test('A3 catches a model of Claude, a model without providers and the company DeepSeek', () => {
+test('A3 catches a model of Claude, one version, a model without providers and the company DeepSeek', () => {
   const list = (...models) => [f('config/models.json', JSON.stringify(models))];
-  assert.equal(checkA3(list({ id: 'anthropic/claude-x', providers: ['anthropic'] })).length, 1);
-  assert.equal(checkA3(list({ id: 'google/x', providers: [] })).length, 1);
-  assert.equal(checkA3(list({ id: 'google/x' })).length, 1);
-  assert.equal(checkA3(list({ id: 'deepseek/x', providers: ['together/us', 'deepseek'] })).length, 1);
-  assert.deepEqual(checkA3(list({ id: 'deepseek/x', providers: ['together/us'] })), []);
+  assert.equal(checkA3(list({ id: '~anthropic/claude-latest', providers: ['anthropic'] })).length, 1);
+  assert.equal(checkA3(list({ id: '~google/x-latest', providers: [] })).length, 1);
+  assert.equal(checkA3(list({ id: '~google/x-latest' })).length, 1);
+  assert.equal(checkA3(list({ id: '~deepseek/x-latest', providers: ['together/us', 'deepseek'] })).length, 1);
+  assert.equal(checkA3(list({ id: 'google/x-4', providers: ['google-vertex/global'] })).length, 1);
+  assert.deepEqual(checkA3(list({ id: '~deepseek/x-latest', providers: ['together/us'] })), []);
 });
 
 test('A5 catches output and processes in runner/ outside log.mjs and exec.mjs', () => {

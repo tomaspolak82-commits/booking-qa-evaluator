@@ -5,8 +5,11 @@ import { mutantProblems } from '../src/mutant.js';
 
 const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 
-// The code 403 covers a wrong key and also a model that refuses to answer; another attempt may help with the second one.
+// The code 403 covers a wrong key and also a model that refuses to answer; another model may help with the second one.
 const NO_ANSWER = new Set(['refusal', 'content_policy_violation', 'max_tokens_exceeded']);
+
+// These concern the key, so another model would fail in the same way. 400 and 404 may concern one model or its new version.
+const SAME_FOR_ALL = new Set([401, 402, 403]);
 
 // Added to the secret prompt: only how to answer.
 const ANSWER_RULES = `
@@ -45,33 +48,48 @@ export class ApiError extends Error {
 
 export const secretsFromEnv = ({ GENERATOR_PROMPT, OPENROUTER_API_KEY }) => ({ prompt: GENERATOR_PROMPT, key: OPENROUTER_API_KEY });
 
-// { mutant, problems, checked, costUsd }: the bug may be used only when `problems` is empty; `checked` says that the other
-// model gave a readable answer. A failed call for the bug throws ApiError. A failed call for the check does not, the bug
-// would be lost (R14): its kind ('api_unavailable' or 'config_error') is in `problems`.
-export async function generateMutant({ model, checker, area, sources, earlier, prompt, key, fetch, limits }) {
-  if (!setupWorks({ model, checker, area, sources, prompt, key })) throw new ApiError('config_error', null, 0);
+// `models` in the order of preference: the first one that answers makes the bug, the first of the others that answers
+// checks it. A model that does not answer is no used attempt; it is listed in `skipped` as { role, model, reason }.
+// Returns { mutant, problems, checked, costUsd, madeBy, checkedBy, skipped }; madeBy and checkedBy are { model, version }.
+// The bug may be used only when `problems` is empty. When no model makes a bug, throws ApiError. When nobody checks it,
+// the bug would be lost by throwing (R14): `problems` has the kind of the failure, 'api_unavailable' or 'config_error'.
+export async function generateMutant({ models, area, sources, earlier, prompt, key, fetch, limits }) {
+  if (!setupWorks({ models, area, sources, prompt, key })) throw new ApiError('config_error', null, 0);
+  const skipped = [];
+  const used = earlier.map((bug) => bug.fingerprint);
+  const problemsOf = (mutant) => mutantProblems({ mutant, area, sources, used });
 
-  const made = await ask({
-    model, key, fetch, limits, name: 'bug', schema: BUG, maxTokens: limits.generateTokens,
+  const made = await askInTurn({
+    models, skipped, role: 'bug', key, fetch, limits, schema: BUG, maxTokens: limits.generateTokens,
+    readable: (value) => !problemsOf(value).includes('not_an_object'),
     system: `${prompt}\n${ANSWER_RULES}`,
     user: generatorInput(area, sources, earlier),
   });
-  const { costUsd } = made;
-  const used = earlier.map((bug) => bug.fingerprint);
-  const problems = mutantProblems({ mutant: made.value, area, sources, used });
-  if (problems.includes('not_an_object')) return { mutant: null, problems: ['bad_response'], checked: false, costUsd };
-
   const { file, original, replacement, rationale } = made.value;
   const mutant = { file, original, replacement, rationale };
-  if (problems.length > 0) return { mutant, problems, checked: false, costUsd };
+  const result = { mutant, checked: false, costUsd: made.costUsd, madeBy: made.by, checkedBy: null, skipped };
+  const problems = problemsOf(mutant);
+  if (problems.length > 0) return { ...result, problems };
 
-  const check = await confirm({ mutant, fileText: sources[file], checker, key, fetch, limits });
-  return { mutant, problems: check.problems, checked: check.checked, costUsd: costUsd + check.costUsd };
+  try {
+    const check = await askInTurn({
+      models: models.filter(({ id }) => id !== made.by.model), skipped, role: 'check', key, fetch, limits, schema: CHECK,
+      maxTokens: limits.checkTokens,
+      readable: (value) => typeof value?.causes === 'boolean',
+      system: CHECK_RULES,
+      user: checkerInput(mutant, sources[file]),
+    });
+    const costUsd = made.costUsd + check.costUsd;
+    return { ...result, problems: check.value.causes ? [] : ['not_confirmed'], checked: true, costUsd, checkedBy: check.by };
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return { ...result, problems: [error.kind], costUsd: made.costUsd + error.costUsd };
+  }
 }
 
 // Checked before the first call, so that a mistake in the setup costs nothing.
-function setupWorks({ model, checker, area, sources, prompt, key }) {
-  if (model.id === checker.id) return false;
+function setupWorks({ models, area, sources, prompt, key }) {
+  if (models.length < 2 || new Set(models.map(({ id }) => id)).size !== models.length) return false;
   if (typeof prompt !== 'string' || prompt.trim() === '') return false;
   if (typeof key !== 'string' || !/^\S+$/.test(key)) return false; // fetch would report a line break as an outage
   try {
@@ -82,6 +100,30 @@ function setupWorks({ model, checker, area, sources, prompt, key }) {
   }
 }
 
+// Asks the models one after another until one gives a readable answer: { value, by, costUsd }, the price of all the calls.
+// When none does, it is an outage, unless every model failed because of the setup.
+async function askInTurn({ models, skipped, role, readable, ...request }) {
+  let costUsd = 0;
+  let kind = 'config_error';
+  let status = null;
+  for (const model of models) {
+    let reason = 'bad_response';
+    try {
+      const answer = await ask({ ...request, model, name: role });
+      costUsd += answer.costUsd;
+      if (readable(answer.value)) return { value: answer.value, by: { model: model.id, version: answer.version }, costUsd };
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      costUsd += error.costUsd;
+      ({ kind: reason, status } = error);
+      if (SAME_FOR_ALL.has(status)) throw new ApiError(reason, status, costUsd);
+    }
+    if (reason !== 'config_error') kind = 'api_unavailable';
+    skipped.push({ role, model: model.id, reason });
+  }
+  throw new ApiError(kind, status, costUsd);
+}
+
 function generatorInput(area, sources, earlier) {
   const files = area.parts.map(({ file, names }) => {
     const allowed = names.includes('*') ? 'the whole file' : names.join(', ');
@@ -90,30 +132,17 @@ function generatorInput(area, sources, earlier) {
   return [`Area of the application: ${area.name}`, ...files, `=== Earlier bugs ===\n${JSON.stringify(earlier)}`].join('\n\n');
 }
 
-async function confirm({ mutant, fileText, checker, key, fetch, limits }) {
-  const { file, original, replacement, rationale } = mutant;
-  let answer;
-  try {
-    answer = await ask({
-      model: checker, key, fetch, limits, name: 'check', schema: CHECK, maxTokens: limits.checkTokens,
-      system: CHECK_RULES,
-      user: [
-        `=== File ${file} before the change ===\n${fileText}`,
-        `=== Replaced text ===\n${original}`,
-        `=== New text ===\n${replacement}`,
-        `=== Description ===\nWhat was changed: ${rationale.change}\nSituation: ${rationale.situation}\nConsequence: ${rationale.consequence}`,
-      ].join('\n\n'),
-    });
-  } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-    return { problems: [error.kind], checked: false, costUsd: error.costUsd };
-  }
-  const { value, costUsd } = answer;
-  if (typeof value?.causes !== 'boolean') return { problems: ['check_failed'], checked: false, costUsd };
-  return { problems: value.causes ? [] : ['not_confirmed'], checked: true, costUsd };
+function checkerInput({ file, original, replacement, rationale }, fileText) {
+  return [
+    `=== File ${file} before the change ===\n${fileText}`,
+    `=== Replaced text ===\n${original}`,
+    `=== New text ===\n${replacement}`,
+    `=== Description ===\nWhat was changed: ${rationale.change}\nSituation: ${rationale.situation}\nConsequence: ${rationale.consequence}`,
+  ].join('\n\n');
 }
 
-// One call: { value, costUsd }, where an unreadable answer has the value null. A failed call throws ApiError.
+// One call: { value, version, costUsd }, where an unreadable answer has the value null. A failed call throws ApiError.
+// `version` is the model behind the name of the family, null when the service does not say it.
 async function ask({ model, system, user, name, schema, maxTokens, key, fetch, limits }) {
   const body = JSON.stringify({
     model: model.id,
@@ -132,12 +161,13 @@ async function ask({ model, system, user, name, schema, maxTokens, key, fetch, l
   const choice = answer?.choices?.[0];
   // A failure of the provider may come with the status 200 and its code in the body.
   const error = answer?.error ?? choice?.error;
-  if (NO_ANSWER.has(error?.metadata?.error_type)) return { value: null, costUsd };
+  const version = typeof answer?.model === 'string' && /^[\w~.:/-]{1,100}$/.test(answer.model) ? answer.model : null;
+  if (NO_ANSWER.has(error?.metadata?.error_type)) return { value: null, version, costUsd };
   if (error || status !== 200) {
     const code = status === 200 ? Number(error.code) : status;
     throw new ApiError(apiFailure(code), code, costUsd);
   }
-  return { value: choice?.finish_reason === 'stop' ? parsed(choice.message?.content) : null, costUsd };
+  return { value: choice?.finish_reason === 'stop' ? parsed(choice.message?.content) : null, version, costUsd };
 }
 
 // The status is null when no whole answer came. An error page that is not JSON keeps its status.
@@ -148,6 +178,7 @@ async function send({ body, key, fetch, timeoutMs }) {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body,
+      redirect: 'error', // a redirect would send the prompt to another address
       signal: AbortSignal.timeout(timeoutMs),
     });
     status = response.status;
