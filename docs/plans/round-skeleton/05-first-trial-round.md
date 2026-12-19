@@ -15,23 +15,23 @@
 - [x] Projít repo před zveřejněním (tajné údaje, `docs/` bez konkrétních chyb kromě zkušební) a lokální commit. Ten je pin.
 - [x] Do `runs-repo/.github/workflows/round.yml` dosadit hash toho commitu na obě místa, `npm test`, druhý commit.
 - [x] Zeptat se Tomáše na zveřejnění repa a „pushni“ pro obě repa. Založit veřejné repo na GitHubu a pushnout.
-- [ ] Do soukromého repa dostat `round.yml` a smazat `spike.yml` a `spike/trial.patch`. Klonování soukromého repa je zakázané (A11); postup a kontrola hashe blobu podle Výsledku kroku 2 (`02-actions-spike.md`, konce řádků).
-- [ ] Návod pro Tomáše na ruční spuštění: `round_id` 1, `attempt` 1, `suite_commit` = aktuální `main` sady (dát mu celý hash), `mode` trial. Pak druhé spuštění se stejným číslem a `attempt` 2.
-- [ ] Ověřit řádky Hotovo, když.
-
-## Rozdělané
-- Hotové (2026-12-19): `runner/log-check.mjs` a job `log-check` s testy, README, kontrola tajných údajů (gitleaks 0 nálezů). Repo `booking-qa-evaluator` je veřejné, `main` pushnutý na `b5155dc`, pin je `cb58c23`. Tomáš napsal „pushni obě repa“.
-- `round.yml` je v soukromém repu (blob `d197567` sedí), nahraný přes web GitHubu na Tomášův pokyn. `gh` na workflow nemá scope `workflow` (zápis přes API vrací 404), změny workflow tam proto jen přes web. Klonovat soukromé repo je zakázané, neobcházet.
-- Další: druhé spuštění kola 1 s `attempt` 2 (stejný `suite_commit` `4dea74ea65b11cebfb8d35762223265832e9003a`). Čeká se log `round: skipped`, přeskočený job `record` a nezměněný poslední commit soukromého repa `2e2e14f94e0ef6569e91f68d6b5d4fa7b078b178`.
-- Kolo 1 (2026-12-19, běh 50451349069, spustil Tomáš): všechny tři joby `success`, verdikt `caught`. Chytil ho jediný test TC-01-08, stejný jako v pokusu v kroku 2; čistý běh 148 prošlo, běh s chybou 147 prošlo a 1 spadl. `log-check: done logs=2 markers=0`, totéž vyšlo hledáním ve staženém logu na PC. Log dokončeného jobu tedy jde stáhnout z dalšího jobu téhož běhu.
-- Pak smazat v soukromém repu `spike.yml` a `spike/trial.patch` (také přes web, až po Tomášově OK).
+- [x] Do soukromého repa dostat `round.yml` a smazat `spike.yml` a `spike/trial.patch`. Klonování soukromého repa je zakázané (A11); postup a kontrola hashe blobu podle Výsledku kroku 2 (`02-actions-spike.md`, konce řádků).
+- [x] Návod pro Tomáše na ruční spuštění: `round_id` 1, `attempt` 1, `suite_commit` = aktuální `main` sady (dát mu celý hash), `mode` trial. Pak druhé spuštění se stejným číslem a `attempt` 2.
+- [x] Ověřit řádky Hotovo, když.
 
 ## Hotovo, když
 - [x] Toto repo je na GitHubu (otázka 4) a Tomáš napsal „pushni“ pro obě repa.
 - [x] Tomáš v soukromém repu na stránce Actions → Round → Run workflow spustí kolo s číslem 1 a v `mode` `trial`; běh skončí `success`.
 - [x] `gh api repos/tomaspolak82-commits/booking-qa-evaluator-runs/contents/trials/1/verdict.json` → `state` je `caught`.
 - [x] Job `log-check` napíše `markers=0`; zkouška opačně: kontrola na podstrčeném textu se značkou vrátí 1 (`tests/log-check.test.js`).
-- [ ] Druhé spuštění s číslem 1 → log `round: skipped`, v `trials/1/` se nic nezmění (commit soukromého repa stejný).
+- [x] Druhé spuštění s číslem 1 → log `round: skipped`, v `trials/1/` se nic nezmění (commit soukromého repa stejný).
 - [x] Minuty kola zapsané do `docs/spec.md` oddíl 8.
 
 ## Výsledek
+- Kolo 1 (2026-12-19, běh 50451349069, spustil Tomáš): všechny tři joby `success`, verdikt `caught`. Chybu chytil jediný test TC-01-08, stejný jako v pokusu v kroku 2; čistý běh 148 prošlo, běh s chybou 147 prošlo a 1 spadl. `log-check: done logs=2 markers=0`, totéž vyšlo hledáním ve staženém logu na PC.
+- Druhé spuštění kola 1 (`attempt` 2, běh 50454831651): `round: skipped`, job `record` přeskočený, žádný artefakt, poslední commit soukromého repa beze změny (`2e2e14f`).
+- Log dokončeného jobu jde stáhnout z dalšího jobu téhož běhu; předpoklad z `plan.md` platí. Joby volaného workflow se jmenují `round / measure` apod.
+- Minuty: měření 13,3, po zaokrouhlení tří jobů asi 16 minut za kolo. `npm test` → 82 pass, 0 fail.
+- Repo `booking-qa-evaluator` je od 2026-12-19 veřejné. Soubory pokusu (`spike.yml`, `spike/trial.patch`) jsou v soukromém repu smazané.
+- Odchylka: do soukromého repa se `.github/workflows/` mění přes web GitHubu, ne pushem. Klonování je zakázané a přihlášení `gh` nemá scope `workflow` (zápis přes API vrací 404). Předvyplněný formulář: `https://github.com/<repo>/new/main?filename=<cesta>&value=<obsah>`; po uložení porovnat blob.
+- Každá změna `runner/`, `src/`, `config/` nebo `round.yml` se v kolech projeví až po pushi a novém pinu v soukromém repu. Teď je pin `cb58c23`.

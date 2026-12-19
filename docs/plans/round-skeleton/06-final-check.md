@@ -3,7 +3,7 @@
 **Cíl:** část 1 roadmapy je ověřeně hotová a odpovídá zadání i architektuře.
 **Plní:** P2, P5, P6, P9
 **Soubory:** změnit `docs/roadmap.md` (stav části 1), `docs/decisions.md` (trvalá rozhodnutí z plánu).
-**Přebírá:** všechny kroky 1–5.
+**Přebírá:** všechny kroky 1–5. Důkazy z GitHubu: kolo 1 (běh 50451349069, `caught`) a jeho druhé spuštění (běh 50454831651, `skipped`), Výsledek kroku 5. Oprava kódu kola se v kolech projeví až po pushi a novém pinu v soukromém repu (postup ve Výsledku kroku 5), obojí až po Tomášově „pushni“.
 **Předává:** část 1 hotová; další je kolo zadání pro část 2 (generátor).
 
 ## Postup
