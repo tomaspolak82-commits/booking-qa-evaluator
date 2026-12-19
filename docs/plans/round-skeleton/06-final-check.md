@@ -3,10 +3,11 @@
 **Cíl:** část 1 roadmapy je ověřeně hotová a odpovídá zadání i architektuře.
 **Plní:** P2, P5, P6, P9
 **Soubory:** změnit `docs/roadmap.md` (stav části 1), `docs/decisions.md` (trvalá rozhodnutí z plánu).
-**Přebírá:** všechny kroky 1–5. Důkazy z GitHubu: kolo 1 (běh 50451349069, `caught`) a jeho druhé spuštění (běh 50454831651, `skipped`), Výsledek kroku 5. Oprava kódu kola se v kolech projeví až po pushi a novém pinu v soukromém repu (postup ve Výsledku kroku 5), obojí až po Tomášově „pushni“.
+**Přebírá:** všechny kroky 1–5a. Důkazy z GitHubu: kolo 1 (běh 50451349069, `caught`) a jeho druhé spuštění (běh 50454831651, `skipped`), Výsledek kroku 5; kolo 2 s opravami z 5a (běh 50460052298, `caught`, 0 značek), Výsledek kroku 5a. Oprava kódu kola se v kolech projeví až po pushi a novém pinu v soukromém repu (postup ve Výsledku kroku 5), obojí až po Tomášově „pushni“.
 **Předává:** část 1 hotová; další je kolo zadání pro část 2 (generátor).
 
 ## Postup
+Druhý průchod: první proběhl 2026-12-19 (Výsledek níže), `critic` i `/code-review` teď dostanou hlavně změny kroku 5a a pozdější (`git diff cb58c23 HEAD -- src runner .github runs-repo tests docs/architecture.md`). Body z „Vědomě neřešíme“ a nález z Výsledku kroku 5a (`commit` v `<běh>-result.json`) znovu nehlásit.
 - [ ] Kontrola souladu (oddíl „Kontrola souladu“ skillu `planovani`) nad celým plánem: agent `critic` dostane `docs/spec.md`, `docs/architecture.md`, `docs/plans/round-skeleton/` a složky `src/`, `runner/`, `.github/`, `runs-repo/`, `tests/`.
 - [ ] Zadání bod po bodu (P2, P5, P6, P9 část; R1, R2, R4, R9, R13 v rozsahu části 1) a ke každému důkaz: test nebo běh v Actions.
 - [ ] `npm test` celé.
