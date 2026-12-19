@@ -31,3 +31,6 @@ Ruční kroky posílej Tomášovi po jednom a čekej na výsledek. Session nikdy
 - [ ] skutečná cena jedné chyby a měsíční odhad ve Výsledku; nad 5 USD se zastavit a zeptat Tomáše
 
 ## Výsledek
+- **Omezení klíče v OpenRouteru (2026-12-19):** vytvořený guardrail `booking-qa-generator` (typ Model & provider access), zatím bez přiřazeného klíče. Povolení jen `together`, `fireworks`, `google-vertex`, `openai`, modely bez omezení. ZDR: Google zapnuté s „Allow Safety Retention“, ostatní modely „ZDR only“.
+- **ZDR u OpenAI je v guardrailu vypnuté:** přepínač by vypnul přímé OpenAI (zůstal by jen Azure) a s ním GPT Terra. OpenRouter vede OpenAI jako „safety retention“, stejně jako Google. `zdr: true` posílá každé volání; jestli s ním OpenAI odpoví, ukáže `model-check`.
+- **„Allow provisional providers“ je zapnuté:** OpenRouter vede Together jako neprověřeného poskytovatele, bez této volby vypadne. Jiné neprověřené vyřazuje seznam povolených.
