@@ -42,11 +42,11 @@ jobs:
     permissions:
       contents: write
       actions: read
-    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/round.yml@8fc7ecbbd0633d5fcf71ce1a82fb29a1d95fd4bf
+    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/round.yml@303cd6787978beef3af94f179e0fc3a896e04c1d
     with:
       # fromJSON: the called workflow takes numbers, whatever type the dispatch delivers.
       round_id: ${{ fromJSON(inputs.round_id) }}
       attempt: ${{ fromJSON(inputs.attempt) }}
       suite_commit: ${{ inputs.suite_commit }}
-      evaluator_commit: 8fc7ecbbd0633d5fcf71ce1a82fb29a1d95fd4bf
+      evaluator_commit: 303cd6787978beef3af94f179e0fc3a896e04c1d
       mode: ${{ inputs.mode }}
