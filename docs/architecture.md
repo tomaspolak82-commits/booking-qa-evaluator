@@ -1,6 +1,6 @@
 # booking-qa-evaluator: architektura
 
-Stav: 2026-12-17, schváleno Tomášem (po druhém názoru Codexu). Mění se jen podle oddílu „Změna“ níže. Body zadání P1–P13 a pravidla R1–R13 jsou v `docs/spec.md`.
+Stav: 2026-12-19, schváleno Tomášem 2026-12-17 (po druhém názoru Codexu), doplněno o zkušební kola. Mění se jen podle oddílu „Změna“ níže. Body zadání P1–P13 a pravidla R1–R13 jsou v `docs/spec.md`.
 
 Slepota: tento soubor neobsahuje konkrétní chyby, témata ani pokyn generátoru a nesmí je obsahovat nikdy.
 
@@ -14,7 +14,7 @@ Tři místa, každé s jedním úkolem:
 
 ### Kolo v Actions
 
-Číslo kola přidělí n8n a předá ho jako vstup spolu s commitem sady, který při prvním pokusu kola zjistí (aktuální `main`); opakovaný pokus téhož kola dostane stejné číslo i stejný commit. Workflow má skupinu souběhu `round` (běží nejvýš jedno kolo) a skript kola nejdřív zkontroluje, jestli `rounds/<id>/` už nemá konečný výsledek; když ano, skončí bez práce. Konečný výsledek (`verdict.json`) se zapíše, jen když už začal čistý běh jádra; selhání přípravy a `api_unavailable` zapíšou jen záznam pokusu `rounds/<id>/attempts/<n>.json`, takže opakování téhož kola projde a žádný test se neopakuje (R8). Jeden job, aby se instalace platila jednou:
+Číslo kola přidělí n8n a předá ho jako vstup spolu s commitem sady, který při prvním pokusu kola zjistí (aktuální `main`); opakovaný pokus téhož kola dostane stejné číslo i stejný commit. Workflow má skupinu souběhu `round` (běží nejvýš jedno kolo) a skript kola nejdřív zkontroluje, jestli `rounds/<id>/` už nemá konečný výsledek; když ano, skončí bez práce. Konečný výsledek (`verdict.json`) se zapíše, jen když už začal čistý běh jádra; selhání přípravy a `api_unavailable` zapíšou jen záznam pokusu `rounds/<id>/attempts/<n>.json`, takže opakování téhož kola projde a žádný test se neopakuje (R8). Kolo má dva joby: celé měření je jeden job (`measure`), aby se instalace platila jednou, a nemá token pro zápis; záznam do soukromého repa uloží druhý (`record`), který dostane jen jeho výstup. Soukromé repo stahují oba z větve `main`, ne z commitu v době spuštění, jinak by kolo čekající ve frontě nevidělo výsledek předchozího. Když skript spadne až po začátku čistého běhu, kolo skončí `infra_fail` s konečným výsledkem, aby se žádný test neopakoval (R8). Kroky:
 
 1. Stáhne toto repo na commitu, který mu předá volající workflow (stejný jako pin v `uses:`), sadu na předaném commitu a aplikaci na commitu, který má sada připnutý. Připraví prostředí vstupními skripty sady jako její workflow „E2E core“ (`scripts/ci/*`, `scripts/ci-setup-db.mjs`). Když příprava selže, kolo skončí `infra_fail` dřív, než běží jakýkoli test, a n8n ho smí spustit znovu (R8).
 2. Vybere oblast podle `ledger.json` (R10), zavolá generátor přes Claude API a chybu ověří (sestavení, změna kódu mimo komentáře a mezery, úplné zdůvodnění); nejvýš 3 pokusy (P3, P4, R5, R12). Chyba se pak vrátí zpátky, aplikace je zase čistá. Když Claude API nejde ani po krátkém opakování, kolo skončí `api_unavailable`; žádný test do té doby neběžel, takže opakování kola žádný test neopakuje (R8).
@@ -24,6 +24,8 @@ Tři místa, každé s jedním úkolem:
 6. Detail zapíše do `rounds/<id>/`, doplní `ledger.json` a zapíše `summaries/<id>.json`.
 
 Všechny podprocesy (příprava, sestavení, Playwright, skripty sady) běží s výstupem do souborů v `rounds/<id>/logs/`; do logu Actions jde jen název kroku, stav a čísla (A5). Výpis neošetřené chyby jde také jen do souboru.
+
+Zkušební kolo (`mode: trial`) projde stejnou cestou bez generátoru: chybu dodá `config/trial-bug.json` se značkou `QA-TRIAL-MARKER-5c1e`, oblast je `trial` a vše se píše do `trials/<id>/` místo `rounds/<id>/`, `ledger.json` ani `summaries/` se nemění. Ostré kolo tuto chybu nikdy nepoužije.
 
 ### n8n
 
@@ -48,7 +50,7 @@ Měsíční kritik (P13): zapíše zprávu do soukromého repa a ke každému po
 | běh | `runner/` | skripty kola, kritika a zpochybnění v Actions: příprava, generátor, použití chyby, spuštění jádra, zápis záznamu, kontrola úniku | `src/`, `config/`, vestavěné moduly Node, `@anthropic-ai/sdk` (jen `runner/generate.mjs` a `runner/critic.mjs`) |
 | n8n | `n8n/` | `workflow.json` (export), `code/*.js` (zdroj každého Code uzlu, soběstačný), `deploy.mjs` | v `code/` nic (n8n neumí import); `deploy.mjs` vestavěné moduly Node |
 | stránka | `site/` | veřejná stránka: `index.html`, `style.css`, `app.js`, `lib/score.js`, `data/rounds.json` | jen `site/` |
-| nastavení | `config/` | `areas.json` (veřejný seznam oblastí, aspoň 8, a soubory aplikace v každé), `pricing.json` (ceny modelu), `limits.json` (strop 5 USD, 1 000 minut, 3 pokusy, horní mez tokenů, 4 h) | – |
+| nastavení | `config/` | `areas.json` (veřejný seznam oblastí, aspoň 8, a soubory aplikace v každé), `pricing.json` (ceny modelu), `limits.json` (strop 5 USD, 1 000 minut, 3 pokusy, horní mez tokenů, 4 h), `trial-bug.json` (chyba zkušebního kola, jediná chyba, která smí být v repu) | – |
 | workflow | `.github/workflows/` | `round.yml`, `critic.yml`, `disputes.yml` (jen `workflow_call`), `ci.yml` (testy tohoto repa), `pages.yml`, `watchdog.yml` (hlídač zvenku) | `runner/` |
 | předloha soukromého repa | `runs-repo/` | volající workflow a README soukromého repa, přesně v té podobě, v jaké tam leží | – |
 | nástroje na PC | `scripts/` | porovnání `runs-repo/` se soukromým repem (jen složka `.github/`) | vestavěné moduly Node |
@@ -67,10 +69,10 @@ A4. Souhrn pro n8n vyrábí jen `src/public-summary.js` a před zápisem ho kont
 A5. Do logu Actions jde jen název kroku, stav a čísla, a to jen přes `runner/log.mjs`. Podprocesy se spouštějí jen přes `runner/exec.mjs`, který jejich výstup i chybový výstup zapisuje do souboru; neošetřená chyba se zapíše do souboru a do logu jde jen „kód chyby“. Test: `tests/architecture.test.js` (v `runner/` žádné `console.*`, `process.stdout`/`stderr` ani `child_process` mimo `log.mjs` a `exec.mjs`) a provozní test se zkušební značkou ve zkušební chybě, po kterém se celý log běhu prohledá (`tests/` + část 1 roadmapy).
 A6. Kód každého Code uzlu v `n8n/workflow.json` je přesně obsah souboru v `n8n/code/` se stejným názvem jako uzel. Test: `tests/n8n-export.test.js`.
 A7. Workflow n8n nemá uzly AI, nevolá Claude API a z GitHubu čte jen `summaries/` soukromého repa a seznam a stav běhů; zapisuje jen `site/data/rounds.json` tohoto repa. Test: `tests/n8n-export.test.js` (R13).
-A8. Workflow v `.github/workflows/` a `runs-repo/` mají nejmenší oprávnění, cizí repa stahují s `persist-credentials: false` a do repa sady ani aplikace nezapisují; zapisuje se jen do soukromého repa kol. Commit tohoto repa předaný volajícím workflow je stejný jako pin v jeho `uses:`. Test: `tests/workflows.test.js` (R9).
+A8. Workflow v `.github/workflows/` a `runs-repo/` mají nejmenší oprávnění, cizí repa stahují s `persist-credentials: false` a do repa sady ani aplikace nezapisují; zapisuje se jen do soukromého repa kol a jen z jobu `record`. Vstupy workflow jdou do skriptů přes proměnné prostředí, ne vložením do textu skriptu. Commit tohoto repa předaný volajícím workflow je stejný jako pin v jeho `uses:`. Test: `tests/workflows.test.js` (R9).
 A9. Závislosti jsou jen `@anthropic-ai/sdk` a `@babel/parser` s přesnou verzí bez `^` a `~`. Test: `tests/architecture.test.js`.
 A10. Rozhodnutí kola (verdikt, stav, výběr oblasti, otisk, platnost, zpochybnění) a tiku n8n (co dělat, kdy opakovat, kdy zastavit, předmět e-mailu, rezervace rozpočtu) jsou v testovaných funkcích v `src/` a `n8n/code/`, ne ve skriptech se vstupem a výstupem ani v nastavení uzlů n8n. Kontrola očima při kontrole souladu; test nechytí rozhodnutí schované v nastavení uzlu n8n (např. podmínka v uzlu If).
-A11. Sessions Claude Code tohoto repa nikdy nečtou `rounds/`, `ledger.json` ani `summaries/` soukromého repa, issue kritika ani běhy n8n s daty; ze soukromého repa smí číst jen `.github/` a seznam běhů. Kontrola úniku (P9) proto běží v Actions soukromého repa (`runner/leak-check.mjs`), ne na PC, a do logu píše jen počet nálezů. Zákaz v `.claude/settings.json` tohoto repa; test nechytí čtení přes prohlížeč.
+A11. Sessions Claude Code tohoto repa nikdy nečtou `rounds/`, `ledger.json` ani `summaries/` soukromého repa, issue kritika ani běhy n8n s daty; ze soukromého repa smí číst jen `.github/`, seznam běhů, `trials/` a logy a artefakty zkušebních běhů. Kontrola úniku (P9) proto běží v Actions soukromého repa (`runner/leak-check.mjs`), ne na PC, a do logu píše jen počet nálezů. Zákaz v `.claude/settings.json` tohoto repa; test nechytí čtení přes prohlížeč.
 A12. Veřejná stránka počítá skóre jen funkcí `site/lib/score.js` z `site/data/rounds.json` (R3, R6, P10). Test: `tests/score.test.js`.
 A13. Otisk chyby se počítá z nejmenšího rozdílu mezi původním a změněným souborem (jen změněné řádky, bez mezer a odsazení), ne z textu, který generátor nabídl k náhradě; dvě různě široké náhrady se stejným výsledkem mají stejný otisk (R5). Test: `tests/fingerprint.test.js`.
 

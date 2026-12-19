@@ -1,0 +1,10 @@
+{
+  "file": "src/texts/cs.ts",
+  "original": "u nás, nebo u vás.\",",
+  "replacement": "u nás, nebo u vás. QA-TRIAL-MARKER-5c1e\",",
+  "reason": {
+    "change": "Hláška u nevybraného místa masáže má na konci zkušební značku.",
+    "situation": "Zákazník odešle rezervaci bez vybraného místa masáže.",
+    "consequence": "Vidí hlášku s textem, který do ní nepatří."
+  }
+}

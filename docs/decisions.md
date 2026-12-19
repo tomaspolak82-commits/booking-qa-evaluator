@@ -75,3 +75,10 @@
 - **Proč:** chyba mimo jádro by měření nic nedala (Tomáš); při 5 kolech posune jedno kolo skóre o 20 bodů; kritik je nejsložitější díl a bez dat z kol nemá co hodnotit (druhý názor Codexu i Gemini 2026-12-18).
 - **Co to stojí, když je to špatně:** skóre na stránce přijde později (asi po měsíci ostrých kol); bez kritika může podezřelý verdikt projít, pokud ho Tomáš ve vzorku nepotká.
 - **Přehodnotit:** po 10 ostrých kolech (kritik); když jádro pokrývá méně než 8 oblastí (spec oddíl 8).
+
+## 2026-12-19 Zkušební kola v architektuře, měření a zápis ve dvou jobech
+
+- **Co:** (1) zkušební kolo píše do `trials/<id>/` a jeho chyba leží veřejně v `config/trial-bug.json`; session evaluatoru smí číst `trials/`, logy a artefakty zkušebních běhů (Tomáš souhlasil 2026-12-17, doplněny Díly a A11). (2) Měření je jeden job bez tokenu pro zápis, záznam ukládá job `record`. (3) Soukromé repo se stahuje výslovně z `main`. (4) Pád skriptu po začátku čistého běhu je konečný `infra_fail`.
+- **Proč:** (1) bez čtení zkušebních dat by nešlo na PC ověřit, že kolo funguje. (3) `actions/checkout` bez `ref` bere commit z doby spuštění (ověřeno ve zdroji akce v7), takže druhé spuštění stejného kola čekající ve frontě by verdikt prvního nevidělo a testy zopakovalo. (4) Kolo bez verdiktu by se smělo pustit znovu, a to R8 zakazuje.
+- **Co to stojí, když je to špatně:** chyba ve skriptu kola může stát platné kolo, protože se neopakuje; zkušební chyba je veřejná, proto ji ostré kolo nesmí použít.
+- **Přehodnotit:** když ostrá kola opakovaně končí `infra_fail` z pádu skriptu.

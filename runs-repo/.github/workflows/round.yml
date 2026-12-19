@@ -1,0 +1,51 @@
+name: Round
+
+# Starts one round by hand or from n8n. All code is in the public repository booking-qa-evaluator, pinned to one commit;
+# evaluator_commit must be the same commit as the pin in `uses:` (tests/workflows.test.js there).
+run-name: Round ${{ inputs.round_id }}, attempt ${{ inputs.attempt }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      round_id:
+        description: Number of the round
+        required: true
+        type: number
+      attempt:
+        description: Number of the attempt of this round
+        required: true
+        type: number
+        default: 1
+      suite_commit:
+        description: Commit of booking-qa-suite, 40 characters
+        required: true
+        type: string
+      mode:
+        description: Only trial so far
+        required: true
+        type: choice
+        options:
+          - trial
+
+permissions: {}
+
+# At most one round runs at a time, the next one waits.
+concurrency:
+  group: round
+  cancel-in-progress: false
+
+jobs:
+  # The called workflow can only lower these permissions. contents: write stores the record in this repository,
+  # actions: read is for the check of the job log.
+  round:
+    permissions:
+      contents: write
+      actions: read
+    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/round.yml@8b07247a040d0f83b9d9c0c0f81a39e0ce37977a
+    with:
+      # fromJSON: the called workflow takes numbers, whatever type the dispatch delivers.
+      round_id: ${{ fromJSON(inputs.round_id) }}
+      attempt: ${{ fromJSON(inputs.attempt) }}
+      suite_commit: ${{ inputs.suite_commit }}
+      evaluator_commit: 8b07247a040d0f83b9d9c0c0f81a39e0ce37977a
+      mode: ${{ inputs.mode }}

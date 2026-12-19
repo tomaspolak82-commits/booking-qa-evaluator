@@ -1,0 +1,155 @@
+name: Round
+
+# One round of the measurement (docs/architecture.md, "Kolo v Actions"). Called only by the private repository
+# booking-qa-evaluator-runs, so the run, its log and its artifact belong there. GitHub prints the text of every `run:`
+# step to the log: nothing about a bug may be written here.
+on:
+  workflow_call:
+    inputs:
+      round_id:
+        description: Number of the round
+        required: true
+        type: number
+      attempt:
+        description: Number of the attempt of this round
+        required: true
+        type: number
+      suite_commit:
+        description: Commit of booking-qa-suite, 40 characters
+        required: true
+        type: string
+      evaluator_commit:
+        description: Commit of this repository, the same as the pin in `uses:` of the caller
+        required: true
+        type: string
+      mode:
+        description: Only trial so far
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  # Builds and tests the changed app, therefore it gets no token that can write.
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the evaluator
+        uses: actions/checkout@v7
+        with:
+          repository: tomaspolak82-commits/booking-qa-evaluator
+          ref: ${{ inputs.evaluator_commit }}
+          path: evaluator
+          persist-credentials: false
+
+      # ref: without it checkout takes the commit from the moment of the dispatch, and a round that waited in the queue
+      # would not see the verdict of the one before it.
+      - name: Check out the private repository with the rounds
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: runs
+          persist-credentials: false
+
+      - name: Check out the suite
+        uses: actions/checkout@v7
+        with:
+          repository: tomaspolak82-commits/booking-qa-suite
+          ref: ${{ inputs.suite_commit }}
+          path: suite
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.16.0'
+
+      - name: Read the pinned app commit
+        id: app
+        working-directory: suite
+        run: |
+          node -e "import('./scripts/lib/config.mjs').then((c) => console.log('commit=' + c.APP_COMMIT))" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the application
+        uses: actions/checkout@v7
+        with:
+          repository: tomaspolak82-commits/massage-booking
+          ref: ${{ steps.app.outputs.commit }}
+          path: suite/app_src
+          persist-credentials: false
+
+      - name: Run the round
+        env:
+          ROUND_ID: ${{ inputs.round_id }}
+          ATTEMPT: ${{ inputs.attempt }}
+          SUITE_COMMIT: ${{ inputs.suite_commit }}
+          MODE: ${{ inputs.mode }}
+          SUITE_DIR: ${{ github.workspace }}/suite
+          RUNS_DIR: ${{ github.workspace }}/runs
+          OUT_DIR: ${{ github.workspace }}/out
+        run: node evaluator/runner/round.mjs
+
+      # A skipped round leaves out/ empty: no artifact, and the job record does not run.
+      - name: Upload the record
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: round
+          path: out/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  # The only job that writes, and only to the private repository: stores the record, also of a failed round.
+  record:
+    needs: measure
+    if: always() && needs.measure.outputs.artifact != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the private repository with the rounds
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: runs
+          persist-credentials: true
+
+      - name: Download the record
+        uses: actions/download-artifact@v8
+        with:
+          name: round
+          path: out
+
+      - name: Store the record
+        working-directory: runs
+        env:
+          ROUND_ID: ${{ inputs.round_id }}
+          ATTEMPT: ${{ inputs.attempt }}
+        run: |
+          for number in "$ROUND_ID" "$ATTEMPT"; do
+            [[ "$number" =~ ^[1-9][0-9]*$ ]] || { echo "invalid round or attempt number"; exit 1; }
+          done
+          mkdir -p "trials/$ROUND_ID"
+          cp -R ../out/. "trials/$ROUND_ID/"
+          git add --force -- "trials/$ROUND_ID"
+          if git diff --cached --quiet; then echo "nothing to store"; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --quiet -m "Record trial round $ROUND_ID, attempt $ATTEMPT"
+          git push --quiet origin HEAD:main

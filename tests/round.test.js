@@ -1,0 +1,179 @@
+// The whole round with a fake exec (tests/fixtures/round-child.mjs): what it runs, what it writes, what it prints.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { summaryProblems } from '../src/public-summary.js';
+
+const MARKER = 'QA-TRIAL-MARKER-5c1e';
+const child = fileURLToPath(new URL('./fixtures/round-child.mjs', import.meta.url));
+const script = fileURLToPath(new URL('../runner/round.mjs', import.meta.url));
+
+const t = (id, status) => ({ id, status, expectedStatus: 'passed', title: MARKER });
+const GREEN = { status: 'ok', tests: [t('a', 'passed'), t('b', 'passed')] };
+const RED = { status: 'test_fail', tests: [t('a', 'passed'), t('b', 'failed')] };
+
+function workspace(app = 'const a = "kde masáž proběhne: u nás, nebo u vás.",\n') {
+  const root = mkdtempSync(join(tmpdir(), 'evaluator-round-'));
+  mkdirSync(join(root, 'suite/app_src/src/texts'), { recursive: true });
+  mkdirSync(join(root, 'runs'));
+  writeFileSync(join(root, 'suite/app_src/src/texts/cs.ts'), app);
+  return root;
+}
+
+function round(root, plan) {
+  rmSync(join(root, 'out'), { recursive: true, force: true });
+  rmSync(join(root, 'calls.jsonl'), { force: true });
+  const result = spawnSync(process.execPath, [child, root, JSON.stringify(plan)], { encoding: 'utf8' });
+  const output = result.stdout + result.stderr;
+  assert.ok(!output.includes(MARKER), 'the marker leaked to the output');
+  const calls = existsSync(join(root, 'calls.jsonl'))
+    ? readFileSync(join(root, 'calls.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+    : [];
+  return { code: result.status, output, calls, suiteRuns: calls.filter((c) => c.line.includes('ci-run.mjs')) };
+}
+
+const out = (root, name) => join(root, 'out', name);
+const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
+const files = (root) => (existsSync(join(root, 'out')) ? readdirSync(join(root, 'out')) : []);
+// What the job "record" of round.yml does.
+const record = (root, id) => cpSync(join(root, 'out'), join(root, 'runs/trials', String(id)), { recursive: true });
+
+test('a caught bug: verdict, summary, records and logs; the same round again does nothing', () => {
+  const root = workspace();
+  const first = round(root, { baseline: GREEN, mutant: RED });
+  assert.equal(first.code, 0, first.output);
+  assert.deepEqual(json(out(root, 'verdict.json')), { state: 'caught', caughtBy: ['b'] });
+
+  const summary = json(out(root, 'summary.json'));
+  assert.deepEqual(summaryProblems(summary, { areas: ['trial'] }), []);
+  assert.deepEqual(summary, {
+    round: 1, date: '2026-12-19', area: 'trial', suiteCommit: 'a'.repeat(40), suiteDate: '2026-12-18', state: 'caught', costUsd: 0, minutes: 14.3,
+  });
+  assert.ok(!readFileSync(out(root, 'summary.json'), 'utf8').includes(MARKER));
+  assert.equal(json(out(root, 'baseline-record.json')).tests.length, 2);
+  assert.equal(json(out(root, 'mutant-record.json')).tests[1].status, 'failed');
+  assert.deepEqual(readdirSync(out(root, 'logs')).sort(), ['baseline.log', 'mutant.log', 'setup.log', 'suite-date.log']);
+  assert.deepEqual(first.suiteRuns.map((c) => c.dirty), [null, '1'], 'only the second run may test a changed app');
+
+  record(root, 1);
+  const again = round(root, { attempt: '2', baseline: GREEN, mutant: RED });
+  assert.equal(again.code, 0);
+  assert.match(again.output, /^round: skipped$/m);
+  assert.deepEqual(again.calls, []);
+  assert.deepEqual(files(root), []);
+});
+
+test('preparation runs the commands of the suite in order, the password only where the database is used', () => {
+  const root = workspace();
+  const { calls } = round(root, { baseline: GREEN, mutant: GREEN });
+  assert.deepEqual(calls.map((c) => c.line), [
+    'bash scripts/ci/retry.sh npm ci',
+    'bash ../scripts/ci/retry.sh npm ci',
+    'bash scripts/ci/retry.sh node node_modules/@playwright/test/cli.js install --with-deps chromium',
+    'bash scripts/ci/retry.sh bash scripts/ci/db-up.sh',
+    'bash scripts/ci/retry.sh node scripts/ci-setup-db.mjs',
+    'git log -1 --format=%cs',
+    'node scripts/ci-run.mjs',
+    'node scripts/ci-run.mjs',
+  ]);
+  assert.equal(calls[1].cwd, join(root, 'suite', 'app_src'));
+  const password = calls[3].password;
+  assert.match(password, /^[0-9a-f]{48}$/);
+  assert.deepEqual(calls.map((c) => c.password === password), [false, false, false, true, true, false, true, true]);
+  assert.deepEqual(json(out(root, 'verdict.json')), { state: 'not_caught', caughtBy: [] });
+});
+
+test('a failed preparation writes only the attempt, the next attempt of the round runs', () => {
+  const root = workspace();
+  const failed = round(root, { fail: 'db-up.sh', baseline: GREEN, mutant: RED });
+  assert.equal(failed.code, 1);
+  assert.deepEqual(files(root).sort(), ['attempts', 'logs']);
+  assert.deepEqual(json(out(root, 'attempts/1.json')), { state: 'infra_fail', step: 'database' });
+  assert.equal(failed.suiteRuns.length, 0);
+
+  record(root, 1);
+  const next = round(root, { attempt: '2', baseline: GREEN, mutant: RED });
+  assert.equal(next.code, 0);
+  assert.equal(json(out(root, 'verdict.json')).state, 'caught');
+});
+
+test('a trial bug that does not fit the app is a failed preparation, not an invalid round', () => {
+  const root = workspace('another text');
+  const result = round(root, { baseline: GREEN, mutant: RED });
+  assert.equal(result.code, 1);
+  assert.deepEqual(json(out(root, 'attempts/1.json')), { state: 'infra_fail', step: 'trial_bug' });
+  assert.equal(existsSync(out(root, 'verdict.json')), false);
+  assert.equal(result.suiteRuns.length, 0);
+});
+
+test('a red clean run ends the round without the second run and leaves the app clean', () => {
+  for (const [baseline, state] of [[RED, 'baseline_test_fail'], [{ status: 'build_fail' }, 'baseline_build_fail'], ['nothing', 'infra_fail']]) {
+    const root = workspace();
+    const result = round(root, { baseline, mutant: RED });
+    assert.equal(result.code, 0);
+    assert.equal(result.suiteRuns.length, 1);
+    assert.deepEqual(json(out(root, 'verdict.json')), { state, caughtBy: [] });
+    assert.equal(json(out(root, 'summary.json')).state, state);
+    assert.ok(!readFileSync(join(root, 'suite/app_src/src/texts/cs.ts'), 'utf8').includes(MARKER));
+    assert.equal(result.output.includes('no_result'), baseline === 'nothing');
+  }
+});
+
+test('results of an earlier run are never taken for results of this one', () => {
+  const root = workspace();
+  const result = round(root, { baseline: GREEN, mutant: 'nothing' });
+  assert.equal(result.code, 0);
+  assert.equal(json(out(root, 'verdict.json')).state, 'infra_fail');
+  assert.equal(existsSync(out(root, 'mutant-record.json')), false);
+});
+
+test('a crash after the clean run started is final infra_fail, so no test runs twice', () => {
+  const root = workspace();
+  const result = round(root, { baseline: 'broken', mutant: RED });
+  assert.equal(result.code, 1);
+  assert.deepEqual(json(out(root, 'verdict.json')), { state: 'infra_fail', caughtBy: [] });
+  assert.equal(json(out(root, 'summary.json')).state, 'infra_fail');
+  assert.ok(readFileSync(out(root, 'logs/error.log'), 'utf8').length > 0);
+  record(root, 1);
+  assert.match(round(root, { attempt: '2', baseline: GREEN, mutant: RED }).output, /^round: skipped$/m);
+});
+
+test('a summary that does not pass the check is not written and the round is infra_fail', () => {
+  const root = workspace();
+  const result = round(root, { baseline: GREEN, mutant: RED, suiteDate: MARKER });
+  assert.equal(result.code, 1);
+  assert.equal(json(out(root, 'verdict.json')).state, 'infra_fail');
+  assert.equal(existsSync(out(root, 'summary.json')), false);
+});
+
+test('invalid inputs stop the round before anything runs', () => {
+  const bad = [
+    { roundId: '0' }, { roundId: '1.5' }, { roundId: '../1' }, { roundId: '' }, { attempt: '0' }, { attempt: 'x' },
+    { suiteCommit: 'main' }, { suiteCommit: 'A'.repeat(40) }, { mode: 'live' }, { mode: '' },
+  ];
+  for (const inputs of bad) {
+    const root = workspace();
+    const result = round(root, { ...inputs, baseline: GREEN, mutant: RED });
+    assert.equal(result.code, 1);
+    assert.match(result.output, /invalid input/, JSON.stringify(inputs));
+    assert.deepEqual(result.calls, []);
+    assert.deepEqual(files(root), []);
+  }
+});
+
+test('the command line reads the environment and hides an error from the output', () => {
+  const root = workspace();
+  const env = {
+    ...process.env, ROUND_ID: '1', ATTEMPT: '1', SUITE_COMMIT: MARKER, MODE: 'trial',
+    SUITE_DIR: join(root, 'suite'), RUNS_DIR: join(root, 'runs'), OUT_DIR: join(root, 'out'),
+  };
+  const result = spawnSync(process.execPath, [script], { encoding: 'utf8', env });
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, 'error: unhandled\n');
+  assert.equal(result.stderr, '');
+  assert.match(readFileSync(out(root, 'error.log'), 'utf8'), /suiteCommit/);
+});
