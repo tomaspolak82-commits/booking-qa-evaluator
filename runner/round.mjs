@@ -131,33 +131,46 @@ export async function runRound({ inputs, paths, exec, now }) {
     return 1;
   }
 
-  // From here on the round must end with a verdict, even after a crash: without one it would run again and repeat the
-  // tests (R8). Written first for the case that GitHub kills this process; the real verdict replaces it.
+  const suiteDate = readFileSync(join(logs, 'suite-date.log'), 'utf8').trim();
+  const minutesSoFar = () => (now() - start) / 60_000;
+  // Writes summary.json, or leaves none when the summary does not pass the check (A4). Returns the problems.
+  const writeSummary = (state, minutes) => {
+    const file = join(out, 'summary.json');
+    const summary = buildSummary({
+      round: roundId,
+      date: new Date(start).toISOString().slice(0, 10),
+      area: AREA,
+      suiteCommit,
+      suiteDate,
+      state,
+      costUsd: 0,
+      minutes: Math.round(minutes * 10) / 10,
+    });
+    const problems = summaryProblems(summary, { areas: [AREA] });
+    if (problems.length > 0) rmSync(file, { force: true });
+    else writeJson(file, summary);
+    return problems;
+  };
+
+  // From here on the round must end with a verdict and a summary, even after a crash: without a verdict it would run
+  // again and repeat the tests (R8), without a summary n8n would not know that it ended. Both are written first for the
+  // case that GitHub kills this process; the real ones replace them. The minutes are the most the round can still
+  // take, so the budget never counts less than was spent. Problems of this summary come up again at the end.
+  writeSummary(UNFINISHED_ROUND.state, minutesSoFar() + LIMIT_MINUTES.baseline + LIMIT_MINUTES.mutant);
   writeJson(join(out, 'verdict.json'), UNFINISHED_ROUND);
   const measured = await guard(() => measure(context), join(logs, 'error.log'));
   const crashed = measured === 1;
   let verdict = crashed ? UNFINISHED_ROUND : measured;
 
-  const summary = buildSummary({
-    round: roundId,
-    date: new Date(start).toISOString().slice(0, 10),
-    area: AREA,
-    suiteCommit,
-    suiteDate: readFileSync(join(logs, 'suite-date.log'), 'utf8').trim(),
-    state: verdict.state,
-    costUsd: 0,
-    minutes: Math.round((now() - start) / 6000) / 10,
-  });
-  const problems = summaryProblems(summary, { areas: [AREA] });
+  const minutes = minutesSoFar();
+  const problems = writeSummary(verdict.state, minutes);
   if (problems.length > 0) {
     writeFileSync(join(logs, 'error.log'), `${problems.join('\n')}\n`, { flag: 'a' });
     logStep('summary', 'invalid', { problems: problems.length });
     verdict = UNFINISHED_ROUND;
-  } else {
-    writeJson(join(out, 'summary.json'), summary);
   }
   writeJson(join(out, 'verdict.json'), verdict);
-  logStep('round', verdict.state, { minutes: summary.minutes });
+  logStep('round', verdict.state, { minutes: Math.round(minutes * 10) / 10 });
   return crashed || problems.length > 0 ? 1 : 0;
 }
 

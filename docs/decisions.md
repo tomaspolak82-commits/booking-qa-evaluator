@@ -90,4 +90,5 @@
 - **Co to stojí, když je to špatně:** kolo, které se zasekne, spotřebuje až 115 minut místo 45; běžné kolo trvá dál asi 14.
 - **Doplněno po druhém názoru (Gemini 4 Neon high, 2026-12-19):** generátor v části 2 poběží v samostatném jobu před `measure`, jinak by kód sady běžel vedle `ledger.json` a klíče k API a bod (3) by neplatil. Cena: další job a jeho příprava. Testy A5 a A8 zpřísněné (výstup v `exec.mjs`, výraz v komentáři skriptu, soukromé repo zapsané adresou), zelený stav `known_bug` má vlastní test.
 - **Doplněno (Tomáš 2026-12-19):** ve veřejném repu nejsou cesty z počítače, hlídá to pravidlo A14. Starší commity je obsahují dál; historie se kvůli tomu nepřepisuje, nic citlivého v nich není.
+- **Doplněno po druhé kontrole (2026-12-19):** s předběžným `verdict.json` se zapíše i předběžný `summary.json` (`infra_fail`, minuty jako horní mez). Bez něj by n8n násilně ukončené kolo nepoznalo jako skončené, zbytečně ho opakovalo a po 4 hodinách by hlídač zastavil měření. Cena: takové kolo se v rozpočtu počítá až o 100 minut dráž, než stálo.
 - **Přehodnotit:** když běh s chybou narazí na limit 80 minut.

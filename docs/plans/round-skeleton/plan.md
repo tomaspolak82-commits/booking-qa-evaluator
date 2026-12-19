@@ -26,7 +26,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 4 | [Skript kola a workflow](04-round-script.md) | `npm test` zelený včetně kontroly workflow (A8); skript kola projde nanečisto s podstrčenými výsledky | 2, 3 | hotový |
 | 5 | [První zkušební kolo v Actions](05-first-trial-round.md) | Tomáš spustí kolo v GitHubu, v `trials/<id>/` je verdikt `caught`, kontrola logu najde 0 značek; druhé spuštění stejného čísla nic neudělá | 4, Tomáš: „pushni“ | hotový |
 | 5a | [Opravy po kontrole celku](05a-check-fixes.md) | `npm test` zelený; kolo 2 v GitHubu skončí `caught` s novým kódem | 5, Tomáš: „pushni“ a nový pin | hotový |
-| 5b | [Souhrn i pro násilně ukončené kolo](05b-killed-round-summary.md) | test: kolo zabité uprostřed testů má platný `summary.json` se stavem `infra_fail` | 5a | čeká |
+| 5b | [Souhrn i pro násilně ukončené kolo](05b-killed-round-summary.md) | test: kolo zabité uprostřed testů má platný `summary.json` se stavem `infra_fail` | 5a | hotový |
 | 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 5b | čeká |
 
 ## Předpoklady a otázky

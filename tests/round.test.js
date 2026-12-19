@@ -52,7 +52,7 @@ test('a caught bug: verdict, summary, records and logs; the same round again doe
   const summary = json(out(root, 'summary.json'));
   assert.deepEqual(summaryProblems(summary, { areas: ['trial'] }), []);
   assert.deepEqual(summary, {
-    round: 1, date: '2026-12-19', area: 'trial', suiteCommit: 'a'.repeat(40), suiteDate: '2026-12-18', state: 'caught', costUsd: 0, minutes: 14.3,
+    round: 1, date: '2026-12-19', area: 'trial', suiteCommit: 'a'.repeat(40), suiteDate: '2026-12-18', state: 'caught', costUsd: 0, minutes: 28.5,
   });
   assert.ok(!readFileSync(out(root, 'summary.json'), 'utf8').includes(MARKER));
   assert.equal(json(out(root, 'baseline-record.json')).tests.length, 2);
@@ -159,6 +159,10 @@ test('a round killed in the middle of the tests already has the final infra_fail
     const root = workspace();
     assert.equal(round(root, plan).code, 9);
     assert.deepEqual(json(out(root, 'verdict.json')), { state: 'infra_fail', caughtBy: [] });
+    const summary = json(out(root, 'summary.json'));
+    assert.deepEqual(summaryProblems(summary, { areas: ['trial'] }), []);
+    assert.equal(summary.state, 'infra_fail');
+    assert.equal(summary.minutes, 114.3, 'time so far plus the limits of both runs');
     record(root, 1);
     assert.match(round(root, { attempt: '2', baseline: GREEN, mutant: RED }).output, /^round: skipped$/m);
   }
