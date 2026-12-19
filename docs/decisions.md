@@ -2,7 +2,7 @@
 
 ## 2026-12-16 Repozitář na tomto PC, slepota pravidly
 
-- **Co:** evaluator je lokální repozitář `C:\git\projects\booking-qa-evaluator`, ne repo jen v cloudu. Konkrétní chyby (mutanty) vznikají až v GitHub Actions a na disk se neukládají; prompty generátoru jsou jen v GitHub Secrets. V booking-qa-suite se má zakázat čtení této složky (návrh změny `.claude/settings.json` sady, schvaluje Tomáš).
+- **Co:** evaluator je lokální repozitář na Tomášově PC, ne repo jen v cloudu. Konkrétní chyby (mutanty) vznikají až v GitHub Actions a na disk se neukládají; prompty generátoru jsou jen v GitHub Secrets. V booking-qa-suite se má zakázat čtení této složky (návrh změny `.claude/settings.json` sady, schvaluje Tomáš).
 - **Proč:** práce zůstává ve VS Code jako u ostatních projektů; na disku není nic, z čeho by šly poznat konkrétní chyby. Nahrazuje starší poznámku „repo evaluatoru se na tom PC neklonuje“.
 - **Přehodnotit:** když by se na disk dostal seznam chyb nebo prompty generátoru.
 
@@ -89,4 +89,5 @@
 - **Proč:** (1) bez verdiktu by se kolo smělo pustit znovu a testy zopakovat (R8). (2) chyba, která rozbije většinu stránek, může 148 testů držet po 30 sekundách, tedy 74 minut; se starým limitem by výrazně chycená chyba skončila bez verdiktu. (3) job pouští kód sady, ke kterému mají přístup její agenti. (6) bez ní GitHub nechá čekat jen jedno kolo a další ho zruší (dokumentace GitHubu, ověřeno 2026-12-19).
 - **Co to stojí, když je to špatně:** kolo, které se zasekne, spotřebuje až 115 minut místo 45; běžné kolo trvá dál asi 14.
 - **Doplněno po druhém názoru (Gemini 4 Neon high, 2026-12-19):** generátor v části 2 poběží v samostatném jobu před `measure`, jinak by kód sady běžel vedle `ledger.json` a klíče k API a bod (3) by neplatil. Cena: další job a jeho příprava. Testy A5 a A8 zpřísněné (výstup v `exec.mjs`, výraz v komentáři skriptu, soukromé repo zapsané adresou), zelený stav `known_bug` má vlastní test.
+- **Doplněno (Tomáš 2026-12-19):** ve veřejném repu nejsou cesty z počítače, hlídá to pravidlo A14. Starší commity je obsahují dál; historie se kvůli tomu nepřepisuje, nic citlivého v nich není.
 - **Přehodnotit:** když běh s chybou narazí na limit 80 minut.

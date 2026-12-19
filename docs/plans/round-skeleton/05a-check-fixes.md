@@ -16,7 +16,7 @@
 - [ ] Tomáš: ručně spustit kolo 2, `attempt` 1, `mode` trial, `suite_commit` = aktuální `main` repa QA Suite.
 
 ## Hotovo, když
-- [x] `npm test` → 93 pass, 0 fail na Windows i na Linuxu (kontejner `node:24.16.0`).
+- [x] `npm test` → 95 pass, 0 fail na Windows i na Linuxu (kontejner `node:24.16.0`).
 - [ ] GitHub přijme volající workflow s `queue: max` (`actionlint` volbu zatím nezná, dokumentace GitHubu ano).
 - [ ] Kolo 2: `trials/2/verdict.json` má `state` `caught`, `log-check` napíše `markers=0`, v `trials/2/logs/` jsou `baseline-build.log` a `mutant-build.log`.
 

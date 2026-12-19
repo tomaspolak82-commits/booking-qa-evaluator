@@ -16,8 +16,8 @@
 ## Hotovo, když
 - [ ] `npm test` → 0 selhání.
 - [ ] Ke každému bodu zadání části 1 je v Výsledku důkaz (soubor testu nebo odkaz na běh).
-- [ ] `critic` ani `/code-review` nemají nález k opravě podle `~/.claude/rules/critic.md`, nebo jsou opravené jako kroky 5a, 5b….
-- [ ] `node C:\git\tools\plan-check\check.mjs` → bez FAIL.
+- [ ] `critic` ani `/code-review` nemají nález k opravě podle Tomášových pravidel pro nálezy, nebo jsou opravené jako kroky 5a, 5b….
+- [ ] Kontrolní skript plánu (`plan-check`) → bez FAIL.
 
 ## Výsledek
 První průchod 2026-12-19: nálezy k opravě → krok 5a. Po něm zopakovat kontrolu nad změnami kroku 5a a uzavřít. Důkazy zatím:

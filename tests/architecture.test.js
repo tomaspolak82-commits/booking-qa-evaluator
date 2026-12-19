@@ -1,4 +1,4 @@
-// Architecture rules A1, A2, A3, A5 and A9 from docs/architecture.md.
+// Architecture rules A1, A2, A3, A5, A9 and A14 from docs/architecture.md.
 // Every check is a pure function over [{ path, text }] that returns findings;
 // each rule has a test on the real repo and a test with a planted violation.
 import { test } from 'node:test';
@@ -204,6 +204,18 @@ export function checkA9(files) {
   return findings;
 }
 
+// A14: the repository is public, so it has no paths from a PC: a drive letter, a home folder, a drive in Git Bash.
+// A letter before the drive letter means an address such as https://.
+const A14_PATHS = [/(?<![a-z])[a-z]:[\\/]/i, /~[\\/]/, /\/(home|Users)\/\w/, /(?<![\w.])\/[a-z]\/(git|Users)\b/i, /%USERPROFILE[%]/i];
+
+export function checkA14(files) {
+  return files.flatMap(({ path: file, text }) =>
+    text.split('\n').flatMap((line, i) =>
+      A14_PATHS.some((pattern) => pattern.test(line)) ? [`A14: ${file}:${i + 1} has a path from a PC`] : [],
+    ),
+  );
+}
+
 // --- Real repository ------------------------------------------------------
 
 function repoFiles() {
@@ -225,7 +237,7 @@ test('repo file list is not empty and contains package.json', () => {
   assert.ok(files.some((f) => f.path === 'tests/architecture.test.js'));
 });
 
-for (const [rule, check] of Object.entries({ A1: checkA1, A2: checkA2, A3: checkA3, A5: checkA5, A9: checkA9 })) {
+for (const [rule, check] of Object.entries({ A1: checkA1, A2: checkA2, A3: checkA3, A5: checkA5, A9: checkA9, A14: checkA14 })) {
   test(`${rule}: the repository follows the rule`, () => {
     assert.deepEqual(check(files), []);
   });
@@ -295,4 +307,11 @@ test('A9 catches other dependencies and loose versions', () => {
   assert.equal(checkA9(pkg({ dependencies: { '@anthropic-ai/sdk': '^1.0.0' } })).length, 1);
   assert.equal(checkA9(pkg({ devDependencies: { '@babel/parser': '~8.1.7' } })).length, 1);
   assert.deepEqual(checkA9(pkg({ dependencies: { '@anthropic-ai/sdk': '1.2.3', '@babel/parser': '8.1.7' } })), []);
+});
+
+test('A14 catches paths from a PC, not addresses and relative paths', () => {
+  // Put together here, so that this file follows the rule too.
+  const paths = [['C:', 'git', 'x'].join('\\'), ['d:', 'x'].join('/'), ['~', '.claude'].join('/'), ['', 'home', 'me'].join('/'), ['', 'c', 'git'].join('/')];
+  for (const p of paths) assert.equal(checkA14([f('docs/x.md', `text ${p} text`)]).length, 1, p);
+  for (const ok of ['https://github.com/a/b', 'node:fs', '../scripts/ci', '/trials/1/verdict.json']) assert.deepEqual(checkA14([f('docs/x.md', ok)]), []);
 });
