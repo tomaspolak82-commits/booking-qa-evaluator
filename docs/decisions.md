@@ -101,3 +101,10 @@
 - **Proč:** (1) opakování až 2 hodiny a měření až 115 minut by hlídač zastavil, i když kolo řádně běží; (2) skóre by se jinak zveřejnilo dřív, než jde vadné kolo vyřadit; (3) z GitHub Actions není vidět do e-mailů, n8n ani na PC; (4) kód sady běžel v jobu, jehož token četl celé soukromé repo, a jeho výstup se ukládal bez kontroly. Nálezy, ověření a vyvrácené body: `docs/second-opinion-2026-12-19.md`.
 - **Co to stojí, když je to špatně:** (1) zaseknuté kolo se ohlásí až 6 hodin po začátku; (4) každé kolo má o job víc, tedy asi o minutu GitHubu. Akce připnuté na commit se samy neaktualizují, novou verzi je potřeba vyměnit ručně.
 - **Přehodnotit:** když `record` odmítne soubor, který sada nebo kolo zapisuje oprávněně; když GitHub ohlásí konec podpory připnuté verze akce.
+
+## 2026-12-19 Zadání části 2: generátor (Tomáš schválil po druhém názoru Codexu)
+
+- **Co:** body 13 až 17 sekce 5 a pravidla R14 až R21 ve spec. Hlavní volby: levnější Hydrogen se zkouší první a projde se 4 z 5 chyb, Neon až při neúspěchu; před testy ověří samostatný dotaz na model, že změna opravdu způsobí popsaný následek; oblasti se střídají rovnoměrně; chyby ze zkoušek jsou pro sessions stejně slepé jako ostrá kola; chyba nastavení zastaví měření hned. Model má jít později vyměnit za jiný (bod 18), staví se ale jen Gemini.
+- **Proč:** změna bez účinku by se počítala jako nechycená a skóre by vycházelo neprávem horší; bez rovnoměrného střídání by skóre mohlo stát na šesti oblastech z dvanácti. Nálezy: `docs/second-opinion-2026-12-19-part-2.md`.
+- **Co to stojí, když je to špatně:** kontrola navíc podle odhadu nejvýš zdvojnásobí útratu generátoru; když bude odmítat i dobré chyby, přibude neplatných kol. Zkouška na 5 chybách nepozná malý rozdíl mezi modely.
+- **Přehodnotit:** když kontrola odmítne víc než polovinu chyb, když útrata přesáhne strop, nebo když se bude zkoušet jiný model.
