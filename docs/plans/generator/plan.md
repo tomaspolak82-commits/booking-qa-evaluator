@@ -14,7 +14,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 - Režimy kola: `trial` (veřejná zkušební chyba, beze změny), `rehearsal` (celá cesta s generátorem), `live`. Ostré kolo se v části 2 nespouští.
 - Nejvýš 3 chyby na celé kolo včetně opakování. Volání modelu má horní mez tokenů a časový limit v `config/limits.json`.
 - Job s klíčem nebo s přístupem k soukromému repu nespouští kód sady ani aplikace. `npm ci` v něm jen s `--ignore-scripts`.
-- Klíč `OPENROUTER_API_KEY` a pokyn `GENERATOR_PROMPT` jsou jen v GitHub Secrets soukromého repa. Klíč vzniká podle skillu `novy-klic`, až po Tomášově OK.
+- Klíče `OPENROUTER_API_KEY` a `GEMINI_API_KEY` a pokyn `GENERATOR_PROMPT` jsou jen v GitHub Secrets soukromého repa. Každý klíč vzniká podle skillu `novy-klic`, až po Tomášově OK.
 - Push a nový pin v soukromém repu jen po Tomášově „pushni“.
 
 ## Kroky
@@ -24,7 +24,8 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 2 | [Oblasti aplikace](02-areas.md) | seznam nejméně 8 oblastí; test ověří, že všechny soubory a funkce v aplikaci existují | – | hotový |
 | 3 | [Kontrola chyby a výběr oblasti](03-mutant-checks.md) | testy odmítnou každý druh neplatné chyby; 120 vylosovaných kol střídá oblasti rovnoměrně | 2 | hotový |
 | 4 | [Volání modelů](04-model-calls.md) | `npm test` s podvrženými odpověďmi: platná, neplatná, výpadek, špatný klíč | 1, 3 | hotový |
-| 4a | [Workflow zkoušky modelů](04a-trial-workflow.md) | test: log bez obsahu chyby, job s klíčem nespouští cizí kód | 4 | čeká |
+| 4b | [Záložní modely](04b-backup-models.md) | test: při výpadku kterékoli jedné služby má chyba výrobce i jiného kontrolora | 4 | čeká |
+| 4a | [Workflow zkoušky modelů](04a-trial-workflow.md) | test: log bez obsahu chyby, job s klíčem nespouští cizí kód | 4b | čeká |
 | 5 | [Zkouška modelů](05-model-trial.md) | Tomáš přečte zdůvodnění bez jmen modelů a rozhodne; známe cenu jedné chyby | 4a, Tomáš: klíč, „pushni“, posouzení | čeká |
 | 6 | [Kontrola souladu](06-conformity-check.md) | nálezy proti zadání a architektuře, nebo žádné | 5 | čeká |
 | 7 | [Příprava chyby v kole](07-prepare-in-round.md) | test: opakované kolo použije stejnou chybu a nezaplatí novou; chyba je zapsaná dřív, než začnou testy | 6 | čeká |
@@ -33,7 +34,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 10 | [Kontrola celku](10-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 9 | čeká |
 
 ## Předpoklady a otázky
-- **Dva modely přes OpenRouter (Tomáš schválil 2026-12-19).** Oba přes jeden klíč OpenRouteru se stropem 5 USD a měsíčním obnovením, žádný zvláštní klíč Googlu. Řady `~google/gemini-flash-latest` a `~deepseek/deepseek-flash-latest`, vždy nejnovější verze; v kolech se střídají tak, aby každá oblast dostala oba modely (krok 3); tentýž model proto může přijít i vícekrát za sebou.
+- **Dva modely přes OpenRouter (Tomáš schválil 2026-12-19).** Oba přes jeden klíč OpenRouteru se stropem 5 USD a měsíčním obnovením. Zálohy (Tomáš 2026-12-19): GPT Terra přes OpenRouter na kontrolu a Gemini API s vlastním klíčem pro výpadek OpenRouteru, krok 4b. Řady `~google/gemini-flash-latest` a `~deepseek/deepseek-flash-latest`, vždy nejnovější verze; v kolech se střídají tak, aby každá oblast dostala oba modely (krok 3); tentýž model proto může přijít i vícekrát za sebou.
 - **Data (Tomáš povolil výjimku 2026-12-19, jen pro tento projekt).** Pokyn a zdůvodnění chyb jsou interní text bez osobních údajů. Volání vždy s `provider.zdr: true`, `data_collection: "deny"` a `require_parameters: true`; DeepSeek jen u vyjmenovaných amerických poskytovatelů (`provider.only`), nikdy u firmy DeepSeek. Ověřeno 2026-12-19 v seznamu `https://openrouter.ai/api/v1/endpoints/zdr`; Google je v něm s výjimkou „safety retention“ (smí text uložit kvůli zneužití, netrénuje na něm).
 - **Druhá kontrola (bod 17):** chybu posuzuje vždy ten druhý model, ne ten, který ji vyrobil. Projde-li zkouškou jen jeden model, vyrábí chyby on a druhý dál jen kontroluje.
 - **Skóre:** modely se střídají od prvního ostrého kola, skóre je proto jedno společné a nepočítá se od nuly. Záznam kola nese název modelu.

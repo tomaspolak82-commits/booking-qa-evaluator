@@ -155,3 +155,10 @@
 
 - **Ověřeno:** gitleaks nad celou historií (68 commitů) 0 nálezů; veřejné repo má zapnuté hledání tajných údajů i blokování pushe s nimi; soukromé repo je soukromé, přístup má jen Tomáš; výchozí oprávnění workflow je čtení; workflow veřejného repa žádný tajný údaj nepoužívají, takže cizí pull request se k němu nedostane. Klíč je jen v hlavičce volání, chyby ho nenesou, přesměrování volání na jinou adresu je zakázané.
 - **Doplní se:** klíč a pokyn jen u jednoho kroku jobu, ne u celého jobu (krok 4a); klíč s limitem, platností a omezením na poskytovatele, kontrola logů po prvním běhu (krok 5).
+
+## 2026-12-19 Záložní modely: GPT Terra a Gemini API (Tomáš)
+
+- **Co:** když jeden z hlavních modelů neodpoví, kontroluje GPT Terra přes OpenRouter. Když nejede celý OpenRouter, chybu vyrobí Gemini Flash přímo přes Gemini API s vlastním klíčem a zkontroluje ji jiná řada Gemini. Claude chyby nevyrábí ani nekontroluje. Vadný klíč jedné služby měření nezastaví, dokud funguje jiná cesta. Pokyn a zdůvodnění chyb smí dostat i OpenAI. Podrobnosti: krok 4b v `docs/plans/generator/`; spec a architektura se upraví v něm.
+- **Proč:** chyba dodavatele AI nesmí zhoršit ani zastavit kolo (Tomáš). Samotná Terra neřeší výpadek OpenRouteru. Claude píše testy, jako kontrolor by mohl vyřazovat chyby, které přehlížejí i ony (druhý názor, `docs/second-opinion-2026-12-19-backup-models.md`).
+- **Co to stojí, když je to špatně:** druhý klíč a druhá podoba volání k údržbě; při výpadku OpenRouteru vyrábí i kontroluje Google, kontrola je slabší; Gemini API nemá cenový strop na volání, jen limit projektu se zpožděním.
+- **Přehodnotit:** když se záloha za prvních 10 ostrých kol nepoužije ani jednou, nebo když se používá často.
