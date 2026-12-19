@@ -14,6 +14,18 @@ const PATTERNS = [
   'gh issue *booking-qa-evaluator-runs*',
   'git clone *booking-qa-evaluator-runs*',
   'gh repo clone *booking-qa-evaluator-runs*',
+  // R21: trials of the generator are as blind as live rounds.
+  'gh api *booking-qa-evaluator-runs/contents/model-trials*',
+  'gh api *booking-qa-evaluator-runs/contents/rehearsals*',
+  // The same content by another way: a diff of a commit, an archive, an artifact.
+  'gh api *booking-qa-evaluator-runs/commits*',
+  'gh api *booking-qa-evaluator-runs/compare*',
+  'gh api *booking-qa-evaluator-runs/tarball*',
+  'gh api *booking-qa-evaluator-runs/zipball*',
+  'gh api *booking-qa-evaluator-runs/actions/artifacts*',
+  'gh api *booking-qa-evaluator-runs/actions/runs/*/artifacts*',
+  // For every repository: the command may name it only behind a switch.
+  'gh run download *',
 ];
 
 test('.claude/settings.json is valid JSON with a deny list', () => {

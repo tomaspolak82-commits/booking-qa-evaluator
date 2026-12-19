@@ -115,3 +115,10 @@
 - **Proč:** různé modely dělají různé chyby, měření je pestřejší; střídání od prvního ostrého kola dá jedno společné skóre; jeden klíč má pevný strop u dodavatele.
 - **Co to stojí, když je to špatně:** prostředník navíc, jehož výpadek zastaví oba modely; poplatek 5,5 % z nákupu kreditu kartou; Google smí text uložit kvůli kontrole zneužití.
 - **Přehodnotit:** když některý model neprojde zkouškou, když OpenRouter změní pravidla o datech, nebo když útrata přesáhne strop.
+
+## 2026-12-19 Zkoušky generátoru slepé, artefakty se nestahují (změna A11)
+
+- **Co:** sessions tohoto repa nečtou `model-trials/` ani `rehearsals/` soukromého repa a nestahují žádné artefakty, ani ze zkušebních běhů (dřív povolené). Zákaz platí i pro commity, porovnání a archivy soukromého repa; `gh run download` je zakázaný pro všechna repa, protože příkaz může mít repo až za přepínačem. `trials/` a logy běhů se čtou dál.
+- **Proč:** zkoušky generátoru vyrobí skutečné chyby (R21) a jejich text je i v rozdílu commitu a v artefaktu.
+- **Co to stojí, když je to špatně:** kolo, které spadne dřív, než se záznam uloží, se ladí jen podle kódů v logu; soubor s chybou si musí z GitHubu stáhnout Tomáš.
+- **Přehodnotit:** když kódy v logu opakovaně nestačí k nalezení příčiny.

@@ -214,6 +214,7 @@ const files = [PUBLIC, PRIVATE].flatMap((folder) =>
 );
 const called = files.find((f) => f.path === `${PUBLIC}round.yml`);
 const caller = files.find((f) => f.path === `${PRIVATE}round.yml`);
+const ci = files.find((f) => f.path === `${PUBLIC}ci.yml`);
 
 test('the round workflows are read the way the checks expect', () => {
   assert.deepEqual(jobsOf(called.text).map((j) => [j.name, stepsOf(j).length]), [['start', 6], ['measure', 6], ['record', 6], ['log-check', 4]]);
@@ -231,6 +232,13 @@ test('actions are only the known ones at a full commit', () => assert.deepEqual(
 test('a stored result of a round is never replaced', () => assert.deepEqual(files.flatMap(checkKeepsResult), []));
 test('inputs never get into the text of a script', () => assert.deepEqual(files.flatMap(checkScripts), []));
 test('shared workflows start only by workflow_call', () => assert.deepEqual(files.flatMap(checkTrigger), []));
+
+test('the tests of this repository run on every push and pull request', () => {
+  const { lines } = block(linesOf(ci.text), 'on');
+  assert.deepEqual(lines.map((line) => line.text), ['push:', 'pull_request:']);
+  const commands = jobsOf(ci.text).flatMap(stepsOf).map((step) => valueOf(step, 'run')).filter((value) => value !== undefined);
+  assert.ok(commands.includes('npm test'));
+});
 
 test('rounds never run at the same time and a waiting one is never cancelled', () => {
   const { lines } = block(linesOf(caller.text), 'concurrency');
@@ -273,6 +281,8 @@ const PLANTED = [
   ['input inside a script', checkScripts, called, 'run: node evaluator/runner/round.mjs', 'run: node evaluator/runner/round.mjs ${{ inputs.mode }}'],
   ['input inside a longer script', checkScripts, called, 'code=0', 'echo "trials/${{ inputs.round_id }}"'],
   ['input in a comment of a script', checkScripts, called, 'code=0', '# ${{ inputs.mode }}'],
+  ['write in the tests of this repository', checkPermissions, ci, 'contents: read', 'contents: write'],
+  ['credentials kept in the tests of this repository', checkCheckouts, ci, 'persist-credentials: false', 'persist-credentials: true'],
   ['manual start in the public repository', checkTrigger, called, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],
 ];
 
