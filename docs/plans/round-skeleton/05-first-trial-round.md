@@ -21,10 +21,10 @@
 
 ## Rozdělané
 - Hotové (2026-12-19): `runner/log-check.mjs` a job `log-check` s testy, README, kontrola tajných údajů (gitleaks 0 nálezů). Repo `booking-qa-evaluator` je veřejné, `main` pushnutý na `b5155dc`, pin je `cb58c23`. Tomáš napsal „pushni obě repa“.
-- Nefunguje: zápis `round.yml` do soukromého repa přes `gh api` skončil 404, přihlášení `gh` nemá scope `workflow` (má `gist`, `read:org`, `repo`). Klonovat soukromé repo je zakázané, neobcházet.
-- Čeká se, až Tomáš soubor založí ve webu GitHubu z předvyplněného formuláře. Pak ověřit blob `d197567332d55f0fa00f646e11cc1687cef5ea4a`: `gh api repos/tomaspolak82-commits/booking-qa-evaluator-runs/contents/.github/workflows --jq '.[]|[.name,.sha]|@tsv'`.
+- `round.yml` je v soukromém repu (blob `d197567` sedí), nahraný přes web GitHubu na Tomášův pokyn. `gh` na workflow nemá scope `workflow` (zápis přes API vrací 404), změny workflow tam proto jen přes web. Klonovat soukromé repo je zakázané, neobcházet.
+- Další: spustit kolo 1 (Actions → Round → Run workflow; `suite_commit` `4dea74ea65b11cebfb8d35762223265832e9003a`).
 - Dokumentace GitHubu popisuje stažení logu jobu přes API, ale že jde stáhnout z dalšího jobu téhož běhu, ukáže až první běh.
-- Pak smazat v soukromém repu `spike.yml` a `spike/trial.patch` (také přes web) a dát Tomášovi návod na spuštění kola.
+- Pak smazat v soukromém repu `spike.yml` a `spike/trial.patch` (také přes web, až po Tomášově OK).
 
 ## Hotovo, když
 - [x] Toto repo je na GitHubu (otázka 4) a Tomáš napsal „pushni“ pro obě repa.
