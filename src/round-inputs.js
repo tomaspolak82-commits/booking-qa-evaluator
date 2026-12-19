@@ -1,7 +1,7 @@
 // Inputs of a round, checked before anything runs. The errors never repeat a value, because they may be logged.
 
-const NUMBER = /^[1-9]\d{0,8}$/;
-const COMMIT = /^[0-9a-f]{40}$/;
+export const NUMBER = /^[1-9]\d{0,8}$/;
+export const COMMIT = /^[0-9a-f]{40}$/;
 const APP_COMMIT = /^export const APP_COMMIT = '([^']*)';\r?$/gm;
 
 // All inputs are texts. Returns { roundId, attempt, suiteCommit } with numbers, or throws.

@@ -1,0 +1,342 @@
+name: Model trial
+
+# A trial of the models that make bugs (docs/architecture.md, "Zkouška modelů"). Called only by the private repository
+# booking-qa-evaluator-runs, so the run, its log and its artifacts belong there. GitHub prints the text of every `run:`
+# step to the log: nothing about a bug may be written here.
+on:
+  workflow_call:
+    inputs:
+      trial_id:
+        description: Number of the trial
+        required: true
+        type: number
+      suite_commit:
+        description: Commit of booking-qa-suite, 40 characters
+        required: true
+        type: string
+      evaluator_commit:
+        description: Commit of this repository, the same as the pin in `uses:` of the caller
+        required: true
+        type: string
+    secrets:
+      GENERATOR_PROMPT:
+        required: true
+      OPENROUTER_API_KEY:
+        required: true
+      GEMINI_API_KEY:
+        required: true
+
+permissions: {}
+
+jobs:
+  # The job with the keys. It reads the app only as text and runs no code of the suite or the app.
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    permissions:
+      contents: read
+    outputs:
+      app_commit: ${{ steps.start.outputs.app_commit }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the evaluator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tomaspolak82-commits/booking-qa-evaluator
+          ref: ${{ inputs.evaluator_commit }}
+          path: evaluator
+          persist-credentials: false
+
+      # ref: main, otherwise the trials stored after the dispatch would be missing.
+      - name: Check out the earlier trials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: runs
+          sparse-checkout: /model-trials/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Check out the configuration of the suite
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tomaspolak82-commits/booking-qa-suite
+          ref: ${{ inputs.suite_commit }}
+          path: suite
+          sparse-checkout: /scripts/lib/config.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+
+      - name: Start the trial
+        id: start
+        env:
+          TRIAL_ID: ${{ inputs.trial_id }}
+          SUITE_COMMIT: ${{ inputs.suite_commit }}
+          EVALUATOR_COMMIT: ${{ inputs.evaluator_commit }}
+          SUITE_DIR: ${{ github.workspace }}/suite
+          RUNS_DIR: ${{ github.workspace }}/runs
+          ERROR_FILE: ${{ github.workspace }}/error/start-error.log
+        run: node evaluator/runner/trial-start.mjs
+
+      - name: Check out the application
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tomaspolak82-commits/massage-booking
+          ref: ${{ steps.start.outputs.app_commit }}
+          path: app
+          persist-credentials: false
+
+      - name: Install the parser
+        working-directory: evaluator
+        run: npm ci --ignore-scripts
+
+      # The secrets only here, so that neither the installation nor a checkout sees them. The limit of the step is shorter
+      # than the one of the job, so that the attempts made so far are always uploaded.
+      - name: Make the bugs
+        timeout-minutes: 50
+        env:
+          GENERATOR_PROMPT: ${{ secrets.GENERATOR_PROMPT }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          APP_DIR: ${{ github.workspace }}/app
+          RUNS_DIR: ${{ github.workspace }}/runs
+          ATTEMPTS_FILE: ${{ github.workspace }}/out/attempts.json
+          ERROR_FILE: ${{ github.workspace }}/error/trial-error.log
+        run: node evaluator/runner/model-trial.mjs
+
+      - name: Upload the attempts
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: attempts
+          path: out/attempts.json
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+      - name: Upload the error
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generate
+          path: error/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  # Runs code of the app, therefore it has no permission and no key. Also after a trial that ended early: what was paid
+  # for is judged.
+  build:
+    needs: generate
+    if: always() && needs.generate.outputs.artifact != ''
+    runs-on: ubuntu-24.04
+    # More than the limits in runner/trial-build.mjs (LIMIT_MINUTES) for the installation and eleven builds.
+    timeout-minutes: 75
+    permissions: {}
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the evaluator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tomaspolak82-commits/booking-qa-evaluator
+          ref: ${{ inputs.evaluator_commit }}
+          path: evaluator
+          persist-credentials: false
+
+      - name: Check out the application
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tomaspolak82-commits/massage-booking
+          ref: ${{ needs.generate.outputs.app_commit }}
+          path: app
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+
+      - name: Download the attempts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: attempts
+          path: out
+
+      - name: Build the app with each bug
+        env:
+          APP_DIR: ${{ github.workspace }}/app
+          ATTEMPTS_FILE: ${{ github.workspace }}/out/attempts.json
+          OUT_DIR: ${{ github.workspace }}/out
+          ERROR_FILE: ${{ github.workspace }}/error/build.log
+        run: node evaluator/runner/trial-build.mjs
+
+      - name: Upload the builds
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: builds
+          path: out/builds.json
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+      - name: Upload the error
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build
+          path: error/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  # The only job that writes, and only to the private repository. It runs no code of the app and takes only true or false
+  # for each bug from the job that did.
+  record:
+    needs: [generate, build]
+    if: always() && needs.generate.outputs.artifact != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the private repository with the trials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: runs
+          persist-credentials: true
+
+      - name: Check out the evaluator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tomaspolak82-commits/booking-qa-evaluator
+          ref: ${{ inputs.evaluator_commit }}
+          path: evaluator
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+
+      - name: Download the attempts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: attempts
+          path: out
+
+      - name: Download the builds
+        if: needs.build.outputs.artifact != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: builds
+          path: out
+
+      - name: Store the trial
+        working-directory: runs
+        env:
+          TRIAL_ID: ${{ inputs.trial_id }}
+          SUITE_COMMIT: ${{ inputs.suite_commit }}
+          EVALUATOR_COMMIT: ${{ inputs.evaluator_commit }}
+          APP_COMMIT: ${{ needs.generate.outputs.app_commit }}
+          ATTEMPTS_FILE: ${{ github.workspace }}/out/attempts.json
+          BUILDS_FILE: ${{ github.workspace }}/out/builds.json
+          TO_DIR: ${{ github.workspace }}/runs/model-trials/${{ inputs.trial_id }}
+          ERROR_FILE: ${{ github.workspace }}/error/record-error.log
+        run: |
+          [[ "$TRIAL_ID" =~ ^[1-9][0-9]*$ ]] || { echo "invalid number of the trial"; exit 1; }
+          # This job repeated later still has its old artifacts; a stored trial must stay.
+          if [[ -e "model-trials/$TRIAL_ID" ]]; then echo "the trial is already stored"; exit 0; fi
+          # A refused entry of the builds must not stop the rest from being stored; the job fails at the end.
+          code=0
+          node ../evaluator/runner/trial-record.mjs || code=1
+          if [[ ! -e "model-trials/$TRIAL_ID" ]]; then echo "nothing to store"; exit "$code"; fi
+          git add --force -- "model-trials/$TRIAL_ID"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --quiet -m "Record model trial $TRIAL_ID"
+          # Somebody else may have pushed to main during the trial.
+          for try in 1 2 3; do
+            git pull --quiet --rebase origin main && git push --quiet origin HEAD:main && exit "$code"
+            sleep 5
+          done
+          echo "the trial was not stored"
+          exit 1
+
+      - name: Upload the error
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: record
+          path: error/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  # Nothing about the bugs, the prompt or the keys may get to the log of the run (A5). Runs no code of the app.
+  log-check:
+    needs: [generate, build, record]
+    if: always() && needs.generate.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check out the evaluator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tomaspolak82-commits/booking-qa-evaluator
+          ref: ${{ inputs.evaluator_commit }}
+          path: evaluator
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+
+      - name: Download the attempts
+        if: needs.generate.outputs.artifact != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: attempts
+          path: out
+
+      - name: Look for the hidden texts in the logs
+        env:
+          HIDDEN_1: ${{ secrets.GENERATOR_PROMPT }}
+          HIDDEN_2: ${{ secrets.OPENROUTER_API_KEY }}
+          HIDDEN_3: ${{ secrets.GEMINI_API_KEY }}
+          ATTEMPTS_FILE: ${{ github.workspace }}/out/attempts.json
+          GITHUB_TOKEN: ${{ github.token }}
+          ERROR_FILE: ${{ github.workspace }}/error/log-check-error.log
+        run: node evaluator/runner/trial-log-check.mjs
+
+      - name: Upload the error
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: log-check
+          path: error/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7

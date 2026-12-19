@@ -3,7 +3,7 @@
 import { partRanges } from '../src/areas.js';
 import { mutantProblems } from '../src/mutant.js';
 import { askGemini } from './gemini.mjs';
-import { ApiError } from './model-call.mjs';
+import { ApiError, priceOf } from './model-call.mjs';
 import { askOpenRouter } from './openrouter.mjs';
 
 export { ApiError };
@@ -81,6 +81,18 @@ export async function generateMutant({ models, area, sources, earlier, prompt, k
     if (!(error instanceof ApiError)) throw error;
     return { ...result, problems: [error.kind], costUsd: made.costUsd + error.costUsd };
   }
+}
+
+// The most one generateMutant can cost, when every model is asked and none says its price. The instructions and the schema
+// have under 10 000 characters. The checker gets one of the files and the bug, counted as four characters for a token.
+export function maxCostUsd({ models, area, sources, earlier, prompt, limits }) {
+  const files = area.parts.map(({ file }) => sources[file]);
+  const given = JSON.stringify([prompt, area, files, JSON.stringify(earlier)]).length + 10_000;
+  const cost = (role, chars, tokens) =>
+    models
+      .filter(({ roles }) => roles.includes(role))
+      .reduce((sum, { maxPrice }) => sum + priceOf(Math.min(chars, limits.inputChars) / 2, tokens, maxPrice), 0);
+  return cost('bug', given, limits.generateTokens) + cost('check', given + limits.generateTokens * 4, limits.checkTokens);
 }
 
 // Checked before the first call, so that a mistake in the setup costs nothing.

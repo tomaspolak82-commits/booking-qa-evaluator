@@ -1,0 +1,44 @@
+name: Model trial
+
+# Starts one trial of the models by hand. All code is in the public repository booking-qa-evaluator, pinned to one commit;
+# evaluator_commit must be the same commit as the pin in `uses:` (tests/workflows.test.js there).
+run-name: Model trial ${{ inputs.trial_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      trial_id:
+        description: Number of the trial, a new one every time
+        required: true
+        type: number
+      suite_commit:
+        description: Commit of booking-qa-suite, 40 characters
+        required: true
+        type: string
+
+permissions: {}
+
+# At most one trial runs at a time, the next ones wait: each must see the bugs of the one before it.
+concurrency:
+  group: model-trial
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  # The called workflow can only lower these permissions. contents: write stores the trial in this repository,
+  # actions: read is for the check of the job logs.
+  trial:
+    permissions:
+      contents: write
+      actions: read
+    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/model-trial.yml@292cddd193b7c71c7d9017835b091aa1dd535f05
+    with:
+      # fromJSON: the called workflow takes a number, whatever type the dispatch delivers.
+      trial_id: ${{ fromJSON(inputs.trial_id) }}
+      suite_commit: ${{ inputs.suite_commit }}
+      evaluator_commit: 292cddd193b7c71c7d9017835b091aa1dd535f05
+    # One by one, never all of them.
+    secrets:
+      GENERATOR_PROMPT: ${{ secrets.GENERATOR_PROMPT }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

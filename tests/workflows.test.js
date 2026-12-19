@@ -17,9 +17,11 @@ const EVALUATOR = `${OWNER}/booking-qa-evaluator`;
 const WRITERS = {
   [`${PUBLIC}round.yml`]: { record: ['contents: write'] },
   [`${PRIVATE}round.yml`]: { round: ['contents: write'] },
+  [`${PUBLIC}model-trial.yml`]: { record: ['contents: write'] },
+  [`${PRIVATE}model-trial.yml`]: { trial: ['contents: write'] },
 };
 // Workflows of the public repository that only the private one may start.
-const CALLED_ONLY = ['round.yml', 'critic.yml', 'disputes.yml'].map((name) => PUBLIC + name);
+const CALLED_ONLY = ['round.yml', 'model-trial.yml', 'critic.yml', 'disputes.yml'].map((name) => PUBLIC + name);
 
 // --- Reading ----------------------------------------------------------------
 
@@ -166,6 +168,68 @@ function checkStart({ path, text }) {
   return findings;
 }
 
+const TRIAL = `${PUBLIC}model-trial.yml`;
+const jobNamed = (text, name) => jobsOf(text).find((job) => job.name === name);
+const scriptsOf = (job) => stepsOf(job).map((step) => valueOf(step, 'run')).filter((value) => value !== undefined);
+
+// The steps allowed to have the secrets, each in a job without code of the app. Anywhere else, also for a whole job,
+// other steps would see them, such as an installation.
+const WITH_SECRETS = { generate: 'node evaluator/runner/model-trial.mjs', 'log-check': 'node evaluator/runner/trial-log-check.mjs' };
+
+function checkSecrets({ path, text }) {
+  if (!path.startsWith(PUBLIC)) return [];
+  const used = (lines) => lines.filter((line) => /\bsecrets\b(?!:)/.test(line.text)).length;
+  const allowed = path !== TRIAL ? 0 : jobsOf(text).flatMap((job) =>
+    stepsOf(job).filter((step) => WITH_SECRETS[job.name] !== undefined && valueOf(step, 'run') === WITH_SECRETS[job.name]).map(used),
+  ).reduce((sum, count) => sum + count, 0);
+  return used(linesOf(text)) === allowed ? [] : [`${path}: a secret outside the steps that need it`];
+}
+
+// The job with the keys reads the app and the earlier trials and runs only scripts of this repository.
+function checkTrialGenerate({ path, text }) {
+  if (path !== TRIAL) return [];
+  const job = jobNamed(text, 'generate');
+  const own = stepsOf(job).filter((step) => valueOf(step, 'uses')?.startsWith('actions/checkout@') && isPrivate(step));
+  const findings = [];
+  if (own.length !== 1 || valueOf(own[0], 'sparse-checkout') !== '/model-trials/' || valueOf(own[0], 'sparse-checkout-cone-mode') !== 'false') {
+    findings.push(`${path} generate: checks out more than the earlier trials`);
+  }
+  const expected = ['node evaluator/runner/trial-start.mjs', 'npm ci --ignore-scripts', WITH_SECRETS.generate];
+  const install = stepsOf(job).find((step) => valueOf(step, 'run')?.startsWith('npm'));
+  if (scriptsOf(job).join() !== expected.join() || valueOf(install, 'working-directory') !== 'evaluator') {
+    findings.push(`${path} generate: runs something else than its scripts`);
+  }
+  return findings;
+}
+
+// The job that builds the app sees neither the private repository nor a secret (checkSecrets).
+function checkTrialBuild({ path, text }) {
+  if (path !== TRIAL) return [];
+  const job = jobNamed(text, 'build');
+  const findings = [];
+  if (block(job.lines, 'permissions')?.value !== '{}') findings.push(`${path} build: permissions must be {}`);
+  if (stepsOf(job).some((step) => valueOf(step, 'uses')?.startsWith('actions/checkout@') && isPrivate(step))) {
+    findings.push(`${path} build: checks out the private repository`);
+  }
+  return findings;
+}
+
+// The jobs that write or check the logs run no code of the app, and a stored trial is never replaced.
+const KEEP_TRIAL = 'if [[ -e "model-trials/$TRIAL_ID" ]]; then echo "the trial is already stored"; exit 0; fi';
+
+function checkTrialRecord({ path, text }) {
+  if (path !== TRIAL) return [];
+  const findings = [];
+  const lines = jobNamed(text, 'record').lines.map((line) => line.text);
+  const keep = lines.indexOf(KEEP_TRIAL);
+  const store = lines.findIndex((line) => line.startsWith('node ../evaluator/runner/trial-record.mjs'));
+  if (keep === -1 || keep > store || lines.some((line) => /^(cp|mv|rsync)\b/.test(line))) findings.push(`${path} record: may replace a stored trial`);
+  const programs = lines.filter((line) => /\b(node|npm|npx|bash)\s/.test(line));
+  if (programs.length !== 1) findings.push(`${path} record: runs something else than trial-record.mjs`);
+  if (scriptsOf(jobNamed(text, 'log-check')).join() !== WITH_SECRETS['log-check']) findings.push(`${path} log-check: runs something else than its script`);
+  return findings;
+}
+
 // A job "record" repeated later still has its old artifact: it must not replace a result stored in the meantime.
 const KEEP_RESULT = 'if [[ -e "trials/$ROUND_ID/verdict.json" ]]; then echo "the round already has a result"; exit 0; fi';
 
@@ -214,11 +278,15 @@ const files = [PUBLIC, PRIVATE].flatMap((folder) =>
 );
 const called = files.find((f) => f.path === `${PUBLIC}round.yml`);
 const caller = files.find((f) => f.path === `${PRIVATE}round.yml`);
+const trial = files.find((f) => f.path === TRIAL);
+const trialCaller = files.find((f) => f.path === `${PRIVATE}model-trial.yml`);
 const ci = files.find((f) => f.path === `${PUBLIC}ci.yml`);
 
 test('the round workflows are read the way the checks expect', () => {
   assert.deepEqual(jobsOf(called.text).map((j) => [j.name, stepsOf(j).length]), [['start', 6], ['measure', 6], ['record', 6], ['log-check', 4]]);
   assert.deepEqual(jobsOf(caller.text).map((j) => j.name), ['round']);
+  assert.deepEqual(jobsOf(trial.text).map((j) => [j.name, stepsOf(j).length]), [['generate', 10], ['build', 7], ['record', 7], ['log-check', 5]]);
+  assert.deepEqual(jobsOf(trialCaller.text).map((j) => j.name), ['trial']);
 });
 
 test('no-write-access-to-other-repos', () => {
@@ -228,6 +296,10 @@ test('no-write-access-to-other-repos', () => {
 test('the caller passes the commit it is pinned to', () => assert.deepEqual(files.flatMap(checkPin), []));
 test('the measuring job cannot see the private repository', () => assert.deepEqual(files.flatMap(checkMeasureIsolated), []));
 test('the job start sees only the verdict of its round and runs only its script', () => assert.deepEqual(files.flatMap(checkStart), []));
+test('the secrets are only in the steps that need them', () => assert.deepEqual(files.flatMap(checkSecrets), []));
+test('the job with the keys runs no code of the app', () => assert.deepEqual(files.flatMap(checkTrialGenerate), []));
+test('the bugs are built in a job without permissions', () => assert.deepEqual(files.flatMap(checkTrialBuild), []));
+test('a trial is stored by a job without code of the app and never replaced', () => assert.deepEqual(files.flatMap(checkTrialRecord), []));
 test('actions are only the known ones at a full commit', () => assert.deepEqual(files.flatMap(checkActions), []));
 test('a stored result of a round is never replaced', () => assert.deepEqual(files.flatMap(checkKeepsResult), []));
 test('inputs never get into the text of a script', () => assert.deepEqual(files.flatMap(checkScripts), []));
@@ -240,9 +312,11 @@ test('the tests of this repository run on every push and pull request', () => {
   assert.deepEqual(commands, ['npm ci --ignore-scripts', 'npm test']);
 });
 
-test('rounds never run at the same time and a waiting one is never cancelled', () => {
-  const { lines } = block(linesOf(caller.text), 'concurrency');
-  assert.deepEqual(lines.map((line) => line.text), ['group: round', 'queue: max', 'cancel-in-progress: false']);
+test('rounds and trials never run at the same time and a waiting one is never cancelled', () => {
+  for (const [file, group] of [[caller, 'round'], [trialCaller, 'model-trial']]) {
+    const { lines } = block(linesOf(file.text), 'concurrency');
+    assert.deepEqual(lines.map((line) => line.text), [`group: ${group}`, 'queue: max', 'cancel-in-progress: false']);
+  }
 });
 
 // --- Planted violations ---------------------------------------------------------
@@ -283,12 +357,31 @@ const PLANTED = [
   ['input in a comment of a script', checkScripts, called, 'code=0', '# ${{ inputs.mode }}'],
   ['write in the tests of this repository', checkPermissions, ci, 'contents: read', 'contents: write'],
   ['credentials kept in the tests of this repository', checkCheckouts, ci, 'persist-credentials: false', 'persist-credentials: true'],
+  ['a key for the whole job', checkSecrets, trial, '    defaults:', '    env:\n      KEY: ${{ secrets.GEMINI_API_KEY }}\n    defaults:'],
+  ['a key for the installation', checkSecrets, trial, '        run: npm ci --ignore-scripts', '        env:\n          KEY: ${{ secrets.GEMINI_API_KEY }}\n        run: npm ci --ignore-scripts'],
+  ['all secrets as one text', checkSecrets, trial, 'TRIAL_ID: ${{ inputs.trial_id }}', 'ALL: ${{ toJSON(secrets) }}'],
+  ['a key in the job that builds the app', checkSecrets, trial, 'OUT_DIR: ${{ github.workspace }}/out', 'KEY: ${{ secrets.OPENROUTER_API_KEY }}'],
+  ['a secret in a round', checkSecrets, called, 'MODE: ${{ inputs.mode }}', 'KEY: ${{ secrets.OPENROUTER_API_KEY }}'],
+  ['the rounds in the job with the keys', checkTrialGenerate, trial, 'sparse-checkout: /model-trials/', 'sparse-checkout: /'],
+  ['the app installed in the job with the keys', checkTrialGenerate, trial, 'working-directory: evaluator', 'working-directory: app'],
+  ['scripts of packages in the job with the keys', checkTrialGenerate, trial, 'npm ci --ignore-scripts', 'npm ci'],
+  ['the app built in the job with the keys', checkTrialGenerate, trial, 'run: node evaluator/runner/trial-start.mjs', 'run: node evaluator/runner/trial-build.mjs'],
+  ['read in the job that builds the app', checkTrialBuild, trial, '    permissions: {}', '    permissions:\n      contents: read'],
+  ['the private repository in the job that builds the app', checkTrialBuild, trial, / {10}repository: \S+massage-booking\n( {10}ref: \S+ needs\S+ \S+\n)/, (_, ref) => ref],
+  ['write in the job with the keys', checkPermissions, trial, 'contents: read', 'contents: write'],
+  ['a trial stored again', checkTrialRecord, trial, KEEP_TRIAL, 'true'],
+  ['the app built in the job that writes', checkTrialRecord, trial, 'code=0', 'node ../evaluator/runner/trial-build.mjs'],
+  ['the app built in the job that checks the logs', checkTrialRecord, trial, WITH_SECRETS['log-check'], 'node evaluator/runner/trial-build.mjs'],
+  ['push of a trial to another address', checkPushes, trial, PUSH, `git push https://github.com/${OWNER}/massage-booking`],
+  ['another pin of the trial', checkPin, trialCaller, /evaluator_commit: \w{40}/, `evaluator_commit: ${'0'.repeat(40)}`],
+  ['all secrets passed to the trial', checkPermissions, trialCaller, /    secrets:\n(?: {6}.*\n)+/, '    secrets: inherit\n'],
+  ['manual start of the trial in the public repository', checkTrigger, trial, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],
   ['manual start in the public repository', checkTrigger, called, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],
 ];
 
 for (const [name, check, file, from, to] of PLANTED) {
   test(`A8 catches: ${name}`, () => {
-    const text = file.text.replace(from, () => to);
+    const text = file.text.replace(from, typeof to === 'function' ? to : () => to);
     assert.notEqual(text, file.text, 'the planted text is not in the file');
     assert.ok(check({ path: file.path, text }).length > 0);
   });

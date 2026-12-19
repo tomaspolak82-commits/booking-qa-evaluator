@@ -25,8 +25,9 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 3 | [Kontrola chyby a výběr oblasti](03-mutant-checks.md) | testy odmítnou každý druh neplatné chyby; 120 vylosovaných kol střídá oblasti rovnoměrně | 2 | hotový |
 | 4 | [Volání modelů](04-model-calls.md) | `npm test` s podvrženými odpověďmi: platná, neplatná, výpadek, špatný klíč | 1, 3 | hotový |
 | 4b | [Záložní modely](04b-backup-models.md) | test: při výpadku kterékoli jedné služby má chyba výrobce i jiného kontrolora | 4 | hotový |
-| 4a | [Workflow zkoušky modelů](04a-trial-workflow.md) | test: log bez obsahu chyby, job s klíčem nespouští cizí kód | 4b | čeká |
-| 5 | [Zkouška modelů](05-model-trial.md) | Tomáš přečte zdůvodnění bez jmen modelů a rozhodne; známe cenu jedné chyby | 4a, Tomáš: klíč, „pushni“, posouzení | čeká |
+| 4a | [Workflow zkoušky modelů](04a-trial-workflow.md) | test: log bez obsahu chyby, job s klíčem nespouští cizí kód | 4b | hotový |
+| 4c | [Ověření záloh a vyhodnocení zkoušky](04c-backup-check-and-score.md) | test: zavolá se každý model v každé roli; výsledek zkoušky se spočítá bez zobrazení chyb | 4a | čeká |
+| 5 | [Zkouška modelů](05-model-trial.md) | Tomáš přečte zdůvodnění bez jmen modelů a rozhodne; známe cenu jedné chyby | 4c, Tomáš: klíč, „pushni“, posouzení | čeká |
 | 6 | [Kontrola souladu](06-conformity-check.md) | nálezy proti zadání a architektuře, nebo žádné | 5 | čeká |
 | 7 | [Příprava chyby v kole](07-prepare-in-round.md) | test: opakované kolo použije stejnou chybu a nezaplatí novou; chyba je zapsaná dřív, než začnou testy | 6 | čeká |
 | 8 | [Měření s vyrobenou chybou](08-measure-generated.md) | test: rozbitá čistá aplikace není „neplatné“; po nesestavené chybě přijde na řadu další | 7 | čeká |
@@ -54,5 +55,6 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 5. Kolo spadne mezi vyrobením chyby a testy: opakování ji najde zapsanou (test v kroku 7).
 
 ## Rozhodnutí během práce
+- Klíče a pokyn jen v jednom kroku jobu, zastavení zkoušky podle nejvyšší možné ceny: `docs/decisions.md`, zápis „Workflow zkoušky modelů“.
 - Volání modelů (změna A3, bez DigitalOceanu, selhání kontroly chybu nezahodí): `docs/decisions.md`, zápis „Volání modelů“.
 - Modely jsou řady, ne verze; model, který neodpoví, není pokus a zeptá se další: `docs/decisions.md`, zápis „Řady modelů“.

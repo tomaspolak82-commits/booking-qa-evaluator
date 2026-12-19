@@ -163,3 +163,10 @@
 - **Co to stojí, když je to špatně:** druhý klíč a druhá podoba volání k údržbě; při výpadku OpenRouteru vyrábí i kontroluje Google, kontrola je slabší; Gemini API nemá cenový strop na volání, jen limit projektu se zpožděním.
 - **Přehodnotit:** když se záloha za prvních 10 ostrých kol nepoužije ani jednou, nebo když se používá často.
 - **Odchylky od plánu při stavbě (Claude, 2026-12-19):** schéma odpovědi jde u Gemini API v poli `responseFormat`, protože popis rozhraní od Googlu označuje starší pole za zastaralá. Cena výstupu je rozdíl `totalTokenCount` a `promptTokenCount`, takže chybějící počet přemýšlení cenu nesníží. Obojí ověří první skutečné volání v kroku 5.
+
+## 2026-12-19 Workflow zkoušky modelů: klíče jen v jednom kroku (doplnění A8)
+
+- **Co:** (1) klíče a pokyn vidí v jobu jen krok, který je potřebuje: volání modelů v `generate` a hledání v logách v `log-check`. Job, který sestavuje aplikaci, je nemá. (2) Zkouška skončí dřív, když by nejdražší možný další pokus přesáhl 5 USD. U největších oblastí je to asi 1,80 USD, takže zkouška se zastaví po útratě zhruba 3,20 USD. (3) `log-check` hledá řádky od 12 znaků, kratší (závorky, jednotlivá slova) by dávaly plané nálezy.
+- **Proč:** (1) instalace balíčků a stahování repozitářů klíč nepotřebují. Kontrola logů ho potřebuje, aby poznala, že ho GitHub opravdu nahradil hvězdičkami. (2) R19 počítá s nejvyšší cenou.
+- **Co to stojí, když je to špatně:** (1) klíče jsou ve dvou jobech místo jednoho, oba pouštějí jen kód tohoto repa. (2) když jsou volání dražší než odhad, zkouška nedá všech 10 chyb. (3) krátký úryvek chyby v logu kontrola nenajde; do logu ale píše jen `runner/log.mjs`, který text nepustí.
+- **Přehodnotit:** po první zkoušce podle skutečné ceny.
