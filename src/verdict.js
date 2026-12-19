@@ -1,0 +1,65 @@
+// State of a round, decided from the results of its two runs (docs/architecture.md, "Stavy kola"; spec P5, P6, R1, R2).
+
+export const STATES = ['caught', 'not_caught', 'invalid', 'infra_fail', 'baseline_test_fail', 'baseline_build_fail'];
+
+// Run states of the suite (booking-qa-suite, scripts/lib/ci-result.mjs).
+const RUN_STATUSES = ['ok', 'known_bug', 'test_fail', 'build_fail', 'infra_fail'];
+const GREEN = ['ok', 'known_bug'];
+
+// Test states of Playwright, plus the suite's 'not run'.
+const TEST_STATUSES = ['passed', 'failed', 'timedOut', 'skipped', 'interrupted', 'not run'];
+const UNFINISHED = ['interrupted', 'not run'];
+const FAILED = ['failed', 'timedOut'];
+
+// The suite reports an app that builds but does not start as infra_fail with no tests; only Playwright's message tells
+// it apart from a broken environment. A port that is already used has another message and stays infra_fail.
+const SERVER_DID_NOT_START = /(Process from|Timed out waiting \d+ms from) config\.webServer/;
+
+export function isFinal(state) {
+  return STATES.includes(state);
+}
+
+function checkRun(name, run) {
+  if (run === null) return;
+  if (!RUN_STATUSES.includes(run?.status)) throw new TypeError(`${name}: unknown run status`);
+  if (!Array.isArray(run.tests)) throw new TypeError(`${name}: tests must be an array`);
+  if (!Array.isArray(run.reportErrors)) throw new TypeError(`${name}: reportErrors must be an array`);
+  for (const test of run.tests) {
+    const valid =
+      typeof test.id === 'string' && TEST_STATUSES.includes(test.status) && TEST_STATUSES.includes(test.expectedStatus);
+    if (!valid) throw new TypeError(`${name}: a test has an invalid id, status or expectedStatus`);
+  }
+  if (GREEN.includes(run.status) && run.tests.length === 0) throw new TypeError(`${name}: a green run has no tests`);
+}
+
+// baseline: run on the clean app, mutant: run on the app with the bug; null when the run did not happen.
+// A run is { status, tests, reportErrors }: status from result.json, tests and summary.reportErrors from record.json
+// of the suite (both arrays empty when the suite wrote no record).
+// Returns { state, caughtBy }, caughtBy = sorted ids of the tests that passed on the clean app and failed on the bug.
+export function roundVerdict({ baseline, mutant }) {
+  checkRun('baseline', baseline);
+  checkRun('mutant', mutant);
+  const without = (state) => ({ state, caughtBy: [] });
+
+  if (baseline === null || baseline.status === 'infra_fail') return without('infra_fail');
+  if (baseline.status === 'build_fail') return without('baseline_build_fail');
+  if (baseline.status === 'test_fail') return without('baseline_test_fail');
+
+  if (mutant === null) return without('infra_fail');
+  if (mutant.status === 'build_fail') return without('invalid');
+  if (mutant.status === 'infra_fail') {
+    return without(mutant.reportErrors.some((e) => SERVER_DID_NOT_START.test(e)) ? 'invalid' : 'infra_fail');
+  }
+
+  const statusOnMutant = new Map(mutant.tests.map((t) => [t.id, t.status]));
+  const incomplete = baseline.tests.some(
+    ({ id }) => !statusOnMutant.has(id) || UNFINISHED.includes(statusOnMutant.get(id)),
+  );
+  if (incomplete) return without('infra_fail');
+
+  const caughtBy = baseline.tests
+    .filter((t) => t.status === 'passed' && t.expectedStatus === 'passed' && FAILED.includes(statusOnMutant.get(t.id)))
+    .map((t) => t.id)
+    .sort();
+  return { state: caughtBy.length > 0 ? 'caught' : 'not_caught', caughtBy };
+}

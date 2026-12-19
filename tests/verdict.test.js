@@ -1,0 +1,110 @@
+// State of a round (spec P5, P6, R1, R2).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { STATES, isFinal, roundVerdict } from '../src/verdict.js';
+
+const t = (id, status, expectedStatus = 'passed') => ({ id, status, expectedStatus });
+const run = (status, tests = [], reportErrors = []) => ({ status, tests, reportErrors });
+
+const green = run('ok', [t('a', 'passed'), t('b', 'passed')]);
+const mutantFail = run('test_fail', [t('a', 'failed'), t('b', 'passed')]);
+// Texts printed by Playwright 'webServer' (checked by running it, 2026-12-19).
+const SERVER_CRASH = 'Error: Process from config.webServer was not able to start. Exit code: 1';
+const SERVER_TIMEOUT = 'Error: Timed out waiting 60000ms from config.webServer.';
+const PORT_USED =
+  'Error: http://127.0.0.1:3000/api/health is already used, make sure that nothing is running on the port/url or set reuseExistingServer:true in config.webServer.';
+
+test('round-without-green-baseline-has-no-verdict', () => {
+  const cases = [
+    [run('test_fail', [t('a', 'failed'), t('b', 'passed')]), 'baseline_test_fail'],
+    [run('build_fail'), 'baseline_build_fail'],
+    [run('infra_fail'), 'infra_fail'],
+    [run('infra_fail', [], [SERVER_CRASH]), 'infra_fail'],
+    [null, 'infra_fail'],
+  ];
+  for (const [baseline, state] of cases) {
+    for (const mutant of [mutantFail, green, null]) {
+      assert.deepEqual(roundVerdict({ baseline, mutant }), { state, caughtBy: [] });
+    }
+  }
+});
+
+test('verdict-caught-requires-pass-then-fail', () => {
+  const baseline = run('known_bug', [t('a', 'passed'), t('b', 'failed'), t('c', 'failed', 'failed'), t('d', 'passed')]);
+  const verdict = (a, b, c, d) =>
+    roundVerdict({ baseline, mutant: run('test_fail', [t('a', a), t('b', b), t('c', c, 'failed'), t('d', d)]) });
+
+  assert.deepEqual(verdict('passed', 'failed', 'failed', 'passed'), { state: 'not_caught', caughtBy: [] });
+  assert.deepEqual(verdict('failed', 'failed', 'failed', 'passed'), { state: 'caught', caughtBy: ['a'] });
+  assert.deepEqual(verdict('timedOut', 'failed', 'failed', 'passed'), { state: 'caught', caughtBy: ['a'] });
+
+  // A test the suite expects to fail does not count, even when it passed on the clean copy.
+  assert.deepEqual(
+    roundVerdict({
+      baseline: run('known_bug', [t('a', 'passed', 'failed')]),
+      mutant: run('test_fail', [t('a', 'failed', 'failed')]),
+    }),
+    { state: 'not_caught', caughtBy: [] },
+  );
+});
+
+test('caughtBy is sorted and has every test that went from passed to failed', () => {
+  const baseline = run('ok', [t('c', 'passed'), t('a', 'passed'), t('b', 'passed')]);
+  const mutant = run('test_fail', [t('c', 'failed'), t('b', 'passed'), t('a', 'timedOut')]);
+  assert.deepEqual(roundVerdict({ baseline, mutant }), { state: 'caught', caughtBy: ['a', 'c'] });
+});
+
+test('a known_bug clean run is green and gives a verdict', () => {
+  const baseline = run('known_bug', [t('a', 'passed'), t('b', 'failed')]);
+  const mutant = run('known_bug', [t('a', 'passed'), t('b', 'failed')]);
+  assert.equal(roundVerdict({ baseline, mutant }).state, 'not_caught');
+});
+
+test('an interrupted mutant run is infra_fail, even when another test failed', () => {
+  const mutants = [
+    run('test_fail', [t('a', 'failed')]),
+    run('test_fail', [t('a', 'failed'), t('b', 'interrupted')]),
+    run('test_fail', [t('a', 'failed'), t('b', 'not run')]),
+    run('test_fail', []),
+  ];
+  for (const mutant of mutants) {
+    assert.deepEqual(roundVerdict({ baseline: green, mutant }), { state: 'infra_fail', caughtBy: [] });
+  }
+});
+
+test('a bug that stops the app from starting is invalid, other failures of the environment are not', () => {
+  const state = (errors) => roundVerdict({ baseline: green, mutant: run('infra_fail', [], errors) }).state;
+  assert.equal(state([SERVER_CRASH]), 'invalid');
+  assert.equal(state([SERVER_TIMEOUT]), 'invalid');
+  assert.equal(state([PORT_USED]), 'infra_fail');
+  assert.equal(state(['Playwright did not start: ENOENT']), 'infra_fail');
+  assert.equal(state([]), 'infra_fail');
+});
+
+test('every state can be reached and is final', () => {
+  const rounds = [
+    { baseline: green, mutant: mutantFail },
+    { baseline: green, mutant: green },
+    { baseline: green, mutant: run('build_fail') },
+    { baseline: green, mutant: null },
+    { baseline: mutantFail, mutant: null },
+    { baseline: run('build_fail'), mutant: null },
+  ];
+  assert.deepEqual(rounds.map((r) => roundVerdict(r).state), STATES);
+  assert.ok(STATES.every(isFinal));
+  for (const other of ['api_unavailable', 'running', '', undefined]) assert.equal(isFinal(other), false);
+});
+
+test('malformed runs throw instead of giving a verdict', () => {
+  const bad = [
+    { baseline: undefined, mutant: green },
+    { baseline: green, mutant: undefined },
+    { baseline: run('passed', green.tests), mutant: green },
+    { baseline: run('ok', []), mutant: green },
+    { baseline: { status: 'ok', tests: green.tests }, mutant: green },
+    { baseline: green, mutant: { status: 'test_fail', reportErrors: [] } },
+    { baseline: green, mutant: run('test_fail', [t('a', 'broken'), t('b', 'passed')]) },
+    { baseline: run('ok', [{ id: 'a', status: 'passed' }]), mutant: green },
+  ];
+  for (const round of bad) assert.throws(() => roundVerdict(round), TypeError);
+});
