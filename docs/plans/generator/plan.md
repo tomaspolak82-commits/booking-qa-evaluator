@@ -47,7 +47,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 
 ## Kde to nejspíš selže
 1. Model vrátí úsek, který v souboru není nebo je tam dvakrát: chyba je neplatná, pokus se počítá (test v kroku 3).
-2. Odpověď je useknutá limitem tokenů nebo není JSON: neplatný pokus se zapsanou útratou, ne pád kola (test v kroku 4).
+2. Odpověď je useknutá limitem tokenů nebo není JSON: zeptá se další model, útrata se zapíše a pokus se nepočítá (test v kroku 4).
 3. Aplikace se posune a funkce z `config/areas.json` zmizí: chyba nastavení, zastavení, žádné opakování (testy v krocích 2 a 7).
 4. Text chyby unikne do logu přes chybovou hlášku API nebo sestavení: kontrola logu hledá skutečné texty chyb kola, ne jen značku (test v kroku 8, zkouška v kroku 9).
 5. Kolo spadne mezi vyrobením chyby a testy: opakování ji najde zapsanou (test v kroku 7).
