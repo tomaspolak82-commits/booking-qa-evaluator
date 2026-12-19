@@ -165,15 +165,20 @@ export function checkA3(files) {
 }
 
 // A5: in runner/ only log.mjs writes output and only exec.mjs starts processes.
-const A5_ALLOWED = ['runner/log.mjs', 'runner/exec.mjs'];
-const A5_FORBIDDEN = [/\bconsole\./, /\bprocess\.stdout\b/, /\bprocess\.stderr\b/, /child_process/];
+// [pattern, the only file that may use it]
+const A5_FORBIDDEN = [
+  [/\bconsole\./, null],
+  [/\bprocess\.stdout\b/, 'runner/log.mjs'],
+  [/\bprocess\.stderr\b/, null],
+  [/child_process/, 'runner/exec.mjs'],
+];
 
 export function checkA5(files) {
   const findings = [];
   for (const { path: file, text } of files) {
-    if (!file.startsWith('runner/') || A5_ALLOWED.includes(file)) continue;
-    for (const pattern of A5_FORBIDDEN) {
-      if (pattern.test(text)) findings.push(`A5: ${file} uses ${pattern.source.replace(/\\[b.]/g, '')}`);
+    if (!file.startsWith('runner/')) continue;
+    for (const [pattern, allowed] of A5_FORBIDDEN) {
+      if (file !== allowed && pattern.test(text)) findings.push(`A5: ${file} uses ${pattern.source.replace(/\\[b.]/g, '')}`);
     }
   }
   return findings;

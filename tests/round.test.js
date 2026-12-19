@@ -115,6 +115,13 @@ test('a trial bug that does not fit the app is a failed preparation, not an inva
   assert.equal(result.suiteRuns.length, 0);
 });
 
+test('a clean run with a known bug of the app goes on to the run with the bug', () => {
+  const root = workspace();
+  const result = round(root, { baseline: { ...GREEN, status: 'known_bug' }, mutant: RED });
+  assert.equal(result.suiteRuns.length, 2);
+  assert.equal(json(out(root, 'verdict.json')).state, 'caught');
+});
+
 test('a red clean run ends the round without the second run and leaves the app clean', () => {
   for (const [baseline, state] of [[RED, 'baseline_test_fail'], [{ status: 'build_fail' }, 'baseline_build_fail'], ['nothing', 'infra_fail']]) {
     const root = workspace();

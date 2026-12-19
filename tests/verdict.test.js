@@ -1,7 +1,7 @@
 // State of a round (spec P5, P6, R1, R2).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STATES, isFinal, roundVerdict } from '../src/verdict.js';
+import { STATES, isFinal, isGreen, roundVerdict } from '../src/verdict.js';
 
 const t = (id, status, expectedStatus = 'passed') => ({ id, status, expectedStatus });
 const run = (status, tests = [], reportErrors = []) => ({ status, tests, reportErrors });
@@ -58,6 +58,11 @@ test('a known_bug clean run is green and gives a verdict', () => {
   const baseline = run('known_bug', [t('a', 'passed'), t('b', 'failed')]);
   const mutant = run('known_bug', [t('a', 'passed'), t('b', 'failed')]);
   assert.equal(roundVerdict({ baseline, mutant }).state, 'not_caught');
+});
+
+test('only ok and known_bug allow the run with the bug', () => {
+  const statuses = ['ok', 'known_bug', 'test_fail', 'build_fail', 'infra_fail', undefined];
+  assert.deepEqual(statuses.filter(isGreen), ['ok', 'known_bug']);
 });
 
 test('an interrupted mutant run is infra_fail, even when another test failed', () => {

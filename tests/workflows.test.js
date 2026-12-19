@@ -91,8 +91,8 @@ function checkCheckouts({ path, text }) {
     const writer = WRITERS[path]?.[job.name] !== undefined;
     for (const step of stepsOf(job)) {
       if (!valueOf(step, 'uses')?.startsWith('actions/checkout@')) continue;
-      const own = valueOf(step, 'repository') === undefined;
-      const where = `${path} ${job.name}: checkout of ${own ? 'the calling repository' : valueOf(step, 'repository')}`;
+      const own = isPrivate(step);
+      const where = `${path} ${job.name}: checkout of ${valueOf(step, 'repository') ?? 'the calling repository'}`;
       if (writer && !own) findings.push(`${where} in the job that can write`);
       if (valueOf(step, 'persist-credentials') !== 'false' && !(writer && own)) findings.push(`${where} keeps credentials`);
       if (CALLED_ONLY.includes(path) && own && valueOf(step, 'ref') !== 'main') {
@@ -102,6 +102,10 @@ function checkCheckouts({ path, text }) {
   }
   return findings;
 }
+
+// Any other address, also an expression, may be the private repository with the rounds.
+const PUBLIC_REPOS = ['booking-qa-evaluator', 'booking-qa-suite', 'massage-booking'].map((name) => `${OWNER}/${name}`);
+const isPrivate = (step) => !PUBLIC_REPOS.includes(valueOf(step, 'repository'));
 
 const PUSH = 'git pull --quiet --rebase origin main && git push --quiet origin HEAD:main && exit 0';
 
@@ -135,7 +139,7 @@ function checkMeasureSparse({ path, text }) {
   if (path !== `${PUBLIC}round.yml`) return [];
   const measure = jobsOf(text).find((job) => job.name === 'measure');
   const own = stepsOf(measure).filter(
-    (step) => valueOf(step, 'uses')?.startsWith('actions/checkout@') && valueOf(step, 'repository') === undefined,
+    (step) => valueOf(step, 'uses')?.startsWith('actions/checkout@') && isPrivate(step),
   );
   const sparse = (step) =>
     valueOf(step, 'sparse-checkout') === '/trials/${{ inputs.round_id }}/verdict.json' &&
@@ -146,9 +150,11 @@ function checkMeasureSparse({ path, text }) {
 // A value put into a script by an expression would run as code.
 function checkScripts({ path, text }) {
   const lines = linesOf(text);
-  return lines.flatMap((line, i) =>
+  // GitHub fills in an expression even behind a # of a script, and its value may start a new line.
+  const comments = text.split('\n').filter((line) => /#.*\$\{\{/.test(line)).map(() => `${path}: expression in a comment`);
+  return comments.concat(lines.flatMap((line, i) =>
     /^run:/.test(line.text) && [line, ...under(lines, i)].some((l) => l.text.includes('${{')) ? [`${path}: expression in a script`] : [],
-  );
+  ));
 }
 
 function checkTrigger({ path, text }) {
@@ -205,12 +211,15 @@ const PLANTED = [
   ['another repository in the storing job', checkCheckouts, called, 'persist-credentials: true', `repository: ${OWNER}/booking-qa-suite`],
   ['rounds from the moment of the dispatch', checkCheckouts, called, '          ref: main\n', ''],
   ['whole private repository in the measuring job', checkMeasureSparse, called, /^ *sparse-checkout: .*\n/m, ''],
+  ['private repository by an expression', checkMeasureSparse, called, `repository: ${OWNER}/booking-qa-suite`, 'repository: ${{ github.repository }}'],
+  ['private repository by its name', checkMeasureSparse, called, `repository: ${OWNER}/booking-qa-suite`, `repository: ${OWNER}/booking-qa-evaluator-runs`],
   ['push from the measuring job', checkPushes, called, 'run: node evaluator/runner/round.mjs', 'run: git -C suite push'],
   ['push to another address', checkPushes, called, PUSH, `git push https://github.com/${OWNER}/massage-booking`],
   ['another evaluator_commit than the pin', checkPin, caller, /evaluator_commit: \w{40}/, `evaluator_commit: ${'0'.repeat(40)}`],
   ['pin to a branch', checkPin, caller, /@\w{40}/, '@main'],
   ['input inside a script', checkScripts, called, 'run: node evaluator/runner/round.mjs', 'run: node evaluator/runner/round.mjs ${{ inputs.mode }}'],
   ['input inside a longer script', checkScripts, called, 'mkdir -p "trials/$ROUND_ID"', 'mkdir -p "trials/${{ inputs.round_id }}"'],
+  ['input in a comment of a script', checkScripts, called, 'mkdir -p "trials/$ROUND_ID"', '# ${{ inputs.mode }}'],
   ['manual start in the public repository', checkTrigger, called, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],
 ];
 

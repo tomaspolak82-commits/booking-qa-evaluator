@@ -10,12 +10,13 @@
 - [x] Předběžný `verdict.json`, časové limity běhů, výstup sestavení v záznamu, rozhodnutí o zeleném běhu v `src/`; testy napřed.
 - [x] `round.yml`: jen verdikt svého kola, opakovaný zápis, limit jobu; volající workflow: `queue: max`.
 - [x] Architektura, rozhodnutí, roadmapa.
+- [x] Druhý názor (Gemini 4 Neon high): zpřísněné testy A5 a A8, test stavu `known_bug`, generátor v části 2 v samostatném jobu.
 - [ ] Tomáš: „pushni“ pro toto repo.
 - [ ] Soukromé repo: `round.yml` nahradit obsahem `runs-repo/.github/workflows/round.yml` přes web GitHubu (Výsledek kroku 5) a porovnat hash blobu.
 - [ ] Tomáš: ručně spustit kolo 2, `attempt` 1, `mode` trial, `suite_commit` = aktuální `main` repa QA Suite.
 
 ## Hotovo, když
-- [x] `npm test` → 88 pass, 0 fail na Windows i na Linuxu (kontejner `node:24.16.0`).
+- [x] `npm test` → 93 pass, 0 fail na Windows i na Linuxu (kontejner `node:24.16.0`).
 - [ ] GitHub přijme volající workflow s `queue: max` (`actionlint` volbu zatím nezná, dokumentace GitHubu ano).
 - [ ] Kolo 2: `trials/2/verdict.json` má `state` `caught`, `log-check` napíše `markers=0`, v `trials/2/logs/` jsou `baseline-build.log` a `mutant-build.log`.
 
