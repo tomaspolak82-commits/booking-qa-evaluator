@@ -10,7 +10,7 @@
 Ruční kroky posílej Tomášovi po jednom a čekej na výsledek. Session nikdy neotvírá `model-trials/` ani artefakty; čte jen logy běhu.
 
 1. Vysvětlit oba klíče (co, k čemu, kde budou, riziko při úniku), počkat na OK. Pak podle skillu `novy-klic`: klíč OpenRouteru (limit 5 USD s měsíčním obnovením, platnost, ZDR, poskytovatelé z `config/models.json`), klíč Gemini API (vlastní projekt, placená úroveň, limit útraty).
-2. Tomáš vloží do Secrets soukromého repa `OPENROUTER_API_KEY`, `GEMINI_API_KEY` a `GENERATOR_PROMPT`. Pokyn generátoru píše tak, aby ho session neviděla (R21); bez něj zkouška skončí `config_error` zdarma.
+2. Tomáš vloží do Secrets soukromého repa `OPENROUTER_API_KEY`, `GEMINI_API_KEY` a `GENERATOR_PROMPT`. Obecný návrh pokynu bez příkladů chyb napsala na Tomášovo přání session (2026-12-19), Tomáš ho upraví a konečné znění session neukáže (R21); bez něj zkouška skončí `config_error` zdarma.
 3. Po „pushni“: push tohoto repa, ověřit, že `ci.yml` prošlo. Pak ve volajících workflow zkoušky (`model-trial.yml`, `model-check.yml`, `trial-score.yml` v `runs-repo/.github/workflows/`) nastavit oba výskyty pinu (`uses:` a `evaluator_commit`) na pushnutý commit, commit, a soubory nahrát do soukromého repa ve stejné podobě (mění se jen `.github/`).
 4. Tomáš v soukromém repu spustí Actions → Model trial → Run workflow: `trial_id` 1 (pokaždé nové číslo), `suite_commit` = aktuální `main` repa QA Suite (40 znaků, dej mu ho).
 5. Z logů: `generate` (řádek na pokus: oblast, kódy, `tried`, `made`, `checked` = pořadí v `config/models.json`, `cost`; `skipped bug/check` = kdo neodpověděl a proč), `build` (`attempt=N ok/failed`), `record`, `log-check` (`markers=0`). Spočítat úspěchy každého modelu: prázdné problémy, `made` = `tried` a sestavilo se.
