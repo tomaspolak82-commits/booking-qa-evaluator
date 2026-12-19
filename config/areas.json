@@ -1,0 +1,182 @@
+[
+  {
+    "id": "service-and-place",
+    "name": "Výběr služby a místa",
+    "parts": [
+      { "file": "src/app/booking-section.tsx", "names": ["*"] },
+      { "file": "src/modules/bookings/contracts.ts", "names": ["BookingLocation"] },
+      { "file": "src/modules/services/api.ts", "names": ["listActiveServices", "getActiveService"] },
+      { "file": "src/modules/services/db/repository.ts", "names": ["findActive", "findActiveById"] }
+    ],
+    "coreScenarios": ["US-01"]
+  },
+  {
+    "id": "free-times",
+    "name": "Volné časy a pauzy",
+    "parts": [
+      { "file": "src/modules/bookings/api.ts", "names": ["dayInput", "bookingOptions"] },
+      { "file": "src/modules/bookings/db/repository.ts", "names": ["findOccupying"] },
+      { "file": "src/modules/bookings/domain/availability.ts", "names": ["toMinutes", "toTime", "existsOnce", "overlaps", "assessStart", "checkStart", "freeStarts"] },
+      { "file": "src/modules/bookings/domain/calendar.ts", "names": ["weekdayIndex"] },
+      { "file": "src/modules/bookings/domain/prague-time.ts", "names": ["wallClockAsUtc", "offsetAt", "pragueToUtc"] }
+    ],
+    "coreScenarios": ["US-02", "US-04"]
+  },
+  {
+    "id": "booking-deadlines",
+    "name": "Lhůty pro rezervaci",
+    "parts": [
+      { "file": "src/modules/bookings/domain/availability.ts", "names": ["bookableDays", "dayError"] },
+      { "file": "src/modules/bookings/domain/calendar.ts", "names": ["dayNumber", "addDays"] },
+      { "file": "src/modules/bookings/domain/prague-time.ts", "names": ["pragueParts", "pragueDate", "pragueTime"] }
+    ],
+    "coreScenarios": ["US-03"]
+  },
+  {
+    "id": "booking-submission",
+    "name": "Odeslání rezervace a limit na telefon",
+    "parts": [
+      { "file": "src/app/actions.ts", "names": ["field", "createBookingAction"] },
+      { "file": "src/app/booking-form.tsx", "names": ["*"] },
+      { "file": "src/app/format.ts", "names": ["dateTime", "formatDateTime"] },
+      { "file": "src/db/transaction.ts", "names": ["lockAvailabilityWrites"] },
+      { "file": "src/modules/bookings/api.ts", "names": ["createBooking", "checkBookingInput", "checkFields"] },
+      { "file": "src/modules/bookings/contracts.ts", "names": ["CzechPhone", "ClientAddress", "CreateBookingInput"] },
+      { "file": "src/modules/bookings/db/repository.ts", "names": ["lockBookingWrites", "countFutureByPhone", "findByFormToken", "insertPending"] },
+      { "file": "src/modules/bookings/domain/phone.ts", "names": ["*"] },
+      { "file": "src/modules/protection/api.ts", "names": ["checkSolution", "admitSubmission", "recordSubmission"] },
+      { "file": "src/modules/protection/db/repository.ts", "names": ["markUsed", "countSavedSince", "addSaved"] },
+      { "file": "src/modules/protection/domain/rules.ts", "names": ["ipLimitReached"] }
+    ],
+    "coreScenarios": ["US-05", "US-06", "US-07", "TK-03", "TK-04"]
+  },
+  {
+    "id": "login-and-permissions",
+    "name": "Přihlášení a oprávnění",
+    "parts": [
+      { "file": "src/app/actions.ts", "names": ["loginAction", "logoutAction"] },
+      { "file": "src/app/request-guard.ts", "names": ["*"] },
+      { "file": "src/app/session.ts", "names": ["*"] },
+      { "file": "src/app/sprava/login-form.tsx", "names": ["*"] },
+      { "file": "src/modules/auth/api.ts", "names": ["verifyPassword", "hashToken", "login", "requireOwner", "logout"] },
+      { "file": "src/modules/auth/db/repository.ts", "names": ["*"] },
+      { "file": "src/modules/auth/domain/login-limit.ts", "names": ["*"] }
+    ],
+    "coreScenarios": ["US-08", "TK-01", "TK-02"]
+  },
+  {
+    "id": "overview-and-confirmation",
+    "name": "Přehled a potvrzování rezervací",
+    "parts": [
+      { "file": "src/app/actions.ts", "names": ["confirmAction"] },
+      { "file": "src/app/format.ts", "names": ["day", "formatDay", "time", "pragueDay", "formatTime", "pragueDayOf"] },
+      { "file": "src/app/sprava/admin-actions.ts", "names": ["confirmFromDetailAction", "cancelBookingAction", "deleteBookingAction"] },
+      { "file": "src/app/sprava/admin-section.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/booking-status.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/rezervace/[id]/detail-forms.tsx", "names": ["ConfirmFromDetail", "CancelForm", "DeleteForm"] },
+      { "file": "src/app/sprava/rezervace/[id]/detail-section.tsx", "names": ["*"] },
+      { "file": "src/modules/bookings/api.ts", "names": ["fingerprint", "OverviewQuery", "ownerOverview", "confirmBooking", "bookingDetail", "CancelInput", "cancelBooking", "deleteBooking"] },
+      { "file": "src/modules/bookings/contracts.ts", "names": ["CancelledBy"] },
+      { "file": "src/modules/bookings/db/repository.ts", "names": ["overviewColumns", "listTouching", "listPending", "nextVersion", "confirmPending", "findState", "findDetail", "cancel", "deleteRow"] },
+      { "file": "src/modules/bookings/domain/calendar.ts", "names": ["overviewDays"] }
+    ],
+    "coreScenarios": ["US-09", "US-10"]
+  },
+  {
+    "id": "cancelling-days",
+    "name": "Hromadné rušení dnů",
+    "parts": [
+      { "file": "src/app/sprava/admin-actions.ts", "names": ["cancelRangeAction", "deleteRangeAction"] },
+      { "file": "src/app/sprava/affected-bookings.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/zrusit-dny/cancel-range-form.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/zrusit-dny/cancel-range-section.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/zrusit-dny/delete-range-form.tsx", "names": ["*"] },
+      { "file": "src/modules/bookings/api.ts", "names": ["cancelRange", "deleteRange"] },
+      { "file": "src/modules/bookings/contracts.ts", "names": ["CancelRangeInput"] },
+      { "file": "src/modules/bookings/db/repository.ts", "names": ["listStartingIn"] }
+    ],
+    "coreScenarios": ["US-11"]
+  },
+  {
+    "id": "manual-booking",
+    "name": "Ruční zápis",
+    "parts": [
+      { "file": "src/app/sprava/admin-actions.ts", "names": ["bookingFields", "updateBookingAction", "createManualBookingAction"] },
+      { "file": "src/app/sprava/rezervace/[id]/detail-forms.tsx", "names": ["EditForm"] },
+      { "file": "src/app/sprava/rezervace/booking-fields.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/rezervace/nova/manual-form.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/rezervace/nova/manual-section.tsx", "names": ["*"] },
+      { "file": "src/modules/bookings/api.ts", "names": ["ownerStart", "sameTime", "updateBooking", "createManualBooking"] },
+      { "file": "src/modules/bookings/contracts.ts", "names": ["OwnerBookingInput", "ManualBookingInput"] },
+      { "file": "src/modules/bookings/db/repository.ts", "names": ["insertByOwner", "updateDetails"] },
+      { "file": "src/modules/bookings/domain/availability.ts", "names": ["checkOwnerStart"] }
+    ],
+    "coreScenarios": ["US-12"]
+  },
+  {
+    "id": "blocking",
+    "name": "Blokování hodin a dnů",
+    "parts": [
+      { "file": "src/app/sprava/admin-actions.ts", "names": ["addBlockAction", "removeBlockAction"] },
+      { "file": "src/app/sprava/blokace/blocks-forms.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/blokace/blocks-section.tsx", "names": ["*"] },
+      { "file": "src/modules/bookings/api.ts", "names": ["addBlock", "removeBlock", "ownerBlocks"] },
+      { "file": "src/modules/bookings/contracts.ts", "names": ["FiveMinutes", "BlockInput"] },
+      { "file": "src/modules/bookings/db/repository.ts", "names": ["listCovered"] },
+      { "file": "src/modules/bookings/domain/prague-time.ts", "names": ["exactPragueInstant", "blockRange"] },
+      { "file": "src/modules/settings/api.ts", "names": ["listBlocks", "listStoredBlocks", "addBlock", "removeBlock"] },
+      { "file": "src/modules/settings/db/repository.ts", "names": ["findBlocks", "findBlocksWithIds", "insertBlock", "deleteBlock"] }
+    ],
+    "coreScenarios": ["US-13"]
+  },
+  {
+    "id": "services",
+    "name": "Správa služeb",
+    "parts": [
+      { "file": "src/app/sprava/admin-actions.ts", "names": ["serviceInput", "saveServiceAction", "setServiceActiveAction", "deleteServiceAction"] },
+      { "file": "src/app/sprava/sluzby/service-actions.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/sluzby/service-form.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/sluzby/services-section.tsx", "names": ["*"] },
+      { "file": "src/modules/services/api.ts", "names": ["listAllServices", "createService", "updateService", "setServiceActive", "deleteService"] },
+      { "file": "src/modules/services/contracts.ts", "names": ["wholeNumber", "ServiceInput"] },
+      { "file": "src/modules/services/db/repository.ts", "names": ["findAll", "findById", "insertService", "updateService", "deleteService"] }
+    ],
+    "coreScenarios": ["US-14"]
+  },
+  {
+    "id": "schedule-and-settings",
+    "name": "Rozvrh a nastavení",
+    "parts": [
+      { "file": "src/app/sprava/admin-actions.ts", "names": ["saveScheduleAction", "saveRulesAction"] },
+      { "file": "src/app/sprava/nastaveni/rules-form.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/nastaveni/schedule-form.tsx", "names": ["*"] },
+      { "file": "src/modules/bookings/api.ts", "names": ["saveSchedule"] },
+      { "file": "src/modules/bookings/db/repository.ts", "names": ["listNotEnded"] },
+      { "file": "src/modules/bookings/domain/availability.ts", "names": ["insideHours"] },
+      { "file": "src/modules/settings/api.ts", "names": ["hhmm", "getAvailabilitySettings", "getOwnerSettings", "scheduleHours", "replaceSchedule", "saveRules"] },
+      { "file": "src/modules/settings/contracts.ts", "names": ["wholeNumber", "typedTime", "ScheduleDay", "ScheduleInput", "RulesInput"] },
+      { "file": "src/modules/settings/db/repository.ts", "names": ["findSchedule", "findRules", "updateDay", "updateRules"] },
+      { "file": "src/modules/settings/domain/schedule.ts", "names": ["*"] }
+    ],
+    "coreScenarios": ["US-15"]
+  },
+  {
+    "id": "clients-and-notes",
+    "name": "Klienti a poznámky",
+    "parts": [
+      { "file": "src/app/sprava/admin-actions.ts", "names": ["assignClientAction", "updateClientAction", "addNoteAction", "updateNoteAction", "deleteNoteAction", "deleteClientAction"] },
+      { "file": "src/app/sprava/client-select.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/klienti/[id]/card-forms.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/klienti/[id]/card-section.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/klienti/clients-section.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/rezervace/[id]/detail-forms.tsx", "names": ["AssignClientForm"] },
+      { "file": "src/modules/bookings/api.ts", "names": ["assignClient"] },
+      { "file": "src/modules/bookings/db/repository.ts", "names": ["setClient"] },
+      { "file": "src/modules/clients/api.ts", "names": ["*"] },
+      { "file": "src/modules/clients/contracts.ts", "names": ["*"] },
+      { "file": "src/modules/clients/db/repository.ts", "names": ["*"] },
+      { "file": "src/modules/clients/domain/phone.ts", "names": ["*"] }
+    ],
+    "coreScenarios": ["US-16", "US-17", "US-18"]
+  }
+]

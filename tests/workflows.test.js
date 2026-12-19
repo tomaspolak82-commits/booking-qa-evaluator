@@ -237,7 +237,7 @@ test('the tests of this repository run on every push and pull request', () => {
   const { lines } = block(linesOf(ci.text), 'on');
   assert.deepEqual(lines.map((line) => line.text), ['push:', 'pull_request:']);
   const commands = jobsOf(ci.text).flatMap(stepsOf).map((step) => valueOf(step, 'run')).filter((value) => value !== undefined);
-  assert.ok(commands.includes('npm test'));
+  assert.deepEqual(commands, ['npm ci --ignore-scripts', 'npm test']);
 });
 
 test('rounds never run at the same time and a waiting one is never cancelled', () => {

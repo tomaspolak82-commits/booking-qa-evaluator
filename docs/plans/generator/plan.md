@@ -21,7 +21,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | # | Krok | Co půjde vidět nebo ověřit | Závisí na | Stav |
 |---|---|---|---|---|
 | 1 | [Zámky slepoty a testy při pushi](01-blind-locks.md) | pokus přečíst zkoušky generátoru je zablokovaný; `ci.yml` pouští `npm test` | – | hotový |
-| 2 | [Oblasti aplikace](02-areas.md) | seznam nejméně 8 oblastí; test ověří, že všechny soubory a funkce v aplikaci existují | – | čeká |
+| 2 | [Oblasti aplikace](02-areas.md) | seznam nejméně 8 oblastí; test ověří, že všechny soubory a funkce v aplikaci existují | – | hotový |
 | 3 | [Kontrola chyby a výběr oblasti](03-mutant-checks.md) | testy odmítnou každý druh neplatné chyby; 120 vylosovaných kol střídá oblasti rovnoměrně | 2 | čeká |
 | 4 | [Volání modelů a workflow zkoušky](04-model-calls.md) | `npm test` s podvrženými odpověďmi: platná, neplatná, výpadek, špatný klíč | 1, 3 | čeká |
 | 5 | [Zkouška modelů](05-model-trial.md) | Tomáš přečte zdůvodnění bez jmen modelů a rozhodne; známe cenu jedné chyby | 4, Tomáš: klíč, „pushni“, posouzení | čeká |
@@ -40,6 +40,8 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 - **Útrata z odpovědi:** OpenRouter má vracet cenu v `usage.cost`; ověří krok 5. Když chybí, počítá se horní mez (R19).
 - **Minuty zkoušky modelů:** zkouška nepouští testy sady, chyby jen sestaví, všechny v jednom jobu s jednou přípravou (odhad 10 až 20 minut za 10 chyb, změří krok 5). Testy jádra se s vymyšlenou chybou pouštějí až v kroku 9.
 - **Minuty kola:** job navíc pro zápis chyby před testy, asi 20 účtovaných minut na kolo místo 19.
+- **Záznam změn (audit) jako 13. oblast?** Jádro stránku se záznamem změn zkouší (US-18, TK-05, TK-06), ale mezi 12 schválenými názvy není. Předpoklad: zůstává mimo, chyby se v ní nevyrábějí. Přidání znamená jen jednu položku v `config/areas.json`; má smysl rozhodnout před krokem 5.
+- **Lhůty pro rezervaci mají jen 26 řádků kódu.** Po několika kolech tam nemusí jít vymyslet nová chyba (R5). Krok 5 ukáže, jestli v ní modely platnou chybu vyrobí; když ne, rozšířit nebo sloučit s Volnými časy.
 
 ## Kde to nejspíš selže
 1. Model vrátí úsek, který v souboru není nebo je tam dvakrát: chyba je neplatná, pokus se počítá (test v kroku 3).
