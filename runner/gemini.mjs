@@ -9,6 +9,7 @@ export const askGemini = ({ model, system, user, schema, maxTokens, key, fetch, 
     url: `${ENDPOINT}/${model.id}:generateContent`,
     headers: { 'x-goog-api-key': key }, // never in the address, which may be logged
     body: {
+      store: false, // has precedence over the logging of the project, which Google turns on by default
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: 'user', parts: [{ text: user }] }],
       generationConfig: {

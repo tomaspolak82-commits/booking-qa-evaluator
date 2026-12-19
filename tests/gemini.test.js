@@ -33,7 +33,7 @@ async function ask(respond, change = {}) {
 const ceiling = ({ options }) => (options.body.length / 2 * 2 + TOKENS * 10) / 1e6;
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
 
-test('the request has the instructions, the form of the answer and a limit; the key is only in the header', async () => {
+test('the request has the instructions, the form of the answer and a limit and is not stored; the key is only in the header', async () => {
   const { calls: [{ url, options }] } = await ask(() => reply(answer()));
   assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent');
   assert.equal(options.method, 'POST');
@@ -45,6 +45,7 @@ test('the request has the instructions, the form of the answer and a limit; the 
     systemInstruction: { parts: [{ text: 'rules' }] },
     contents: [{ role: 'user', parts: [{ text: 'question' }] }],
     generationConfig: { maxOutputTokens: TOKENS, responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema } } },
+    store: false,
   });
 });
 
