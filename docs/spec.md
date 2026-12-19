@@ -6,7 +6,6 @@ Slepota: tento soubor neobsahuje konkrétní chyby, témata chyb ani prompty gen
 
 ## 1. Pro koho
 
-- **Tomáš jako uchazeč o práci (hlavní):** veřejné repo na GitHubu jako portfolio. Na pohovoru o něm Tomáš mluví: jak funguje, proč je postavené takhle a co ukazuje o testech **(Tomáš)**.
 - **Malá softwarová firma (posluchač dema):** vidí testování, AI a automatizaci jako jeden funkční výrobek **(Tomáš 2026-12-12)**.
 - Tomáš čte výsledky v e-mailu a na veřejné stránce na počítači nebo telefonu. Detail kola je jen v reportu v soukromém repu; Tomáš ho otevírá jen po skončení kola, konkrétní chyby ideálně nečte vůbec **(Tomáš)**.
 
