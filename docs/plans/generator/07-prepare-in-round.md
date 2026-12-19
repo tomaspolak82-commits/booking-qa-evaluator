@@ -3,7 +3,7 @@
 **Cíl:** kolo si vybere oblast a model, vyrobí chyby a zapíše je do soukromého repa dřív, než začne jakýkoli test.
 **Plní:** P3, P4, P7 (opakování), P12 (útrata); bod 16, pravidla R10, R14, R15, R18, R19, R20.
 **Soubory:** vytvořit `runner/prepare-bug.mjs`, `runner/keep.mjs`, `src/ledger.js` a jejich testy; změnit `runner/start.mjs`, `src/round-inputs.js` (režimy `rehearsal` a `live`), `src/public-summary.js`, `.github/workflows/round.yml`, `runs-repo/.github/workflows/round.yml`, `tests/workflows.test.js`, `docs/architecture.md`.
-**Přebírá:** `generateMutant`, `apiFailure`, `pickArea`, `pickModel`, `areaProblems(areas, files)` (`files` = `{ cesta: text }` aplikace na `APP_COMMIT`), `config/models.json`.
+**Přebírá:** `generateMutant`, `apiFailure`, `pickArea({ areas, history, random })`, `pickModel({ models, area, history })`, `areaProblems(areas, files)` (`files` = `{ cesta: text }` aplikace na `APP_COMMIT`), `config/models.json`.
 **Předává:** `prepared.json` kola = `{ area, model, attemptsUsed, costUsd, candidates }`, v soukromém repu i jako artefakt pro `measure`; `ledger.json` = všechny vyrobené chyby s otiskem, oblastí, modelem, zdůvodněním, původem (`live`, `rehearsal`, `model-trial`) a příznakem `used`; nový job `keep` (jediný další s `contents: write`) mezi `start` a `measure`.
 
 ## Postup

@@ -22,9 +22,10 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 |---|---|---|---|---|
 | 1 | [Zámky slepoty a testy při pushi](01-blind-locks.md) | pokus přečíst zkoušky generátoru je zablokovaný; `ci.yml` pouští `npm test` | – | hotový |
 | 2 | [Oblasti aplikace](02-areas.md) | seznam nejméně 8 oblastí; test ověří, že všechny soubory a funkce v aplikaci existují | – | hotový |
-| 3 | [Kontrola chyby a výběr oblasti](03-mutant-checks.md) | testy odmítnou každý druh neplatné chyby; 120 vylosovaných kol střídá oblasti rovnoměrně | 2 | čeká |
-| 4 | [Volání modelů a workflow zkoušky](04-model-calls.md) | `npm test` s podvrženými odpověďmi: platná, neplatná, výpadek, špatný klíč | 1, 3 | čeká |
-| 5 | [Zkouška modelů](05-model-trial.md) | Tomáš přečte zdůvodnění bez jmen modelů a rozhodne; známe cenu jedné chyby | 4, Tomáš: klíč, „pushni“, posouzení | čeká |
+| 3 | [Kontrola chyby a výběr oblasti](03-mutant-checks.md) | testy odmítnou každý druh neplatné chyby; 120 vylosovaných kol střídá oblasti rovnoměrně | 2 | hotový |
+| 4 | [Volání modelů](04-model-calls.md) | `npm test` s podvrženými odpověďmi: platná, neplatná, výpadek, špatný klíč | 1, 3 | čeká |
+| 4a | [Workflow zkoušky modelů](04a-trial-workflow.md) | test: log bez obsahu chyby, job s klíčem nespouští cizí kód | 4 | čeká |
+| 5 | [Zkouška modelů](05-model-trial.md) | Tomáš přečte zdůvodnění bez jmen modelů a rozhodne; známe cenu jedné chyby | 4a, Tomáš: klíč, „pushni“, posouzení | čeká |
 | 6 | [Kontrola souladu](06-conformity-check.md) | nálezy proti zadání a architektuře, nebo žádné | 5 | čeká |
 | 7 | [Příprava chyby v kole](07-prepare-in-round.md) | test: opakované kolo použije stejnou chybu a nezaplatí novou; chyba je zapsaná dřív, než začnou testy | 6 | čeká |
 | 8 | [Měření s vyrobenou chybou](08-measure-generated.md) | test: rozbitá čistá aplikace není „neplatné“; po nesestavené chybě přijde na řadu další | 7 | čeká |
@@ -32,7 +33,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 10 | [Kontrola celku](10-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 9 | čeká |
 
 ## Předpoklady a otázky
-- **Dva modely přes OpenRouter (Tomáš schválil 2026-12-19).** Oba přes jeden klíč OpenRouteru se stropem 5 USD a měsíčním obnovením, žádný zvláštní klíč Googlu. `google/gemini-4-hydrogen` a `deepseek/deepseek-v4.1-flash-1214`, v kolech se střídají.
+- **Dva modely přes OpenRouter (Tomáš schválil 2026-12-19).** Oba přes jeden klíč OpenRouteru se stropem 5 USD a měsíčním obnovením, žádný zvláštní klíč Googlu. `google/gemini-4-hydrogen` a `deepseek/deepseek-v4.1-flash-1214`, v kolech se střídají tak, aby každá oblast dostala oba modely (krok 3); tentýž model proto může přijít i vícekrát za sebou.
 - **Data (Tomáš povolil výjimku 2026-12-19, jen pro tento projekt).** Pokyn a zdůvodnění chyb jsou interní text bez osobních údajů. Volání vždy s `provider.zdr: true`, `data_collection: "deny"` a `require_parameters: true`; DeepSeek jen u vyjmenovaných amerických poskytovatelů (`provider.only`), nikdy u firmy DeepSeek. Ověřeno 2026-12-19 v seznamu `https://openrouter.ai/api/v1/endpoints/zdr`; Google je v něm s výjimkou „safety retention“ (smí text uložit kvůli zneužití, netrénuje na něm).
 - **Druhá kontrola (bod 17):** chybu posuzuje vždy ten druhý model, ne ten, který ji vyrobil. Projde-li zkouškou jen jeden model, vyrábí chyby on a druhý dál jen kontroluje.
 - **Skóre:** modely se střídají od prvního ostrého kola, skóre je proto jedno společné a nepočítá se od nuly. Záznam kola nese název modelu.
@@ -42,7 +43,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 - **Minuty kola:** job navíc pro zápis chyby před testy, asi 20 účtovaných minut na kolo místo 19.
 - **Oblastí je 13 (Tomáš 2026-12-19):** k původním 12 přibyl Záznam změn, protože ho jádro zkouší (US-18, TK-05, TK-06).
 - **Lhůty pro rezervaci mají jen 26 řádků kódu.** Po několika kolech tam nemusí jít vymyslet nová chyba (R5). Krok 5 ukáže, jestli v ní modely platnou chybu vyrobí; když ne, rozšířit nebo sloučit s Volnými časy.
-- **Chyba, kterou jádro nechytí (čeká na Tomáše, neblokuje kroky 3 až 10).** Jádro je schválně výběr podle rizika a nerozšiřuje se. Tomáš 2026-12-19 souhlasil s dodatečnými testy oblasti; druhý názor (`docs/second-opinion-2026-12-19-missed-bugs.md`) pak ukázal, že neodpoví na otázku „test chybí“ a že sada umí jen jednu značku na běh. Nový návrh: do části 2 nic nestavět, první nechycené chyby posoudí Tomáš ručně v soukromém repu a po prvních 10 platných ostrých kolech se rozhodne mezi testy oblasti a celou sadou mimo jádro podle změřených minut. Do jeho odpovědi se nic nestaví a zadání se nemění.
+- **Chyba, kterou jádro nechytí (Tomáš rozhodl 2026-12-19: odložit podle druhého názoru).** V části 2 se nestaví nic navíc. První nechycené chyby posoudí Tomáš ručně v soukromém repu a po prvních 10 platných ostrých kolech se rozhodne mezi testy oblasti a celou sadou mimo jádro. Zápis v `docs/decisions.md`.
 
 ## Kde to nejspíš selže
 1. Model vrátí úsek, který v souboru není nebo je tam dvakrát: chyba je neplatná, pokus se počítá (test v kroku 3).

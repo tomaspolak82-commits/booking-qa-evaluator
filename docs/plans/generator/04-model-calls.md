@@ -1,18 +1,31 @@
-# Krok 4: Volání modelů a workflow zkoušky
+# Krok 4: Volání modelů
 
-**Cíl:** skript umí získat chybu od modelu, nechat ji posoudit druhým modelem a zapsat výsledek i útratu; workflow zkoušky modelů je připravené ke spuštění.
-**Plní:** P3, P4, P12 (útrata); body 15, 17 a 18, pravidla R18, R19, R21.
-**Soubory:** vytvořit `runner/generate.mjs`, `runner/model-trial.mjs`, `src/api-failure.js`, `config/models.json`, `config/limits.json`, `.github/workflows/model-trial.yml`, `runs-repo/.github/workflows/model-trial.yml`, `tests/generate.test.js`, `tests/model-trial.test.js`; změnit `docs/spec.md` (P3, P12, body 15 a 18, sekce 7 a 8), `docs/architecture.md` (A3, A9, Díly, Technika), `docs/decisions.md`, `tests/architecture.test.js`, `tests/workflows.test.js`.
-**Přebírá:** vše z kroku 3 (`mutantProblems`, `fingerprint`), `config/areas.json`, Tomášovu odpověď o modelech a datech.
-**Předává:** `generateMutant({ model, checker, area, sources, earlier, prompt, key, fetch })` → `{ mutant, problems, checked, costUsd }`; `apiFailure(status)` → `config_error` (400, 401, 402, 403, 404) nebo `api_unavailable` (408, 429, 5xx, vypršení); `config/models.json` = `[{ id, providers, maxCostUsd }]`.
+**Cíl:** `generateMutant` získá chybu od jednoho modelu, zkontroluje ji, nechá ji posoudit druhým modelem a vrátí výsledek i útratu. Skutečné volání se v tomto kroku nedělá, jen testy s podvrženým `fetch`.
+**Plní:** P3, P4, P12 (útrata); body 17 a 18, pravidla R18, R19.
+**Soubory:** vytvořit `runner/generate.mjs`, `src/api-failure.js`, `config/models.json`, `config/limits.json`, `tests/generate.test.js`, `tests/api-failure.test.js`; změnit `docs/spec.md` (P3, P12, body 15 a 18, sekce 7 a 8), `docs/architecture.md` (A3, A9, Díly, Technika, Kolo v Actions bod 2), `docs/decisions.md`, `docs/diagrams/round-flow.html` a `README.md` (kdo vyrábí chyby), `tests/architecture.test.js`.
+**Přebírá:** `mutantProblems({ mutant, area, sources, used })` a `fingerprint(file, before, after)` z kroku 3, `applyBug`, `config/areas.json`.
+**Předává:** `generateMutant({ model, checker, area, sources, earlier, prompt, key, fetch, limits })` → `{ mutant, problems, checked, costUsd }`; `model` a `checker` jsou záznamy z `config/models.json`, `earlier` = `[{ fingerprint, rationale }]`. `apiFailure(status)` → `config_error` (400, 401, 402, 403, 404) nebo `api_unavailable` (408, 429, 5xx, `null` = vypršení nebo síť); jiný stav = `config_error`. Selhání API vyhodí `ApiError` s `kind` a `costUsd`. `config/models.json` = `[{ id, providers, maxPrice: { prompt, completion } }]` (USD za milion tokenů).
+
+## Rozhodnuto
+- Adresa `https://openrouter.ai/api/v1/chat/completions`, bez streamu. Tělo: `model`, `messages`, `max_tokens`, `response_format` (`json_schema`, `strict: true`), `provider: { only, zdr: true, data_collection: "deny", require_parameters: true, max_price }`.
+- `google/gemini-4-hydrogen`: `only: ["google-vertex/global"]`, cena 1,5 / 7,5. `deepseek/deepseek-v4.1-flash-1214`: `only: ["together/us", "fireworks/us", "digitalocean"]`, cena nejvýš 0,3 / 1,2. Ověřeno 2026-12-19 v `https://openrouter.ai/api/v1/endpoints/zdr`: všechny umí `structured_outputs`. Že je DigitalOcean americký poskytovatel se sídlem zpracování v USA, ověřit; jinak vynechat.
+- `config/limits.json`: `attempts` 3, `generateTokens` 16000, `checkTokens` 8000, `timeoutMs` 180000, `inputChars` 400000, `budgetUsd` 5, `minutes` 1000. `max_tokens` zahrnuje i přemýšlení modelu. Hodnoty jsou předpoklad, upraví je krok 5. `attempts` (nejvýš 3 vyrobené chyby na celé kolo i s opakováními), `budgetUsd` a `minutes` jsou tu jen zapsané, použije je krok 7 a n8n; `generateMutant` udělá vždy jeden pokus. Kdo je `checker`, určuje volající: vždy ten druhý model.
+- Model dostane tajný pokyn, jméno oblasti, celé soubory oblasti s výčtem povolených jmen, a otisky a zdůvodnění dřívějších chyb. Kontrolor dostane veřejný pokyn v `runner/generate.mjs` (způsobí změna popsaný důsledek?), změnu, zdůvodnění a soubor; odpovídá `{ causes: boolean }`.
+- Neplatná odpověď (není JSON, `finish_reason` je `length`, nesedí tvar) = pokus s kódem `bad_response`, ne výpadek. Zamítnutí kontrolorem = kód `not_confirmed`. Nečitelná odpověď kontrolora = `check_failed`, chyba se nepoužije. Kontrolor se nevolá, když `mutantProblems` něco našel.
+- OpenRouter vrací chybu poskytovatele i se stavem 200, v těle jako `error` nebo `choices[0].error` s `code`: rozhoduje se podle tohoto `code`, ne podle stavu.
+- Útrata = součet `usage.cost` obou volání. Když u volání chybí nebo není číslo, počítá se horní mez: znaky vstupu / 2 × cena vstupu + `max_tokens` × cena výstupu. Vypršené volání také počítá horní mez. Vstup nad `inputChars` = `config_error` před voláním.
+- Chybová hláška API, odpověď ani pokyn nesmí být v textu `ApiError`; jen `kind`, stav a cena.
 
 ## Postup
-(doplnit při uzavření kroku 3)
+- [ ] `apiFailure`: test na každý stav, pak kód.
+- [ ] Test na tělo požadavku obou volání (`provider`, schéma, limit, vypršení přes `AbortSignal`), pak `generateMutant`.
+- [ ] Testy odpovědí: platná; není JSON; `length`; odmítnutí kontrolorem; 401; 429; 200 s chybou 502 v těle; vypršení; chybějící `usage.cost`; příliš velký vstup.
+- [ ] Test se značkou: značka v pokynu, v odpovědi a v chybě API není v žádné vyhozené chybě.
+- [ ] A3 v `tests/architecture.test.js`: `openrouter.ai` a jméno proměnné `GENERATOR_PROMPT` (obsah pokynu v repu není nikde) jen v `runner/generate.mjs` (a workflow), s podstrčeným porušením; `config/models.json` nemá model od Claude a má neprázdné `providers`.
+- [ ] Spec, architektura a `docs/decisions.md`: dva modely přes OpenRouter místo Gemini API, jedno společné skóre, střídání modelů podle oblasti. Hlášení o kroku začne „Architektura změněna: …“.
 
 ## Hotovo, když
-- [ ] `npm test` → 0 fail s podvrženým `fetch`: platná odpověď, není JSON, useknutá odpověď, odmítnutí druhým modelem, 401, 429, vypršení, chybějící `usage.cost` (počítá se horní mez)
-- [ ] test: `openrouter.ai` a `GENERATOR_PROMPT` jsou jen v `runner/generate.mjs` a workflow; požadavek má vždy `zdr: true`, `data_collection: "deny"` a omezené poskytovatele
-- [ ] test: do logu nejde text chyby, odpovědi API ani pokynu
-- [ ] workflow zkoušky: job s klíčem nespouští kód aplikace, sestavení chyb běží v jobu bez oprávnění
+- [ ] `npm test` → 0 fail, testy z Postupu existují
+- [ ] ve spec (i v sekci 7), architektuře (i v „Přístupy“) a diagramu nezůstala věta, že chyby vyrábí Gemini API nebo Claude API; zmínky o kritikovi zůstávají
 
 ## Výsledek

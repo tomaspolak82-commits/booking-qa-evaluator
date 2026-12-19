@@ -3,11 +3,11 @@
 **Cíl:** víme, které modely vyrábějí použitelné chyby a kolik jedna stojí.
 **Plní:** P4 (člověk); body 14 a 15, pravidla R19, R21.
 **Soubory:** podle nálezů ze zkoušky; `config/models.json` (vybrané modely), `docs/decisions.md`.
-**Přebírá:** workflow `model-trial.yml` z kroku 4; klíč a pokyn v GitHub Secrets (vloží Tomáš).
+**Přebírá:** workflow `model-trial.yml` z kroku 4a; klíč a pokyn v GitHub Secrets (vloží Tomáš).
 **Předává:** konečný `config/models.json`; v soukromém repu zapsané otisky všech zkušebních chyb, které ostré kolo nesmí použít.
 
 ## Postup
-(doplnit při uzavření kroku 4; každý ruční krok Tomáše zvlášť: klíč podle skillu `novy-klic`, vložení pokynu, spuštění, posouzení)
+(doplnit při uzavření kroku 4a; každý ruční krok Tomáše zvlášť: klíč podle skillu `novy-klic`, vložení pokynu, spuštění, posouzení)
 
 ## Hotovo, když
 - [ ] každý model vyrobil 5 chyb v 5 stejných oblastech, jeden pokus na oblast; v logu jen kódy, počty a cena

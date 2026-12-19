@@ -6,10 +6,10 @@ import { parse } from '@babel/parser';
 const MIN_AREAS = 8;
 
 // JSX first; a .ts file may hold syntax that JSX forbids, such as the type assertion <T>x.
-function topLevel(text) {
+export function parseProgram(text) {
   for (const plugins of [['typescript', 'jsx'], ['typescript']]) {
     try {
-      return parse(text, { sourceType: 'module', plugins }).program.body;
+      return parse(text, { sourceType: 'module', plugins }).program;
     } catch {
       // tried without JSX, then reported below
     }
@@ -30,7 +30,7 @@ function declared(statement) {
 
 // Positions of the named parts in the text, in the order of the names. An unknown name is an error.
 export function partRanges(text, names) {
-  const known = new Map(topLevel(text).flatMap(declared).map((range) => [range.name, range]));
+  const known = new Map(parseProgram(text).body.flatMap(declared).map((range) => [range.name, range]));
   return names.map((name) => {
     if (name === '*') return { name, start: 0, end: text.length };
     const range = known.get(name);

@@ -128,3 +128,10 @@
 - **Co:** k 12 oblastem ze zadání přibyl Záznam změn (stránka ve správě, kde majitelka vidí, kdo co kdy změnil, a zápis těchto záznamů).
 - **Proč:** testy jádra ho zkoušejí (US-18, TK-05, TK-06) a bez něj by o nich skóre nic neřeklo.
 - **Přehodnotit:** když se chyby v této oblasti budou opakovaně týkat filtru podle dnů nebo stránkování, které jádro nezkouší.
+
+## 2026-12-19 Dodatečné testy po nechycené chybě se odkládají (Tomáš)
+
+- **Co:** když jádro vyrobenou chybu nechytí, kolo žádné další testy nepustí. První nechycené chyby posoudí Tomáš ručně v soukromém repu. Po prvních 10 platných ostrých kolech se rozhodne, jestli přidat testy oblasti, nebo celou sadu mimo jádro. Nahrazuje dřívější souhlas s testy oblasti z téhož dne.
+- **Proč:** druhý názor (`docs/second-opinion-2026-12-19-missed-bugs.md`) ukázal, že ani zelené testy oblasti neprokážou, že test chybí, a že sada umí jen jednu značku na běh, takže by šlo o 2 až 10 běhů navíc.
+- **Co to stojí, když je to špatně:** u prvních nechycených chyb se z dat nepozná, jestli by je chytil test mimo jádro; zjistí se to jen ručně.
+- **Přehodnotit:** po 10 platných ostrých kolech, podle počtu nechycených chyb a změřených minut.
