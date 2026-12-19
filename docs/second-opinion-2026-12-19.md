@@ -1,15 +1,15 @@
 # Druhý názor na plán a bezpečnost (2026-12-19)
 
-Oponent: Gemini 4 Neon, úsilí high, dva samostatné dotazy (plán 12 nálezů, bezpečnost 11). Každý nález ověřil Claude v kódu, pokusem v dočasné kopii repa nebo v dokumentaci. Kód ani plán se tím nezměnily; co se má změnit, čeká na Tomášovo rozhodnutí (oddíl Otázky). Řádky a čísla platí pro commit `cb05b6c`.
+Oponent: Gemini 4 Neon, úsilí high, dva samostatné dotazy (plán 12 nálezů, bezpečnost 11). Každý nález ověřil Claude v kódu, pokusem v dočasné kopii repa nebo v dokumentaci. Tomáš 2026-12-19 schválil všechny čtyři návrhy (oddíl Otázky); oddíl „Opravit v části 1“ je v kódu hotový, ostatní body čekají na své části podle `docs/roadmap.md`. Řádky a čísla platí pro commit `cb05b6c`.
 
-## Otázky pro Tomáše
+## Otázky pro Tomáše (návrhy schválené 2026-12-19)
 
 1. **Hlídač 4 hodiny.** P7 dovoluje opakovat po výpadku 2 hodiny a samotné měření smí trvat až 115 minut; s generátorem a ukládáním to dá víc než 4 hodiny. Hlídač by pak zastavil měření, i když kolo řádně běží. Návrh: 4 hodiny počítat od začátku posledního pokusu, ne od prvního.
 2. **Vyřazení vadného kola.** Skóre se ukáže od 10 kol (část 4), ale vyřadit zpochybněné kolo půjde až v části 5. Návrh: ruční vyřazení (číslo kola v tlačítku na GitHubu) udělat už v části 4, bez kritika.
 3. **Kontrola úniku (P9).** Má prohledat i e-maily, historii n8n a knowledge-base, ale podle A11 běží v GitHub Actions, kam nic z toho nevidí. Návrh: v Actions prohledat veřejné repo, stránku, repo sady a logy; e-maily a n8n ověřit jednou zkušebním kolem se značkou v části 3; knowledge-base z P9 vypustit, protože do ní kola nic nezapisují.
 4. **Opravy části 1 před generátorem.** Návrh: oddíl „Opravit v části 1“ udělat jako první krok části 2.
 
-## Opravit v části 1
+## Opravit v části 1 (hotovo 2026-12-19)
 
 | Nález | Závažnost | Ověřeno |
 |---|---|---|

@@ -9,7 +9,7 @@ import { runRound } from '../../runner/round.mjs';
 
 const [root, json] = process.argv.slice(2);
 const plan = JSON.parse(json);
-const paths = { suite: join(root, 'suite'), runs: join(root, 'runs'), out: join(root, 'out') };
+const paths = { suite: join(root, 'suite'), out: join(root, 'out') };
 const reports = join(paths.suite, 'reports');
 const MARKER = 'QA-TRIAL-MARKER-5c1e';
 let runs = 0;

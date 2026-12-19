@@ -10,6 +10,7 @@ if (mode === 'env') {
     'console.log(JSON.stringify({',
     '  s: e.GITHUB_STEP_SUMMARY ?? null, o: e.GITHUB_OUTPUT ?? null,',
     '  e: e.GITHUB_ENV ?? null, p: e.GITHUB_PATH ?? null,',
+    '  out: e.OUT_DIR ?? null, suite: e.SUITE_DIR ?? null,',
     '}));',
   ].join('\n');
   result = await run(process.execPath, ['-e', probe], { logFile });

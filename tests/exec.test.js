@@ -32,12 +32,12 @@ test('exec: child output goes to the log file, not to the parent output', () => 
   assert.equal(typeof result.durationMs, 'number');
 });
 
-test('exec: child never sees GITHUB_STEP_SUMMARY, GITHUB_OUTPUT, GITHUB_ENV or GITHUB_PATH', () => {
-  const env = { ...process.env, GITHUB_STEP_SUMMARY: 's', GITHUB_OUTPUT: 'o', GITHUB_ENV: 'e', GITHUB_PATH: 'p' };
+test('exec: child never sees the files that change the job and the folders of the round', () => {
+  const env = { ...process.env, GITHUB_STEP_SUMMARY: 's', GITHUB_OUTPUT: 'o', GITHUB_ENV: 'e', GITHUB_PATH: 'p', OUT_DIR: 'x', SUITE_DIR: 'x' };
   const { out, logFile } = runChild('env', env);
   assert.equal(out.status, 0);
   const seen = JSON.parse(readFileSync(logFile, 'utf8').trim());
-  assert.deepEqual(seen, { s: null, o: null, e: null, p: null });
+  assert.deepEqual(seen, { s: null, o: null, e: null, p: null, out: null, suite: null });
 });
 
 test('exec: non-zero exit code is returned, not thrown', () => {

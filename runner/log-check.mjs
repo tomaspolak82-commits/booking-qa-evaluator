@@ -6,7 +6,7 @@ import trialBug from '../config/trial-bug.json' with { type: 'json' };
 import { guard, logStep } from './log.mjs';
 
 export const MARKER = trialBug.replacement.match(/QA-TRIAL-MARKER-\w+/)[0];
-const CHECKED = ['measure', 'record'];
+const CHECKED = ['start', 'measure', 'record'];
 const LOG_TRIES = 5;
 
 export function countMarker(logText, marker) {

@@ -49,6 +49,18 @@ export function isFinal(state) {
   return STATES.includes(state);
 }
 
+// Problems of a stored verdict, empty when it is valid. The texts never repeat a value, because they may be logged.
+export function verdictProblems(verdict) {
+  if (verdict === null || typeof verdict !== 'object' || Array.isArray(verdict)) return ['verdict is not an object'];
+  const problems = [];
+  if (Object.keys(verdict).sort().join() !== 'caughtBy,state') problems.push('verdict must have only state and caughtBy');
+  if (!STATES.includes(verdict.state)) problems.push('state is not a state of a round');
+  const { caughtBy } = verdict;
+  if (!Array.isArray(caughtBy) || caughtBy.some((id) => typeof id !== 'string')) problems.push('caughtBy is not a list of texts');
+  else if ((verdict.state === 'caught') !== caughtBy.length > 0) problems.push('caughtBy does not fit the state');
+  return problems;
+}
+
 function checkRun(name, run) {
   if (run === null) return;
   if (!RUN_STATUSES.includes(run?.status)) throw new TypeError(`${name}: unknown run status`);

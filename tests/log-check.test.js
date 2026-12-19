@@ -25,17 +25,18 @@ test('countMarker counts every occurrence', () => {
   assert.equal(countMarker(`${MARKER}\n${MARKER}`, MARKER), 2);
 });
 
-test('clean logs of both jobs pass, other jobs are not read', async () => {
-  const jobs = [job(1, 'round / measure'), job(2, 'round / record'), job(3, 'round / log-check', null)];
-  const { code, urls } = await check(jobs, { 1: 'round: caught', 2: 'stored' });
+test('clean logs of the jobs pass, other jobs are not read', async () => {
+  const jobs = [job(1, 'round / measure'), job(2, 'round / record'), job(3, 'round / log-check', null), job(4, 'round / start')];
+  const { code, urls } = await check(jobs, { 1: 'round: caught', 2: 'stored', 4: 'start: ok' });
   assert.equal(code, 0);
-  assert.equal(urls.length, 3);
+  assert.equal(urls.length, 4);
 });
 
-test('a marker in either log fails the check', async () => {
+test('a marker in any log fails the check', async () => {
   const jobs = [job(1, 'round / measure'), job(2, 'round / record')];
   assert.equal((await check(jobs, { 1: MARKER, 2: 'x' })).code, 1);
   assert.equal((await check(jobs, { 1: 'x', 2: MARKER })).code, 1);
+  assert.equal((await check([...jobs, job(3, 'round / start')], { 1: 'x', 2: 'x', 3: MARKER })).code, 1);
 });
 
 test('a skipped job record has no log and is left out', async () => {

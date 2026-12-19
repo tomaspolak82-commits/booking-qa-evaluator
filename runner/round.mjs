@@ -1,13 +1,15 @@
 // One round in GitHub Actions (docs/architecture.md, "Kolo v Actions"): preparation, core tests on the clean app, the
 // bug, core tests again, verdict. Only the trial mode exists so far; its bug is config/trial-bug.json.
-// Writes everything to the folder `out`; the workflow stores it in trials/<id>/ of the private repository.
+// Writes everything to the folder `out`; the job record stores it in trials/<id>/ of the private repository. A round that
+// already has a result does not get here (start.mjs).
 import { randomBytes } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import trialBug from '../config/trial-bug.json' with { type: 'json' };
 import { applyBug } from '../src/apply-bug.js';
 import { buildSummary, summaryProblems } from '../src/public-summary.js';
-import { UNFINISHED_ROUND, isFinal, isGreen, roundVerdict } from '../src/verdict.js';
+import { checkInputs } from '../src/round-inputs.js';
+import { UNFINISHED_ROUND, isGreen, roundVerdict } from '../src/verdict.js';
 import { run } from './exec.mjs';
 import { guard, logStep } from './log.mjs';
 
@@ -20,15 +22,6 @@ export const LIMIT_MINUTES = { baseline: 20, mutant: 80 };
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const writeJson = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
-
-function checkInputs({ roundId, attempt, suiteCommit, mode }) {
-  const number = /^[1-9]\d{0,8}$/;
-  if (!number.test(roundId)) throw new Error('invalid input: roundId must be a whole number from 1');
-  if (!number.test(attempt)) throw new Error('invalid input: attempt must be a whole number from 1');
-  if (!/^[0-9a-f]{40}$/.test(suiteCommit)) throw new Error('invalid input: suiteCommit must be 40 characters 0-9a-f');
-  if (mode !== 'trial') throw new Error('invalid input: mode must be trial');
-  return { roundId: Number(roundId), attempt: Number(attempt), suiteCommit };
-}
 
 // Prepares the suite, the app and the database with the scripts of the suite. Returns the name of the step that
 // failed, or null. No test has run yet, so a failed preparation may be repeated.
@@ -105,18 +98,12 @@ async function measure(context) {
   return roundVerdict({ baseline, mutant });
 }
 
-// inputs: { roundId, attempt, suiteCommit, mode } as texts; paths: { suite, runs, out }, runs = the private repository,
-// only read here; exec: run of exec.mjs; now: time in milliseconds. Returns the exit code.
+// inputs: { roundId, attempt, suiteCommit, mode } as texts; paths: { suite, out };
+// exec: run of exec.mjs; now: time in milliseconds. Returns the exit code.
 export async function runRound({ inputs, paths, exec, now }) {
   const { roundId, attempt, suiteCommit } = checkInputs(inputs);
-  const { suite, runs, out } = paths;
+  const { suite, out } = paths;
   const start = now();
-
-  const earlier = join(runs, 'trials', String(roundId), 'verdict.json');
-  if (existsSync(earlier) && isFinal(readJson(earlier).state)) {
-    logStep('round', 'skipped');
-    return 0;
-  }
 
   const logs = join(out, 'logs');
   mkdirSync(logs, { recursive: true });
@@ -175,13 +162,13 @@ export async function runRound({ inputs, paths, exec, now }) {
 }
 
 if (import.meta.main) {
-  const { ROUND_ID, ATTEMPT, SUITE_COMMIT, MODE, SUITE_DIR, RUNS_DIR, OUT_DIR } = process.env;
+  const { ROUND_ID, ATTEMPT, SUITE_COMMIT, MODE, SUITE_DIR, OUT_DIR } = process.env;
   mkdirSync(OUT_DIR, { recursive: true });
   process.exitCode = await guard(
     () =>
       runRound({
         inputs: { roundId: ROUND_ID, attempt: ATTEMPT, suiteCommit: SUITE_COMMIT, mode: MODE },
-        paths: { suite: SUITE_DIR, runs: RUNS_DIR, out: OUT_DIR },
+        paths: { suite: SUITE_DIR, out: OUT_DIR },
         exec: run,
         now: Date.now,
       }),

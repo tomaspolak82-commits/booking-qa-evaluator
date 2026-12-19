@@ -164,7 +164,7 @@ export function checkA3(files) {
   return findings;
 }
 
-// A5: in runner/ only log.mjs writes output and only exec.mjs starts processes.
+// A5: in runner/ only log.mjs writes output and only exec.mjs starts processes; src/ does neither.
 // [pattern, the only file that may use it]
 const A5_FORBIDDEN = [
   [/\bconsole\./, null],
@@ -176,7 +176,7 @@ const A5_FORBIDDEN = [
 export function checkA5(files) {
   const findings = [];
   for (const { path: file, text } of files) {
-    if (!file.startsWith('runner/')) continue;
+    if (!file.startsWith('runner/') && !file.startsWith('src/')) continue;
     for (const [pattern, allowed] of A5_FORBIDDEN) {
       if (file !== allowed && pattern.test(text)) findings.push(`A5: ${file} uses ${pattern.source.replace(/\\[b.]/g, '')}`);
     }
@@ -297,6 +297,8 @@ test('A5 catches output and processes in runner/ outside log.mjs and exec.mjs', 
   assert.equal(checkA5([f('runner/round.mjs', "process.stdout.write('x');")]).length, 1);
   assert.equal(checkA5([f('runner/round.mjs', "process.stderr.write('x');")]).length, 1);
   assert.equal(checkA5([f('runner/round.mjs', "import { spawn } from 'node:child_process';")]).length, 1);
+  assert.equal(checkA5([f('src/verdict.js', "console.log('x');")]).length, 1);
+  assert.equal(checkA5([f('src/verdict.js', "process.stdout.write('x');")]).length, 1);
   assert.deepEqual(checkA5([f('runner/log.mjs', "process.stdout.write('x');")]), []);
   assert.deepEqual(checkA5([f('runner/exec.mjs', "import { spawn } from 'node:child_process';")]), []);
 });

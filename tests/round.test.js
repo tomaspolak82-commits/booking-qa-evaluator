@@ -2,11 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LIMIT_MINUTES } from '../runner/round.mjs';
+import { startRound } from '../runner/start.mjs';
+import { storeRecord } from '../runner/store.mjs';
 import { summaryProblems } from '../src/public-summary.js';
 
 const MARKER = 'QA-TRIAL-MARKER-5c1e';
@@ -20,7 +22,8 @@ const RED = { status: 'test_fail', tests: [t('a', 'passed'), t('b', 'failed')] }
 function workspace(app = 'const a = "kde masáž proběhne: u nás, nebo u vás.",\n') {
   const root = mkdtempSync(join(tmpdir(), 'evaluator-round-'));
   mkdirSync(join(root, 'suite/app_src/src/texts'), { recursive: true });
-  mkdirSync(join(root, 'runs'));
+  mkdirSync(join(root, 'suite/scripts/lib'), { recursive: true });
+  writeFileSync(join(root, 'suite/scripts/lib/config.mjs'), `export const APP_COMMIT = '${'b'.repeat(40)}';\n`);
   writeFileSync(join(root, 'suite/app_src/src/texts/cs.ts'), app);
   return root;
 }
@@ -40,10 +43,23 @@ function round(root, plan) {
 const out = (root, name) => join(root, 'out', name);
 const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const files = (root) => (existsSync(join(root, 'out')) ? readdirSync(join(root, 'out')) : []);
-// What the job "record" of round.yml does.
-const record = (root, id) => cpSync(join(root, 'out'), join(root, 'runs/trials', String(id)), { recursive: true });
+// What the job "record" of round.yml does. Returns its exit code: 0 when it refused nothing.
+const record = (root) =>
+  storeRecord({ from: join(root, 'out'), to: join(root, 'runs/trials/1'), roundId: 1, suiteCommit: 'a'.repeat(40) });
+// What the job "start" does with the next attempt: true when the tests may run.
+function startsAgain(root) {
+  const outputFile = join(root, 'outputs');
+  rmSync(outputFile, { force: true });
+  startRound({
+    inputs: { roundId: '1', attempt: '2', suiteCommit: 'a'.repeat(40), mode: 'trial' },
+    paths: { suite: join(root, 'suite'), runs: join(root, 'runs') },
+    runAttempt: '1',
+    outputFile,
+  });
+  return existsSync(outputFile);
+}
 
-test('a caught bug: verdict, summary, records and logs; the same round again does nothing', () => {
+test('a caught bug: verdict, summary, records and logs; the same round does not start again', () => {
   const root = workspace();
   const first = round(root, { baseline: GREEN, mutant: RED });
   assert.equal(first.code, 0, first.output);
@@ -64,12 +80,8 @@ test('a caught bug: verdict, summary, records and logs; the same round again doe
   assert.ok(first.suiteRuns.every((c) => c.timeoutMs > 0), 'a run of the tests needs a time limit');
   assert.deepEqual(first.suiteRuns.map((c) => c.dirty), [null, '1'], 'only the second run may test a changed app');
 
-  record(root, 1);
-  const again = round(root, { attempt: '2', baseline: GREEN, mutant: RED });
-  assert.equal(again.code, 0);
-  assert.match(again.output, /^round: skipped$/m);
-  assert.deepEqual(again.calls, []);
-  assert.deepEqual(files(root), []);
+  assert.equal(record(root), 0);
+  assert.equal(startsAgain(root), false);
 });
 
 test('preparation runs the commands of the suite in order, the password only where the database is used', () => {
@@ -100,7 +112,8 @@ test('a failed preparation writes only the attempt, the next attempt of the roun
   assert.deepEqual(json(out(root, 'attempts/1.json')), { state: 'infra_fail', step: 'database' });
   assert.equal(failed.suiteRuns.length, 0);
 
-  record(root, 1);
+  assert.equal(record(root), 0);
+  assert.equal(startsAgain(root), true);
   const next = round(root, { attempt: '2', baseline: GREEN, mutant: RED });
   assert.equal(next.code, 0);
   assert.equal(json(out(root, 'verdict.json')).state, 'caught');
@@ -150,8 +163,8 @@ test('a crash after the clean run started is final infra_fail, so no test runs t
   assert.deepEqual(json(out(root, 'verdict.json')), { state: 'infra_fail', caughtBy: [] });
   assert.equal(json(out(root, 'summary.json')).state, 'infra_fail');
   assert.ok(readFileSync(out(root, 'logs/error.log'), 'utf8').length > 0);
-  record(root, 1);
-  assert.match(round(root, { attempt: '2', baseline: GREEN, mutant: RED }).output, /^round: skipped$/m);
+  assert.equal(record(root), 0);
+  assert.equal(startsAgain(root), false);
 });
 
 test('a round killed in the middle of the tests already has the final infra_fail', () => {
@@ -163,8 +176,8 @@ test('a round killed in the middle of the tests already has the final infra_fail
     assert.deepEqual(summaryProblems(summary, { areas: ['trial'] }), []);
     assert.equal(summary.state, 'infra_fail');
     assert.equal(summary.minutes, 114.3, 'time so far plus the limits of both runs');
-    record(root, 1);
-    assert.match(round(root, { attempt: '2', baseline: GREEN, mutant: RED }).output, /^round: skipped$/m);
+    assert.equal(record(root), 0);
+    assert.equal(startsAgain(root), false);
   }
 });
 
@@ -210,7 +223,7 @@ test('the command line reads the environment and hides an error from the output'
   const root = workspace();
   const env = {
     ...process.env, ROUND_ID: '1', ATTEMPT: '1', SUITE_COMMIT: MARKER, MODE: 'trial',
-    SUITE_DIR: join(root, 'suite'), RUNS_DIR: join(root, 'runs'), OUT_DIR: join(root, 'out'),
+    SUITE_DIR: join(root, 'suite'), OUT_DIR: join(root, 'out'),
   };
   const result = spawnSync(process.execPath, [script], { encoding: 'utf8', env });
   assert.equal(result.status, 1);

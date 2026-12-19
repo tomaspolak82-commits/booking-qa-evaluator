@@ -3,8 +3,8 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { openSync, closeSync, writeSync } from 'node:fs';
 
-// Files a step can write to change the job (summary, outputs, env, PATH).
-const STRIPPED = ['GITHUB_STEP_SUMMARY', 'GITHUB_OUTPUT', 'GITHUB_ENV', 'GITHUB_PATH'];
+// Files a step can write to change the job (summary, outputs, env, PATH) and the folders of the round.
+const STRIPPED = ['GITHUB_STEP_SUMMARY', 'GITHUB_OUTPUT', 'GITHUB_ENV', 'GITHUB_PATH', 'OUT_DIR', 'SUITE_DIR'];
 
 // Ends the child and its process group: the suite waits for Playwright and would leave it running. On Linux a process
 // that made a group of its own survives until the job ends; a round starts nothing more after a run over its limit.
