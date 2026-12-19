@@ -28,7 +28,8 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 5a | [Opravy po kontrole celku](05a-check-fixes.md) | `npm test` zelený; kolo 2 v GitHubu skončí `caught` s novým kódem | 5, Tomáš: „pushni“ a nový pin | hotový |
 | 5b | [Souhrn i pro násilně ukončené kolo](05b-killed-round-summary.md) | test: kolo zabité uprostřed testů má platný `summary.json` se stavem `infra_fail` | 5a | hotový |
 | 5c | [Pád prostředí není chycená chyba](05c-false-caught.md) | `npm test` zelený; skutečné záznamy sady s pádem dají `infra_fail` | 5b | hotový |
-| 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 5c | čeká |
+| 5d | [Výpadek prostředí v obou bězích](05d-environment-failures.md) | `npm test` zelený; skutečná selhání databáze a prohlížeče ze záznamů sady dají `infra_fail` | 5c | čeká |
+| 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 5d | čeká |
 
 ## Předpoklady a otázky
 - **Sada odmítne druhý běh** (`scripts/lib/run-suite.mjs`: `app.dirty` → REFUSED). Sada přidá výslovné povolení změněné aplikace jen v Actions a jen s commitem `APP_COMMIT`; Tomáš souhlasil 2026-12-17, hotovo 2026-12-18: `QA_ALLOW_DIRTY_APP=1`, commit sady `7f4b82d`.
