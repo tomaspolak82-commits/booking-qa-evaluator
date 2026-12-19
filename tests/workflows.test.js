@@ -147,6 +147,17 @@ function checkMeasureSparse({ path, text }) {
   return own.length === 1 && own.every(sparse) ? [] : [`${path} measure: checks out more than the verdict of the round`];
 }
 
+// A job "record" repeated later still has its old artifact: it must not replace a result stored in the meantime.
+const KEEP_RESULT = 'if [[ -e "trials/$ROUND_ID/verdict.json" ]]; then echo "the round already has a result"; exit 0; fi';
+
+function checkKeepsResult({ path, text }) {
+  if (path !== `${PUBLIC}round.yml`) return [];
+  const lines = jobsOf(text).find((job) => job.name === 'record').lines.map((line) => line.text);
+  const keep = lines.indexOf(KEEP_RESULT);
+  const copy = lines.findIndex((line) => line.startsWith('cp '));
+  return keep !== -1 && keep < copy ? [] : [`${path} record: may replace a stored result`];
+}
+
 // A value put into a script by an expression would run as code.
 function checkScripts({ path, text }) {
   const lines = linesOf(text);
@@ -186,6 +197,7 @@ test('no-write-access-to-other-repos', () => {
 
 test('the caller passes the commit it is pinned to', () => assert.deepEqual(files.flatMap(checkPin), []));
 test('the measuring job sees only the verdict of its own round', () => assert.deepEqual(files.flatMap(checkMeasureSparse), []));
+test('a stored result of a round is never replaced', () => assert.deepEqual(files.flatMap(checkKeepsResult), []));
 test('inputs never get into the text of a script', () => assert.deepEqual(files.flatMap(checkScripts), []));
 test('shared workflows start only by workflow_call', () => assert.deepEqual(files.flatMap(checkTrigger), []));
 
@@ -213,6 +225,7 @@ const PLANTED = [
   ['whole private repository in the measuring job', checkMeasureSparse, called, /^ *sparse-checkout: .*\n/m, ''],
   ['private repository by an expression', checkMeasureSparse, called, `repository: ${OWNER}/booking-qa-suite`, 'repository: ${{ github.repository }}'],
   ['private repository by its name', checkMeasureSparse, called, `repository: ${OWNER}/booking-qa-suite`, `repository: ${OWNER}/booking-qa-evaluator-runs`],
+  ['record without the check of a stored result', checkKeepsResult, called, KEEP_RESULT, 'true'],
   ['push from the measuring job', checkPushes, called, 'run: node evaluator/runner/round.mjs', 'run: git -C suite push'],
   ['push to another address', checkPushes, called, PUSH, `git push https://github.com/${OWNER}/massage-booking`],
   ['another evaluator_commit than the pin', checkPin, caller, /evaluator_commit: \w{40}/, `evaluator_commit: ${'0'.repeat(40)}`],

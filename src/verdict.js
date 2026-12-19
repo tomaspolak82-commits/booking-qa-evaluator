@@ -8,12 +8,16 @@ const GREEN = ['ok', 'known_bug'];
 
 // Test states of Playwright, plus the suite's 'not run'.
 const TEST_STATUSES = ['passed', 'failed', 'timedOut', 'skipped', 'interrupted', 'not run'];
-const UNFINISHED = ['interrupted', 'not run'];
+// skipped: the suite forbids test.skip, so it only means a test Playwright did not start, e.g. after a crash.
+const UNFINISHED = ['interrupted', 'not run', 'skipped'];
 const FAILED = ['failed', 'timedOut'];
 
 // The suite reports an app that builds but does not start as infra_fail with no tests; only Playwright's message tells
 // it apart from a broken environment. A port that is already used has another message and stays infra_fail.
 const SERVER_DID_NOT_START = /(Process from|Timed out waiting \d+ms from) config\.webServer/;
+
+// Playwright reports a crash of its own test process as a failed test. It says nothing about the app.
+const TEST_PROCESS_CRASHED = /worker process exited unexpectedly/;
 
 // Result of a round that began its tests and could not finish them.
 export const UNFINISHED_ROUND = { state: 'infra_fail', caughtBy: [] };
@@ -37,12 +41,14 @@ function checkRun(name, run) {
       typeof test.id === 'string' && TEST_STATUSES.includes(test.status) && TEST_STATUSES.includes(test.expectedStatus);
     if (!valid) throw new TypeError(`${name}: a test has an invalid id, status or expectedStatus`);
   }
+  const ids = run.tests.map((test) => test.id);
+  if (ids.includes('') || new Set(ids).size !== ids.length) throw new TypeError(`${name}: test ids must be unique`);
   if (isGreen(run.status) && run.tests.length === 0) throw new TypeError(`${name}: a green run has no tests`);
 }
 
 // baseline: run on the clean app, mutant: run on the app with the bug; null when the run did not happen.
 // A run is { status, tests, reportErrors }: status from result.json, tests and summary.reportErrors from record.json
-// of the suite (both arrays empty when the suite wrote no record).
+// of the suite (both arrays empty when the suite wrote no record). error.message of a test is read when it has one.
 // Returns { state, caughtBy }, caughtBy = sorted ids of the tests that passed on the clean app and failed on the bug.
 export function roundVerdict({ baseline, mutant }) {
   checkRun('baseline', baseline);
@@ -63,7 +69,8 @@ export function roundVerdict({ baseline, mutant }) {
   const incomplete = baseline.tests.some(
     ({ id }) => !statusOnMutant.has(id) || UNFINISHED.includes(statusOnMutant.get(id)),
   );
-  if (incomplete) return without('infra_fail');
+  const crashed = mutant.tests.some((t) => TEST_PROCESS_CRASHED.test(t.error?.message ?? ''));
+  if (incomplete || crashed) return without('infra_fail');
 
   const caughtBy = baseline.tests
     .filter((t) => t.status === 'passed' && t.expectedStatus === 'passed' && FAILED.includes(statusOnMutant.get(t.id)))

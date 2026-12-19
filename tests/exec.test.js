@@ -84,12 +84,12 @@ test('logStep: text instead of a number throws and prints nothing', () => {
 test('logStep: unsafe name or status throws', () => {
   const out = runScript([
     `import { logStep } from '${logModule}';`,
-    `const cases = [['x: y', 'ok'], ['run', '${MARKER}!'], ['run', 'ok\\nleak']];`,
+    `const cases = [['x: y', 'ok'], ['run', '${MARKER}'], ['${MARKER}', 'ok'], ['run', 'ok\\nleak']];`,
     'let n = 0;',
     'for (const [a, b] of cases) { try { logStep(a, b); } catch { n++; } }',
     'process.exit(n);',
   ].join('\n'));
-  assert.equal(out.status, 3);
+  assert.equal(out.status, 4);
   assert.equal(out.stdout, '');
 });
 
@@ -101,6 +101,17 @@ test('guard: unhandled error goes to the file, log gets only the code', () => {
   assert.ok(!out.stderr.includes(MARKER));
   assert.ok(existsSync(errorFile));
   assert.ok(readFileSync(errorFile, 'utf8').includes(MARKER));
+});
+
+test('guard: a code that is not a code of Node is not logged', () => {
+  const errorFile = tmpFile('error.log');
+  const out = runScript([
+    `import { guard } from '${logModule}';`,
+    `const e = new Error('x'); e.code = '${MARKER}';`,
+    `process.exit(await guard(async () => { throw e; }, ${JSON.stringify(errorFile)}));`,
+  ].join('\n'));
+  assert.equal(out.status, 1);
+  assert.equal(out.stdout, 'error: unhandled\n');
 });
 
 test('guard: error.code is logged when present', () => {

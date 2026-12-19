@@ -70,11 +70,23 @@ test('an interrupted mutant run is infra_fail, even when another test failed', (
     run('test_fail', [t('a', 'failed')]),
     run('test_fail', [t('a', 'failed'), t('b', 'interrupted')]),
     run('test_fail', [t('a', 'failed'), t('b', 'not run')]),
+    // Playwright reports a test it never started after a crash as skipped.
+    run('test_fail', [t('a', 'failed'), t('b', 'skipped')]),
     run('test_fail', []),
   ];
   for (const mutant of mutants) {
     assert.deepEqual(roundVerdict({ baseline: green, mutant }), { state: 'infra_fail', caughtBy: [] });
   }
+});
+
+test('a crashed test process is infra_fail, not a caught bug', () => {
+  // Text of Playwright 1.65.2, seen in runs of the suite on the clean app (2026-12-11 and 2026-12-16).
+  const message = 'Error: worker process exited unexpectedly (code=3221225794, signal=null)';
+  const state = (error) =>
+    roundVerdict({ baseline: green, mutant: run('test_fail', [{ ...t('a', 'failed'), error }, t('b', 'passed')]) }).state;
+  assert.equal(state({ message, location: null }), 'infra_fail');
+  assert.equal(state({ message: 'Error: expect(received).toBe(expected)', location: null }), 'caught');
+  assert.equal(state(null), 'caught');
 });
 
 test('a bug that stops the app from starting is invalid, other failures of the environment are not', () => {
@@ -110,6 +122,11 @@ test('malformed runs throw instead of giving a verdict', () => {
     { baseline: green, mutant: { status: 'test_fail', reportErrors: [] } },
     { baseline: green, mutant: run('test_fail', [t('a', 'broken'), t('b', 'passed')]) },
     { baseline: run('ok', [{ id: 'a', status: 'passed' }]), mutant: green },
+    // Two results of one test: the verdict would depend on their order.
+    { baseline: green, mutant: run('test_fail', [...mutantFail.tests, t('a', 'passed')]) },
+    { baseline: green, mutant: run('test_fail', [t('a', 'passed'), ...mutantFail.tests]) },
+    { baseline: run('ok', [...green.tests, t('a', 'passed')]), mutant: mutantFail },
+    { baseline: run('ok', [t('', 'passed')]), mutant: run('ok', [t('', 'passed')]) },
   ];
   for (const round of bad) assert.throws(() => roundVerdict(round), TypeError);
 });

@@ -2,7 +2,10 @@
 // Only a step name, a status and finite numbers ever reach stdout.
 import { writeFileSync } from 'node:fs';
 
-const SAFE = /^[a-z0-9_ -]+$/i;
+// Lower case only: the marker of the trial bug is in upper case.
+const SAFE = /^[a-z0-9_ -]+$/;
+// Codes of Node, e.g. ENOENT or ERR_INVALID_ARG_TYPE. Any other code may carry a text from outside.
+const NODE_CODE = /^E[A-Z0-9_]+$/;
 
 export function logStep(name, status, numbers = {}) {
   if (typeof name !== 'string' || !SAFE.test(name)) throw new Error('logStep: invalid name');
@@ -22,7 +25,7 @@ export async function guard(fn, errorFile) {
   } catch (error) {
     const text = error && error.stack ? error.stack : String(error);
     writeFileSync(errorFile, text + '\n', { flag: 'a' });
-    const code = error && typeof error.code === 'string' && SAFE.test(error.code) ? error.code : 'unhandled';
+    const code = error && typeof error.code === 'string' && NODE_CODE.test(error.code) ? error.code : 'unhandled';
     process.stdout.write(`error: ${code}\n`);
     return 1;
   }

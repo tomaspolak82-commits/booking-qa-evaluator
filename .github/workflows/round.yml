@@ -149,6 +149,8 @@ jobs:
           for number in "$ROUND_ID" "$ATTEMPT"; do
             [[ "$number" =~ ^[1-9][0-9]*$ ]] || { echo "invalid round or attempt number"; exit 1; }
           done
+          # This job repeated later still has its old artifact; a result stored in the meantime must stay.
+          if [[ -e "trials/$ROUND_ID/verdict.json" ]]; then echo "the round already has a result"; exit 0; fi
           mkdir -p "trials/$ROUND_ID"
           cp -R ../out/. "trials/$ROUND_ID/"
           git add --force -- "trials/$ROUND_ID"
