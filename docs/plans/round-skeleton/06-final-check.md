@@ -3,11 +3,11 @@
 **Cíl:** část 1 roadmapy je ověřeně hotová a odpovídá zadání i architektuře.
 **Plní:** P2, P5, P6, P9
 **Soubory:** změnit `docs/roadmap.md` (stav části 1), `docs/decisions.md` (trvalá rozhodnutí z plánu).
-**Přebírá:** všechny kroky 1–5a. Důkazy z GitHubu: kolo 1 (běh 50451349069, `caught`) a jeho druhé spuštění (běh 50454831651, `skipped`), Výsledek kroku 5; kolo 2 s opravami z 5a (běh 50460052298, `caught`, 0 značek), Výsledek kroku 5a. Oprava kódu kola se v kolech projeví až po pushi a novém pinu v soukromém repu (postup ve Výsledku kroku 5), obojí až po Tomášově „pushni“.
+**Přebírá:** všechny kroky 1–5b. Důkazy z GitHubu: kolo 1 (běh 50451349069, `caught`) a jeho druhé spuštění (běh 50454831651, `skipped`), Výsledek kroku 5; kolo 2 s opravami z 5a (běh 50460052298, `caught`, 0 značek), Výsledek kroku 5a. Oprava kódu kola se v kolech projeví až po pushi a novém pinu v soukromém repu (postup ve Výsledku kroku 5), obojí až po Tomášově „pushni“.
 **Předává:** část 1 hotová; další je kolo zadání pro část 2 (generátor).
 
 ## Postup
-Druhý průchod: první proběhl 2026-12-19 (Výsledek níže), `critic` i `/code-review` teď dostanou hlavně změny kroku 5a a pozdější (`git diff cb58c23 HEAD -- src runner .github runs-repo tests docs/architecture.md`). Body z „Vědomě neřešíme“ a nález z Výsledku kroku 5a (`commit` v `<běh>-result.json`) znovu nehlásit.
+Třetí průchod: první dva proběhly 2026-12-19 (Výsledek níže), `critic` i `/code-review` teď dostanou jen změny kroku 5b (`git diff 5716af8 HEAD -- src runner .github runs-repo tests docs/architecture.md`). Body z „Vědomě neřešíme“ a nález z Výsledku kroku 5a (`commit` v `<běh>-result.json`) znovu nehlásit.
 - [ ] Kontrola souladu (oddíl „Kontrola souladu“ skillu `planovani`) nad celým plánem: agent `critic` dostane `docs/spec.md`, `docs/architecture.md`, `docs/plans/round-skeleton/` a složky `src/`, `runner/`, `.github/`, `runs-repo/`, `tests/`.
 - [ ] Zadání bod po bodu (P2, P5, P6, P9 část; R1, R2, R4, R9, R13 v rozsahu části 1) a ke každému důkaz: test nebo běh v Actions.
 - [ ] `npm test` celé.
@@ -26,3 +26,7 @@ První průchod 2026-12-19: nálezy k opravě → krok 5a. Po něm zopakovat kon
 - P9 (část), R4, R13: `public-outputs-have-no-mutant-details`, `tests/exec.test.js`, `tests/log-check.test.js`, `log-check` v kole 1 (0 značek). R9: `no-write-access-to-other-repos`.
 - „Kde to nejspíš selže“: 1 `exec.test.js` a kolo 1; 2 a 3 `verdict.test.js`; 4 `round.test.js` a běh 50454831651; 5 sonda v kroku 2.
 - Vědomě neřešíme: kontrola úplnosti druhého běhu zahrnuje i testy, které na čisté kopii neprošly (tak to určuje architektura, krok 5); datum sady se čte i s případným varováním Gitu; `log-check` čte nejvýš 100 jobů a i starší pokusy téhož běhu; zákazy v `.claude/settings.json` nejsou úplné (část 6); druhý pokus přepíše logy prvního.
+
+Druhý průchod 2026-12-19 (změny od `cb58c23`): `npm test` 95 pass, 0 fail; všechny tři joby kol 1 a 2 `success`; jeden nález k opravě (chybějící souhrn násilně ukončeného kola) → krok 5b. Důkazy výše platí dál, P5 a P9 navíc kolo 2 (běh 50460052298).
+- Vědomě neřešíme navíc: výjimka z `killTree` jiná než ESRCH ukončí proces kola (platí předběžný výsledek); konstanta `UNFINISHED_ROUND` není zmrazená (nikdo ji nemění); po konfliktu v `git pull --rebase` další pokusy nepomohou (konflikt by nastal znovu, záznam zůstane 7 dní v artefaktu); proces ve vlastní skupině přežije limit běhu do konce jobu (komentář opraví 5b).
+- Vyvráceno: opakování testů v sadě (má `retries: 0`, `workers: 1`); ztráta hotového `result.json` při zaseknutém ukončování (sada ho píše až po úklidu a hned končí).
