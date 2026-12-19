@@ -15,11 +15,11 @@
 ## Hotovo, když
 - [x] `npm test` → 0 fail; bez nových vzorů v `settings.json` test padá
 - [x] příkaz `gh api` na `contents/model-trials` soukromého repa session odmítne (neexistující složka, pokus nic neprozradí)
-- [ ] po Tomášově „pushni“: běh `ci.yml` na GitHubu je zelený (do té doby neodškrtnuté, další kroky na tom nestojí)
+- [x] po Tomášově „pushni“: běh `ci.yml` na GitHubu je zelený
 
 ## Výsledek
 
 - Vzniklo: 9 nových zákazů pro Bash i PowerShell, `.github/workflows/ci.yml`, nové znění A11, zápis v `docs/decisions.md`, tři nové testy workflow. V `docs/roadmap.md` (část 6) je poznamenané, co už je zakázané tady a co chybí v repu QA Suite.
 - `npm test` → 124 pass, 0 fail. Před změnou padaly čtyři testy: chybějící zákazy a chybějící `ci.yml`.
 - `gh api` na `contents/model-trials` soukromého repa → odmítnuto v Bash i v PowerShellu (2026-12-19).
-- Zbývá: běh `ci.yml` na GitHubu po Tomášově „pushni“. Na Linuxu testy tohoto repa zatím neběžely. Kroky 2 až 4 na tom nestojí; i závislost kroku 4 na kroku 1 je splněná (zákazy a `ci.yml` existují).
+- Běh `ci.yml` na GitHubu po pushi commitu `1124cfe` (běh 50493181054, Linux): 124 pass, 0 fail.

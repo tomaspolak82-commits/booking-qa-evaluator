@@ -20,7 +20,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 ## Kroky
 | # | Krok | Co půjde vidět nebo ověřit | Závisí na | Stav |
 |---|---|---|---|---|
-| 1 | [Zámky slepoty a testy při pushi](01-blind-locks.md) | pokus přečíst zkoušky generátoru je zablokovaný; `ci.yml` pouští `npm test` | – | čeká na Tomáše |
+| 1 | [Zámky slepoty a testy při pushi](01-blind-locks.md) | pokus přečíst zkoušky generátoru je zablokovaný; `ci.yml` pouští `npm test` | – | hotový |
 | 2 | [Oblasti aplikace](02-areas.md) | seznam nejméně 8 oblastí; test ověří, že všechny soubory a funkce v aplikaci existují | – | čeká |
 | 3 | [Kontrola chyby a výběr oblasti](03-mutant-checks.md) | testy odmítnou každý druh neplatné chyby; 120 vylosovaných kol střídá oblasti rovnoměrně | 2 | čeká |
 | 4 | [Volání modelů a workflow zkoušky](04-model-calls.md) | `npm test` s podvrženými odpověďmi: platná, neplatná, výpadek, špatný klíč | 1, 3 | čeká |
