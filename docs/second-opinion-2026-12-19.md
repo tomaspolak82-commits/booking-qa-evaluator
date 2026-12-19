@@ -19,6 +19,8 @@ Oponent: Gemini 4 Neon, úsilí high, dva samostatné dotazy (plán 12 nálezů,
 | Testy nechytí cizí token u stažení repa sady ani `curl` ve skriptu workflow. Oprava: zakázat `token:` u `actions/checkout`, `curl`, `wget` a `actions/github-script`. | střední | pokus: obojí → 100 pass |
 | Akce GitHubu jsou připnuté na `@v7`/`@v8`, ne na commit. Jsou přímo od GitHubu, riziko je malé. | nízká | `round.yml` |
 
+Potvrzeno v GitHub Actions zkušebním kolem 4 (2026-12-19, běh 50485038325, spustil Tomáš, pin `292cddd`): všechny čtyři joby `success`, `caught`, 15,6 minuty, `record: ok files=10 refused=0 problems=0`, `log-check: done logs=3 markers=0` a 0 značek i ve staženém logu na PC. Token jobu `measure` měl jen `Metadata: read`, tedy žádný přístup k obsahu soukromého repa.
+
 ## Doplnit do zadání části 2 (generátor)
 
 - **Sestavení nesmí běžet vedle klíče.** Architektura chce v kroku 2 chybu ověřit sestavením aplikace, a to v jobu, který má klíč ke Gemini, tajný pokyn a `ledger.json`. Kód aplikace a jejích knihoven by je mohl přečíst. Návrh: generátor vyrobí najednou až 3 kandidáty a zkontroluje je jen čtením (`@babel/parser`, otisk, zdůvodnění, soubor z oblasti); sestaví je až `measure` bez klíčů, jednoho po druhém.

@@ -67,6 +67,13 @@ Každý bod: návrh Clauda → odpověď Tomáše (ano / jinak: … / je mi jedn
 11. Rozhodnutí o kole, které označil kritik, zapíše Tomáš sám v prohlížeči na GitHubu v soukromém repu zaškrtnutím, bez Clauda na PC, aby ten konkrétní chyby neviděl. → ano, zaškrtávátka „souhlasím“ / „nesouhlasím“ a nepovinná věta **(Tomáš)**. Kritik u každého označeného kola napíše vysvětlení pro neprogramátora (co se změnilo, proč je verdikt podezřelý, co doporučuje); třetí volba „nevím, řiď se doporučením kritika“ → ano **(Tomáš)**
 12. Po zastavení celého měření (strop, 3 neplatná kola, hlídač) ho Tomáš znovu rozběhne tlačítkem v n8n; plán pak pokračuje sám. → ano **(Tomáš)**
 
+### Část 2: generátor (návrh 2026-12-19, čeká na Tomáše)
+
+13. Oblasti se na stránce a v e-mailu jmenují česky a tak, aby jim rozuměl i člověk mimo IT. Návrh 12 oblastí podle user stories s testy jádra: Výběr služby a místa, Volné časy a pauzy, Lhůty pro rezervaci, Odeslání rezervace a limit na telefon, Přihlášení a oprávnění, Přehled a potvrzování rezervací, Hromadné rušení dnů, Ruční zápis, Blokování hodin a dnů, Správa služeb, Rozvrh a nastavení, Klienti a poznámky. Oblast, ke které se při stavbě nenajdou vlastní soubory aplikace, se sloučí s jinou; pod 8 se nepůjde. → čeká
+14. Obtížnost: chyba je taková, jakou by programátor udělal omylem při běžné úpravě a kolega by ji při kontrole mohl přehlédnout. Ne schválně schovaná a ne taková, po které aplikace nefunguje vůbec. Patří sem i chyby v oprávněních a úniku dat. → čeká
+15. Model Googlu (levnější Hydrogen, nebo dražší Neon) se vybere zkouškou: každý vyrobí 5 zkušebních chyb, Tomáš přečte jen jejich zdůvodnění, zamíchaná a bez jména modelu, a u každého řekne, jestli se to v rezervačním systému opravdu může stát. Při stejném výsledku vyhraje levnější. Žádná z těchto chyb se v ostrém kole nepoužije. → čeká
+16. Chyba, kterou čekání nespraví (neplatný klíč, v aplikaci chybí soubor z oblasti), se neopakuje 2 hodiny: měření se hned zastaví a Tomáš dostane e-mail „chyba nastavení“ s tím, co udělat. Na stránce se takové kolo neukáže. → čeká
+
 ## 6. Pravidla, která platí vždy
 
 | # | Pravidlo | Test |
@@ -84,6 +91,17 @@ Každý bod: návrh Clauda → odpověď Tomáše (ano / jinak: … / je mi jedn
 | R11 | Pravidla Claude Code sady blokují známé cesty ke složce evaluatoru, k přepisům jeho sessions a k soukromému repu kol (soubory, `gh`, `git clone`). Úplná ochrana to není; README to přizná jako mez. Sessions evaluatoru nikdy neotevírají obsah ostrých kol. | `suite-session-cannot-read-evaluator` |
 | R12 | Chyba bez úplného zdůvodnění (změna, situace, důsledek) je neplatná. | `mutant-without-rationale-is-invalid` |
 | R13 | Obsah chyby, její zdůvodnění ani zpráva kritika neprojdou n8n; n8n dostane jen stav, oblast a odkaz. | `n8n-receives-no-mutant-details` |
+
+### Část 2: generátor (návrh 2026-12-19, čeká na Tomáše)
+
+| # | Pravidlo | Test |
+|---|---|---|
+| R14 | Každá chyba, kterou generátor vyrobil (použitá, zahozená, nepoužitá i ze zkoušení), zůstane zapsaná a žádné další kolo ji nepoužije. | `every-generated-mutant-is-recorded` |
+| R15 | Když kolo spadne před prvním testem, jeho opakování použije už vyrobenou chybu a nezaplatí novou. | `retry-reuses-prepared-mutant` |
+| R16 | Chyba mění jen soubor, který patří do vybrané oblasti. | `mutant-stays-in-area-files` |
+| R17 | Když se nesestaví aplikace bez chyby, kolo skončí jako „nesestavení aplikace“, nikdy jako „neplatné“. | `broken-baseline-is-not-invalid` |
+| R18 | Chyba nastavení (bod 16 sekce 5) se neopakuje; opakuje se jen výpadek (R8). | `config-error-is-not-retried` |
+| R19 | Útrata za generátor se zapíše i u kola, které skončí selháním. | `generator-cost-always-recorded` |
 
 ## 7. Agent
 
@@ -103,7 +121,7 @@ Automatizace běží bez Tomáše: n8n podle plánu řídí kolo, AI kroky volaj
 
 ## 8. Otevřené otázky
 
-- **Minuty GitHubu:** změřeno 2026-12-18: příprava 1,8 minuty, jeden běh jádra asi 6 minut, takže kolo (čistý běh a běh s chybou) asi 14 minut bez generátoru a 10 kol měsíčně asi 140 minut. Strop 1 000 minut má velkou rezervu; potvrzeno prvním celým kolem 2026-12-19: 13,3 minuty měření, tři joby po zaokrouhlení na celé minuty 16 minut, tedy asi 160 minut za 10 kol (bez generátoru). Kola (čistý běh i běh s chybou) běží v soukromém repu a minuty se počítají; vlastní běhy sady při pushi běží ve veřejném repu sady, kde se podle dokumentace GitHubu nepočítají (ověřit při stavbě) **(Tomáš: „ještě uděláme výpočet“)**.
+- **Minuty GitHubu:** změřeno 2026-12-18: příprava 1,8 minuty, jeden běh jádra asi 6 minut, takže kolo (čistý běh a běh s chybou) asi 14 minut bez generátoru a 10 kol měsíčně asi 140 minut. Strop 1 000 minut má velkou rezervu; potvrzeno prvním celým kolem 2026-12-19: 13,3 minuty měření, tři joby po zaokrouhlení na celé minuty 16 minut, tedy asi 160 minut za 10 kol (bez generátoru). Od kola 4 (2026-12-19) jsou joby čtyři: 15,6 minuty měření, po zaokrouhlení 19 minut, asi 190 minut za 10 kol. Kola (čistý běh i běh s chybou) běží v soukromém repu a minuty se počítají; vlastní běhy sady při pushi běží ve veřejném repu sady, kde se podle dokumentace GitHubu nepočítají (ověřit při stavbě) **(Tomáš: „ještě uděláme výpočet“)**.
 - **Jádro a síla měření:** zkušební chybu z prosince chytil jen test mimo jádro. Skóre tedy měří jádro, ne celou sadu, a README to musí říct. Přehodnotit po prvních 10 platných kolech.
 - **Ekvivalentní chyby:** změna, která chování aplikace nezmění, projde kontrolou platnosti (P4) a bude nechycená neprávem. V první verzi známá mez, na stránce s poznámkou; podezřelá kola hledá kritik (P13).
 - **Zkoušení při stavbě:** generátor se při stavbě zkouší jen na zkušebních chybách v oddělené zkušební kopii; ostrá kola žádnou z nich nepoužijí.
