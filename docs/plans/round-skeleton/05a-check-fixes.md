@@ -12,8 +12,8 @@
 - [x] Architektura, rozhodnutí, roadmapa.
 - [x] Druhý názor (Gemini 4 Neon high): zpřísněné testy A5 a A8, test stavu `known_bug`, generátor v části 2 v samostatném jobu.
 - [x] Tomáš: „pushni“ pro toto repo (2026-12-19, `7cb6e85`).
-- [ ] Soukromé repo: `round.yml` nahradit obsahem `runs-repo/.github/workflows/round.yml` přes web GitHubu (Výsledek kroku 5) a porovnat hash blobu.
-- [ ] Tomáš: ručně spustit kolo 2, `attempt` 1, `mode` trial, `suite_commit` = aktuální `main` repa QA Suite.
+- [x] Soukromé repo: `round.yml` nahradit obsahem `runs-repo/.github/workflows/round.yml` přes web GitHubu (Výsledek kroku 5) a porovnat hash blobu.
+- [ ] Tomáš: ručně spustit kolo 2, `attempt` 1, `mode` trial, `suite_commit` = `4dea74ea65b11cebfb8d35762223265832e9003a` (`main` repa QA Suite 2026-12-19).
 
 ## Hotovo, když
 - [x] `npm test` → 95 pass, 0 fail na Windows i na Linuxu (kontejner `node:24.16.0`).
