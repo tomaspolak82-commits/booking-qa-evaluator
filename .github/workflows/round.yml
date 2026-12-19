@@ -153,3 +153,42 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit --quiet -m "Record trial round $ROUND_ID, attempt $ATTEMPT"
           git push --quiet origin HEAD:main
+
+  # Nothing about the bug may get to the log of the run (A5): looks for the marker of the trial bug there.
+  log-check:
+    needs: [measure, record]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check out the evaluator
+        uses: actions/checkout@v7
+        with:
+          repository: tomaspolak82-commits/booking-qa-evaluator
+          ref: ${{ inputs.evaluator_commit }}
+          path: evaluator
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.16.0'
+
+      - name: Look for the marker in the logs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ERROR_FILE: ${{ github.workspace }}/out/log-check-error.log
+        run: node evaluator/runner/log-check.mjs
+
+      - name: Upload the error
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: log-check
+          path: out/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7

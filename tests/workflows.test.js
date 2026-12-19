@@ -156,7 +156,7 @@ const called = files.find((f) => f.path === `${PUBLIC}round.yml`);
 const caller = files.find((f) => f.path === `${PRIVATE}round.yml`);
 
 test('the round workflows are read the way the checks expect', () => {
-  assert.deepEqual(jobsOf(called.text).map((j) => [j.name, stepsOf(j).length]), [['measure', 8], ['record', 3]]);
+  assert.deepEqual(jobsOf(called.text).map((j) => [j.name, stepsOf(j).length]), [['measure', 8], ['record', 3], ['log-check', 4]]);
   assert.deepEqual(jobsOf(caller.text).map((j) => j.name), ['round']);
 });
 
