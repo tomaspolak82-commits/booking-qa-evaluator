@@ -46,4 +46,5 @@ Pátý průchod 2026-12-19 (jen změny kroku 5d, od `40d0770`): `npm test` 100 p
 
 Šestý průchod 2026-12-19 (jen změny kroku 5e, od `5840173`): `critic` ani `/code-review` nemají nález k opravě, `npm test` 100 pass, 0 fail, `plan-check` 0 FAIL. Kritik pustil verdikt nad všemi záznamy sady se selháním: `infra_fail` dají jen 3 skutečné výpadky, vzor nezahodil žádný jiný záznam. Plán uzavřen.
 - Vyvráceno: neošetřené tečky ve vzoru `browserContext.newPage` (v kódu jsou ošetřené).
-- Neověřeno: kroky 5b až 5e v Actions (čekají na push a nový pin) a skutečné násilné ukončení jobu.
+- Kolo 3 (2026-12-19, běh 50473943178, spustil Tomáš) s kódem kroků 5b až 5e, pin `303cd67`: všechny tři joby `success`, 148 testů v obou bězích, `caught`, 13,7 minuty, `log-check: done logs=2 markers=0`, totéž vyšlo hledáním ve staženém logu na PC.
+- Neověřeno v Actions: skutečný výpadek prostředí a skutečné násilné ukončení jobu (jen testy a záznamy sady).
