@@ -170,3 +170,10 @@
 - **Proč:** (1) instalace balíčků a stahování repozitářů klíč nepotřebují. Kontrola logů ho potřebuje, aby poznala, že ho GitHub opravdu nahradil hvězdičkami. (2) R19 počítá s nejvyšší cenou.
 - **Co to stojí, když je to špatně:** (1) klíče jsou ve dvou jobech místo jednoho, oba pouštějí jen kód tohoto repa. (2) když jsou volání dražší než odhad, zkouška nedá všech 10 chyb. (3) krátký úryvek chyby v logu kontrola nenajde; do logu ale píše jen `runner/log.mjs`, který text nepustí.
 - **Přehodnotit:** po první zkoušce podle skutečné ceny.
+
+## 2026-12-19 Ověření modelů a vyhodnocení zkoušky (doplnění A8)
+
+- **Co:** (1) `model-check.yml` je třetí job s klíči; klíče vidí jen krok, který volá modely, job nemá žádné oprávnění a soukromé repo nestahuje. (2) `trial-score.yml` čte `mutants.json` jedné zkoušky a do logu píše jen počty a cenu za model. (3) Chyba, kterou nikdo nezkontroloval nebo u které se neví, jestli se sestaví, se počítá zvlášť (`unjudged`), ne jako neúspěch modelu.
+- **Proč:** zálohy se jinak poprvé zavolají až při výpadku. Číslo zdůvodnění převádí na model jen `mutants.json`, který session číst nesmí (A11) a Tomáš by jeho otevřením ztratil slepotu.
+- **Co to stojí, když je to špatně:** ověření pošle 7 placených volání, v nejhorším případě pod 2 USD, běžně zlomek; zkoušku modelů nenahrazuje, protože kód je vymyšlený a krátký.
+- **Přehodnotit:** až bude potřeba ověřovat zálohy pravidelně.

@@ -10,7 +10,7 @@ import { areaProblems } from '../src/areas.js';
 import { fingerprint } from '../src/fingerprint.js';
 import { pickArea } from '../src/pick.js';
 import { ApiError, generateMutant, maxCostUsd, secretsFromEnv } from './generate.mjs';
-import { guard, logStep } from './log.mjs';
+import { guard, logStep, rounded } from './log.mjs';
 
 const AREAS = 5;
 
@@ -67,8 +67,6 @@ export async function runTrial({ areas, models, limits, sources, stored, prompt,
   }
   return end('done');
 }
-
-const rounded = (usd) => Math.round(usd * 1e4) / 1e4;
 
 async function attempt(request) {
   try {

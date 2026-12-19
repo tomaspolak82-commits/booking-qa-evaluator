@@ -297,7 +297,7 @@ test('the scripts of the jobs that do not install packages need none', () => {
     }
     return seen;
   };
-  for (const name of ['trial-start', 'trial-build', 'trial-record', 'trial-log-check']) assert.ok(reach(join(ROOT, `runner/${name}.mjs`)).size > 1);
+  for (const name of ['trial-start', 'trial-build', 'trial-record', 'trial-log-check', 'trial-score']) assert.ok(reach(join(ROOT, `runner/${name}.mjs`)).size > 1);
 });
 
 // --- The record --------------------------------------------------------------------

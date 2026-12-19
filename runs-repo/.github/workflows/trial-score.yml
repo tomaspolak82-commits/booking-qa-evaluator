@@ -1,0 +1,32 @@
+name: Trial score
+
+# Counts the result of a stored trial from the numbers of the accepted rationales, by hand. All code is in the public
+# repository booking-qa-evaluator, pinned to one commit; evaluator_commit must be the same commit as the pin in `uses:`
+# (tests/workflows.test.js there).
+run-name: Trial score ${{ inputs.trial_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      trial_id:
+        description: Number of the stored trial
+        required: true
+        type: number
+      accepted:
+        description: Numbers of the accepted rationales in rationales.md, for example 1,4,7; empty when none
+        required: false
+        default: ''
+        type: string
+
+permissions: {}
+
+jobs:
+  score:
+    permissions:
+      contents: read
+    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/trial-score.yml@292cddd193b7c71c7d9017835b091aa1dd535f05
+    with:
+      # fromJSON: the called workflow takes a number, whatever type the dispatch delivers.
+      trial_id: ${{ fromJSON(inputs.trial_id) }}
+      accepted: ${{ inputs.accepted }}
+      evaluator_commit: 292cddd193b7c71c7d9017835b091aa1dd535f05

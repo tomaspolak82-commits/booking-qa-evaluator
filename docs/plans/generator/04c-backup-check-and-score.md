@@ -14,15 +14,23 @@
 - Úspěch modelu = pokus, kde `madeBy.model` je zkoušený model, `problems` jsou prázdné a číslo je uznané.
 
 ## Postup
-- [ ] `src/trial-score.js` + testy: počty za model, neznámé a opakované číslo, pokus vyrobený jiným modelem, prázdný seznam.
-- [ ] `runner/trial-score.mjs` a workflow jen pro čtení; test, že log nemá text chyby ani zdůvodnění.
-- [ ] `runner/model-check.mjs` a workflow; klíče jen v jednom kroku; test s podvrženým `fetch`, že se zavolá každý model v každé roli a že výpadek jednoho neukončí ostatní.
-- [ ] `tests/workflows.test.js`: veřejné soubory do `CALLED_ONLY`; `WITH_SECRETS` a `checkSecrets` dnes povolují tajné údaje jen v `model-trial.yml`, rozšířit na seznam podle souboru a jobu; ke každému podstrčené porušení. Soubor má přes 380 řádků, limit je 500: kontroly zkoušky modelů případně oddělit.
-- [ ] Architektura: oddíl „Zkouška modelů“, A8, Díly.
+- [x] `src/trial-score.js` + testy: počty za model, neznámé a opakované číslo, pokus vyrobený jiným modelem, prázdný seznam.
+- [x] `runner/trial-score.mjs` a workflow jen pro čtení; test, že log nemá text chyby ani zdůvodnění.
+- [x] `runner/model-check.mjs` a workflow; klíče jen v jednom kroku; test s podvrženým `fetch`, že se zavolá každý model v každé roli a že výpadek jednoho neukončí ostatní.
+- [x] `tests/workflows.test.js`: veřejné soubory do `CALLED_ONLY`; `WITH_SECRETS` a `checkSecrets` dnes povolují tajné údaje jen v `model-trial.yml`, rozšířit na seznam podle souboru a jobu; ke každému podstrčené porušení. Soubor má přes 380 řádků, limit je 500: kontroly zkoušky modelů případně oddělit.
+- [x] Architektura: oddíl „Zkouška modelů“, A8, Díly.
 
 ## Hotovo, když
-- [ ] `npm test` → 0 fail
-- [ ] test: `model-check` zavolá všech 5 modelů ve všech jejich rolích; log má jen pořadí modelu, kódy a cenu
-- [ ] test: `trial-score` z čísel spočítá výsledek každého modelu a do logu nedá nic z `mutants.json` kromě počtů a ceny
+- [x] `npm test` → 0 fail
+- [x] test: `model-check` zavolá všech 5 modelů ve všech jejich rolích; log má jen pořadí modelu, kódy a cenu
+- [x] test: `trial-score` z čísel spočítá výsledek každého modelu a do logu nedá nic z `mutants.json` kromě počtů a ceny
 
 ## Výsledek
+Hotovo 2026-12-19. `npm test` → 280 pass, 0 fail. Na GitHubu nic z toho neběželo, skutečná volání přijdou v kroku 5.
+
+- Vzniklo: `src/trial-score.js` (`acceptedNumbers`, `trialScore`), `runner/trial-score.mjs`, `runner/model-check.mjs` (`checkModels`), dvě workflow a jejich volající, `tests/trial-score.test.js`, `tests/model-check.test.js`.
+- Volání je 7: dva hlavní modely ve dvou rolích, tři zálohy v jedné.
+- Odchylka: partner není skutečný model, ale vymyšlený `stand-in` na téže cestě. Se skutečným partnerem z jiné cesty by chybějící klíč jedné služby shodil i ověření druhé. Rozdělení rolí zůstává; když je to špatně, stačí vyměnit `partner` v `ask`.
+- Odchylka: log navíc říká `http` (stav služby) a `unjudged` (chybu nikdo nezkontroloval nebo se neví, jestli se sestaví). Bez nich nejde rozlišit odmítnuté schéma od zrušeného modelu a model by dostal neúspěch za výpadek kontrolora.
+- Opakované číslo v `accepted` je chyba: nejspíš překlep místo jiného čísla.
+- `tests/workflows.test.js` má 440 řádků (limit 500); další workflow už patří do zvláštního souboru.

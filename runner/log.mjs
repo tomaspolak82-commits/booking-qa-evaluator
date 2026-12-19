@@ -7,6 +7,9 @@ const SAFE = /^[a-z0-9_ -]+$/;
 // Codes of Node, e.g. ENOENT or ERR_INVALID_ARG_TYPE. Any other code may carry a text from outside.
 const NODE_CODE = /^E[A-Z0-9_]+$/;
 
+// A price in USD for the log.
+export const rounded = (usd) => Math.round(usd * 1e4) / 1e4;
+
 export function logStep(name, status, numbers = {}) {
   if (typeof name !== 'string' || !SAFE.test(name)) throw new Error('logStep: invalid name');
   if (typeof status !== 'string' || !SAFE.test(status)) throw new Error('logStep: invalid status');

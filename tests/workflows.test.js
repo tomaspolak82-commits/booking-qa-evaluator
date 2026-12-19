@@ -21,7 +21,7 @@ const WRITERS = {
   [`${PRIVATE}model-trial.yml`]: { trial: ['contents: write'] },
 };
 // Workflows of the public repository that only the private one may start.
-const CALLED_ONLY = ['round.yml', 'model-trial.yml', 'critic.yml', 'disputes.yml'].map((name) => PUBLIC + name);
+const CALLED_ONLY = ['round.yml', 'model-trial.yml', 'model-check.yml', 'trial-score.yml', 'critic.yml', 'disputes.yml'].map((name) => PUBLIC + name);
 
 // --- Reading ----------------------------------------------------------------
 
@@ -169,19 +169,26 @@ function checkStart({ path, text }) {
 }
 
 const TRIAL = `${PUBLIC}model-trial.yml`;
+const CHECK = `${PUBLIC}model-check.yml`;
+const SCORE = `${PUBLIC}trial-score.yml`;
 const jobNamed = (text, name) => jobsOf(text).find((job) => job.name === name);
+const privateCheckouts = (job) => stepsOf(job).filter((step) => valueOf(step, 'uses')?.startsWith('actions/checkout@') && isPrivate(step));
 const scriptsOf = (job) => stepsOf(job).map((step) => valueOf(step, 'run')).filter((value) => value !== undefined);
 
-// The steps allowed to have the secrets, each in a job without code of the app. Anywhere else, also for a whole job,
+// The steps allowed to have the secrets: file, job, script. Each is in a job without code of the app. Anywhere else, also for a whole job,
 // other steps would see them, such as an installation.
-const WITH_SECRETS = { generate: 'node evaluator/runner/model-trial.mjs', 'log-check': 'node evaluator/runner/trial-log-check.mjs' };
+const WITH_SECRETS = {
+  [TRIAL]: { generate: 'node evaluator/runner/model-trial.mjs', 'log-check': 'node evaluator/runner/trial-log-check.mjs' },
+  [CHECK]: { check: 'node evaluator/runner/model-check.mjs' },
+};
 
 function checkSecrets({ path, text }) {
   if (!path.startsWith(PUBLIC)) return [];
   const used = (lines) => lines.filter((line) => /\bsecrets\b(?!:)/.test(line.text)).length;
-  const allowed = path !== TRIAL ? 0 : jobsOf(text).flatMap((job) =>
-    stepsOf(job).filter((step) => WITH_SECRETS[job.name] !== undefined && valueOf(step, 'run') === WITH_SECRETS[job.name]).map(used),
-  ).reduce((sum, count) => sum + count, 0);
+  const allowed = jobsOf(text).flatMap((job) => {
+    const script = WITH_SECRETS[path]?.[job.name];
+    return script === undefined ? [] : stepsOf(job).filter((step) => valueOf(step, 'run') === script).map(used);
+  }).reduce((sum, count) => sum + count, 0);
   return used(linesOf(text)) === allowed ? [] : [`${path}: a secret outside the steps that need it`];
 }
 
@@ -194,7 +201,7 @@ function checkTrialGenerate({ path, text }) {
   if (own.length !== 1 || valueOf(own[0], 'sparse-checkout') !== '/model-trials/' || valueOf(own[0], 'sparse-checkout-cone-mode') !== 'false') {
     findings.push(`${path} generate: checks out more than the earlier trials`);
   }
-  const expected = ['node evaluator/runner/trial-start.mjs', 'npm ci --ignore-scripts', WITH_SECRETS.generate];
+  const expected = ['node evaluator/runner/trial-start.mjs', 'npm ci --ignore-scripts', WITH_SECRETS[TRIAL].generate];
   const install = stepsOf(job).find((step) => valueOf(step, 'run')?.startsWith('npm'));
   if (scriptsOf(job).join() !== expected.join() || valueOf(install, 'working-directory') !== 'evaluator') {
     findings.push(`${path} generate: runs something else than its scripts`);
@@ -226,7 +233,34 @@ function checkTrialRecord({ path, text }) {
   if (keep === -1 || keep > store || lines.some((line) => /^(cp|mv|rsync)\b/.test(line))) findings.push(`${path} record: may replace a stored trial`);
   const programs = lines.filter((line) => /\b(node|npm|npx|bash)\s/.test(line));
   if (programs.length !== 1) findings.push(`${path} record: runs something else than trial-record.mjs`);
-  if (scriptsOf(jobNamed(text, 'log-check')).join() !== WITH_SECRETS['log-check']) findings.push(`${path} log-check: runs something else than its script`);
+  if (scriptsOf(jobNamed(text, 'log-check')).join() !== WITH_SECRETS[TRIAL]['log-check']) findings.push(`${path} log-check: runs something else than its script`);
+  return findings;
+}
+
+// The check of the models has the keys, so it sees no other repository and runs only its script.
+function checkModelCheck({ path, text }) {
+  if (path !== CHECK) return [];
+  const jobs = jobsOf(text);
+  const [job] = jobs;
+  const findings = [];
+  if (jobs.length !== 1 || block(job.lines, 'permissions')?.value !== '{}') findings.push(`${path}: one job with permissions {} is expected`);
+  if (privateCheckouts(job).length > 0) findings.push(`${path}: checks out the private repository`);
+  const install = stepsOf(job).find((step) => valueOf(step, 'run')?.startsWith('npm'));
+  if (scriptsOf(job).join() !== `npm ci --ignore-scripts,${WITH_SECRETS[CHECK].check}` || valueOf(install, 'working-directory') !== 'evaluator') {
+    findings.push(`${path}: runs something else than its script`);
+  }
+  return findings;
+}
+
+// The score reads one file of one trial and runs only its script.
+function checkScore({ path, text }) {
+  if (path !== SCORE) return [];
+  const jobs = jobsOf(text);
+  const own = jobs.flatMap(privateCheckouts);
+  const one = own.length === 1 && valueOf(own[0], 'sparse-checkout') === '/model-trials/${{ inputs.trial_id }}/mutants.json' &&
+    valueOf(own[0], 'sparse-checkout-cone-mode') === 'false';
+  const findings = one ? [] : [`${path}: checks out more than one stored trial`];
+  if (jobs.flatMap(scriptsOf).join() !== 'node evaluator/runner/trial-score.mjs') findings.push(`${path}: runs something else than its script`);
   return findings;
 }
 
@@ -280,6 +314,8 @@ const called = files.find((f) => f.path === `${PUBLIC}round.yml`);
 const caller = files.find((f) => f.path === `${PRIVATE}round.yml`);
 const trial = files.find((f) => f.path === TRIAL);
 const trialCaller = files.find((f) => f.path === `${PRIVATE}model-trial.yml`);
+const check = files.find((f) => f.path === CHECK);
+const score = files.find((f) => f.path === SCORE);
 const ci = files.find((f) => f.path === `${PUBLIC}ci.yml`);
 
 test('the round workflows are read the way the checks expect', () => {
@@ -287,6 +323,8 @@ test('the round workflows are read the way the checks expect', () => {
   assert.deepEqual(jobsOf(caller.text).map((j) => j.name), ['round']);
   assert.deepEqual(jobsOf(trial.text).map((j) => [j.name, stepsOf(j).length]), [['generate', 10], ['build', 7], ['record', 7], ['log-check', 5]]);
   assert.deepEqual(jobsOf(trialCaller.text).map((j) => j.name), ['trial']);
+  assert.deepEqual(jobsOf(check.text).map((j) => [j.name, stepsOf(j).length]), [['check', 5]]);
+  assert.deepEqual(jobsOf(score.text).map((j) => [j.name, stepsOf(j).length]), [['score', 5]]);
 });
 
 test('no-write-access-to-other-repos', () => {
@@ -300,6 +338,8 @@ test('the secrets are only in the steps that need them', () => assert.deepEqual(
 test('the job with the keys runs no code of the app', () => assert.deepEqual(files.flatMap(checkTrialGenerate), []));
 test('the bugs are built in a job without permissions', () => assert.deepEqual(files.flatMap(checkTrialBuild), []));
 test('a trial is stored by a job without code of the app and never replaced', () => assert.deepEqual(files.flatMap(checkTrialRecord), []));
+test('the check of the models sees nothing but its script', () => assert.deepEqual(files.flatMap(checkModelCheck), []));
+test('the score reads only one stored trial', () => assert.deepEqual(files.flatMap(checkScore), []));
 test('actions are only the known ones at a full commit', () => assert.deepEqual(files.flatMap(checkActions), []));
 test('a stored result of a round is never replaced', () => assert.deepEqual(files.flatMap(checkKeepsResult), []));
 test('inputs never get into the text of a script', () => assert.deepEqual(files.flatMap(checkScripts), []));
@@ -371,10 +411,22 @@ const PLANTED = [
   ['write in the job with the keys', checkPermissions, trial, 'contents: read', 'contents: write'],
   ['a trial stored again', checkTrialRecord, trial, KEEP_TRIAL, 'true'],
   ['the app built in the job that writes', checkTrialRecord, trial, 'code=0', 'node ../evaluator/runner/trial-build.mjs'],
-  ['the app built in the job that checks the logs', checkTrialRecord, trial, WITH_SECRETS['log-check'], 'node evaluator/runner/trial-build.mjs'],
+  ['the app built in the job that checks the logs', checkTrialRecord, trial, WITH_SECRETS[TRIAL]['log-check'], 'node evaluator/runner/trial-build.mjs'],
   ['push of a trial to another address', checkPushes, trial, PUSH, `git push https://github.com/${OWNER}/massage-booking`],
   ['another pin of the trial', checkPin, trialCaller, /evaluator_commit: \w{40}/, `evaluator_commit: ${'0'.repeat(40)}`],
   ['all secrets passed to the trial', checkPermissions, trialCaller, /    secrets:\n(?: {6}.*\n)+/, '    secrets: inherit\n'],
+  ['a key for the installation of the check', checkSecrets, check, '        run: npm ci --ignore-scripts', '        env:\n          KEY: ${{ secrets.GEMINI_API_KEY }}\n        run: npm ci --ignore-scripts'],
+  ['read in the check of the models', checkModelCheck, check, '    permissions: {}', '    permissions:\n      contents: read'],
+  ['the private repository in the check of the models', checkModelCheck, check, / {10}repository: .*\n/, ''],
+  ['another script in the check of the models', checkModelCheck, check, WITH_SECRETS[CHECK].check, 'node evaluator/runner/model-trial.mjs'],
+  ['scripts of packages in the check of the models', checkModelCheck, check, 'npm ci --ignore-scripts', 'npm ci'],
+  ['a key for the score', checkSecrets, score, 'ACCEPTED: ${{ inputs.accepted }}', 'KEY: ${{ secrets.GEMINI_API_KEY }}'],
+  ['write in the score', checkPermissions, score, 'contents: read', 'contents: write'],
+  ['all trials for the score', checkScore, score, '/model-trials/${{ inputs.trial_id }}/mutants.json\n          sparse-checkout-cone-mode', '/model-trials/\n          sparse-checkout-cone-mode'],
+  ['the trial printed by the score', checkScore, score, 'run: node evaluator/runner/trial-score.mjs', 'run: cat "$MUTANTS_FILE"'],
+  ['the score of an old state', checkCheckouts, score, '          ref: main\n', ''],
+  ['manual start of the check in the public repository', checkTrigger, check, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],
+  ['manual start of the score in the public repository', checkTrigger, score, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],
   ['manual start of the trial in the public repository', checkTrigger, trial, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],
   ['manual start in the public repository', checkTrigger, called, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],
 ];

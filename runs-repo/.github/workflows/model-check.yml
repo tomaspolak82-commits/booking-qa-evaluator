@@ -1,0 +1,20 @@
+name: Model check
+
+# Asks every model once in each of its roles, by hand, after a change of the models or the keys. All code is in the public
+# repository booking-qa-evaluator, pinned to one commit; evaluator_commit must be the same commit as the pin in `uses:`
+# (tests/workflows.test.js there).
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    permissions: {}
+    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/model-check.yml@292cddd193b7c71c7d9017835b091aa1dd535f05
+    with:
+      evaluator_commit: 292cddd193b7c71c7d9017835b091aa1dd535f05
+    # One by one, never all of them.
+    secrets:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
