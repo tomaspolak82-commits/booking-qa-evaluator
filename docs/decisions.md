@@ -122,3 +122,9 @@
 - **Proč:** zkoušky generátoru vyrobí skutečné chyby (R21) a jejich text je i v rozdílu commitu a v artefaktu.
 - **Co to stojí, když je to špatně:** kolo, které spadne dřív, než se záznam uloží, se ladí jen podle kódů v logu; soubor s chybou si musí z GitHubu stáhnout Tomáš.
 - **Přehodnotit:** když kódy v logu opakovaně nestačí k nalezení příčiny.
+
+## 2026-12-19 Třináctá oblast: Záznam změn (Tomáš)
+
+- **Co:** k 12 oblastem ze zadání přibyl Záznam změn (stránka ve správě, kde majitelka vidí, kdo co kdy změnil, a zápis těchto záznamů).
+- **Proč:** testy jádra ho zkoušejí (US-18, TK-05, TK-06) a bez něj by o nich skóre nic neřeklo.
+- **Přehodnotit:** když se chyby v této oblasti budou opakovaně týkat filtru podle dnů nebo stránkování, které jádro nezkouší.

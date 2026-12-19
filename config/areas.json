@@ -178,5 +178,19 @@
       { "file": "src/modules/clients/domain/phone.ts", "names": ["*"] }
     ],
     "coreScenarios": ["US-16", "US-17", "US-18"]
+  },
+  {
+    "id": "change-log",
+    "name": "Záznam změn",
+    "parts": [
+      { "file": "src/app/sprava/audit/audit-section.tsx", "names": ["*"] },
+      { "file": "src/app/sprava/audit/audit-text.ts", "names": ["*"] },
+      { "file": "src/modules/audit/api.ts", "names": ["*"] },
+      { "file": "src/modules/audit/db/repository.ts", "names": ["*"] },
+      { "file": "src/modules/audit/domain/changes.ts", "names": ["*"] },
+      { "file": "src/modules/bookings/api.ts", "names": ["bookingNames", "clientBookings"] },
+      { "file": "src/modules/bookings/db/repository.ts", "names": ["findNames", "listByClient"] }
+    ],
+    "coreScenarios": ["US-18", "TK-05", "TK-06"]
   }
 ]

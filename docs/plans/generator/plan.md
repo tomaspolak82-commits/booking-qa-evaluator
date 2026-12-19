@@ -40,7 +40,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 - **Útrata z odpovědi:** OpenRouter má vracet cenu v `usage.cost`; ověří krok 5. Když chybí, počítá se horní mez (R19).
 - **Minuty zkoušky modelů:** zkouška nepouští testy sady, chyby jen sestaví, všechny v jednom jobu s jednou přípravou (odhad 10 až 20 minut za 10 chyb, změří krok 5). Testy jádra se s vymyšlenou chybou pouštějí až v kroku 9.
 - **Minuty kola:** job navíc pro zápis chyby před testy, asi 20 účtovaných minut na kolo místo 19.
-- **Záznam změn (audit) jako 13. oblast?** Jádro stránku se záznamem změn zkouší (US-18, TK-05, TK-06), ale mezi 12 schválenými názvy není. Předpoklad: zůstává mimo, chyby se v ní nevyrábějí. Přidání znamená jen jednu položku v `config/areas.json`; má smysl rozhodnout před krokem 5.
+- **Oblastí je 13 (Tomáš 2026-12-19):** k původním 12 přibyl Záznam změn, protože ho jádro zkouší (US-18, TK-05, TK-06).
 - **Lhůty pro rezervaci mají jen 26 řádků kódu.** Po několika kolech tam nemusí jít vymyslet nová chyba (R5). Krok 5 ukáže, jestli v ní modely platnou chybu vyrobí; když ne, rozšířit nebo sloučit s Volnými časy.
 
 ## Kde to nejspíš selže

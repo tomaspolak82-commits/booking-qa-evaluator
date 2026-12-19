@@ -21,11 +21,11 @@
 
 ## Výsledek
 
-- Vzniklo: `config/areas.json` (všech 12 oblastí, žádná se neslučovala), `src/areas.js`, 9 testů, `@babel/parser` 8.1.9 a `npm ci --ignore-scripts` v `ci.yml`. `npm test` → 133 pass, 0 fail. Běh na GitHubu s instalací proběhne až po pushi.
+- Vzniklo: `config/areas.json` (všech 12 oblastí ze zadání, žádná se neslučovala, a 13. Záznam změn, kterou Tomáš schválil po uzavření kroku), `src/areas.js`, 9 testů, `@babel/parser` 8.1.9 a `npm ci --ignore-scripts` v `ci.yml`. `npm test` → 133 pass, 0 fail. Běh na GitHubu s instalací proběhne až po pushi.
 - `partRanges` při neznámém jméně nebo nečitelném souboru vyhodí chybu; `start` a `end` jsou pozice znaků celé deklarace včetně `export`, bez komentáře nad ní. `areaProblems(areas, files)` bere `files` jako objekt `{ cesta: text }` a navíc hlásí jméno ve dvou oblastech.
-- Kontrola aplikace 2026-12-19 jednorázovým skriptem: `areaProblems` nad soubory `git show <APP_COMMIT>:<soubor>` ze složky `app_src` sady, commit `2566264c22dd7e7ec74fc0ed8bc2db9358b3572d`: 12 oblastí, 0 problémů.
+- Kontrola aplikace 2026-12-19 jednorázovým skriptem: `areaProblems` nad soubory `git show <APP_COMMIT>:<soubor>` ze složky `app_src` sady, commit `2566264c22dd7e7ec74fc0ed8bc2db9358b3572d`: 13 oblastí, 0 problémů.
 - Pokrytí: každý uvedený scénář má na tomto commitu testy `@core` (2 až 20, spočítáno ze značek). Že volají právě tyto části, je posouzeno čtením názvů testů, stránek, které ovládají, a kódu; pokrytí řádků se neměřilo.
-- Mimo oblasti zůstalo, co jádro nezkouší nebo co je společné všem: uložení kontaktního telefonu, vydání úlohy proti robotům, společné pomocné funkce formulářů. Stránka se záznamem změn (modul `audit`) jádro zkouší, ale ve schválených 12 názvech nemá místo (otázka v `plan.md`).
+- Mimo oblasti zůstalo, co jádro nezkouší nebo co je společné všem: uložení kontaktního telefonu, vydání úlohy proti robotům, společné pomocné funkce formulářů. V Záznamu změn jádro nezkouší filtr podle dnů ani stránkování; jsou uvnitř stejných funkcí, proto se z oblasti nedají vyjmout.
 - Nejmenší oblast jsou Lhůty pro rezervaci: 26 řádků kódu.
 
 V závorce je počet funkcí a konstant, bez závorky celý soubor.
@@ -44,4 +44,5 @@ V závorce je počet funkcí a konstant, bez závorky celý soubor.
 | Správa služeb (`services`) | sprava/admin-actions.ts (4), sprava/sluzby/service-actions.tsx, sprava/sluzby/service-form.tsx, sprava/sluzby/services-section.tsx, services/api.ts (5), services/contracts.ts (2), services/db/repository.ts (5) | US-14 |
 | Rozvrh a nastavení (`schedule-and-settings`) | sprava/admin-actions.ts (2), sprava/nastaveni/rules-form.tsx, sprava/nastaveni/schedule-form.tsx, bookings/api.ts (1), bookings/db/repository.ts (1), bookings/domain/availability.ts (1), settings/api.ts (6), settings/contracts.ts (5), settings/db/repository.ts (4), settings/domain/schedule.ts | US-15 |
 | Klienti a poznámky (`clients-and-notes`) | sprava/admin-actions.ts (6), sprava/client-select.tsx, sprava/klienti/[id]/card-forms.tsx, sprava/klienti/[id]/card-section.tsx, sprava/klienti/clients-section.tsx, sprava/rezervace/[id]/detail-forms.tsx (1), bookings/api.ts (1), bookings/db/repository.ts (1), clients/api.ts, clients/contracts.ts, clients/db/repository.ts, clients/domain/phone.ts | US-16, US-17, US-18 |
+| Záznam změn (`change-log`) | sprava/audit/audit-section.tsx, sprava/audit/audit-text.ts, audit/api.ts, audit/db/repository.ts, audit/domain/changes.ts, bookings/api.ts (2), bookings/db/repository.ts (2) | US-18, TK-05, TK-06 |
 
