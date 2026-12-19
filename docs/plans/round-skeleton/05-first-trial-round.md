@@ -22,16 +22,16 @@
 ## Rozdělané
 - Hotové (2026-12-19): `runner/log-check.mjs` a job `log-check` s testy, README, kontrola tajných údajů (gitleaks 0 nálezů). Repo `booking-qa-evaluator` je veřejné, `main` pushnutý na `b5155dc`, pin je `cb58c23`. Tomáš napsal „pushni obě repa“.
 - `round.yml` je v soukromém repu (blob `d197567` sedí), nahraný přes web GitHubu na Tomášův pokyn. `gh` na workflow nemá scope `workflow` (zápis přes API vrací 404), změny workflow tam proto jen přes web. Klonovat soukromé repo je zakázané, neobcházet.
-- Další: spustit kolo 1 (Actions → Round → Run workflow; `suite_commit` `4dea74ea65b11cebfb8d35762223265832e9003a`).
-- Dokumentace GitHubu popisuje stažení logu jobu přes API, ale že jde stáhnout z dalšího jobu téhož běhu, ukáže až první běh.
+- Další: druhé spuštění kola 1 s `attempt` 2 (stejný `suite_commit` `4dea74ea65b11cebfb8d35762223265832e9003a`). Čeká se log `round: skipped`, přeskočený job `record` a nezměněný poslední commit soukromého repa `2e2e14f94e0ef6569e91f68d6b5d4fa7b078b178`.
+- Kolo 1 (2026-12-19, běh 50451349069, spustil Tomáš): všechny tři joby `success`, verdikt `caught`. Chytil ho jediný test TC-01-08, stejný jako v pokusu v kroku 2; čistý běh 148 prošlo, běh s chybou 147 prošlo a 1 spadl. `log-check: done logs=2 markers=0`, totéž vyšlo hledáním ve staženém logu na PC. Log dokončeného jobu tedy jde stáhnout z dalšího jobu téhož běhu.
 - Pak smazat v soukromém repu `spike.yml` a `spike/trial.patch` (také přes web, až po Tomášově OK).
 
 ## Hotovo, když
 - [x] Toto repo je na GitHubu (otázka 4) a Tomáš napsal „pushni“ pro obě repa.
-- [ ] Tomáš v soukromém repu na stránce Actions → Round → Run workflow spustí kolo s číslem 1 a v `mode` `trial`; běh skončí `success`.
-- [ ] `gh api repos/tomaspolak82-commits/booking-qa-evaluator-runs/contents/trials/1/verdict.json` → `state` je `caught`.
-- [ ] Job `log-check` napíše `markers=0`; zkouška opačně: kontrola na podstrčeném textu se značkou vrátí 1 (`tests/log-check.test.js`).
+- [x] Tomáš v soukromém repu na stránce Actions → Round → Run workflow spustí kolo s číslem 1 a v `mode` `trial`; běh skončí `success`.
+- [x] `gh api repos/tomaspolak82-commits/booking-qa-evaluator-runs/contents/trials/1/verdict.json` → `state` je `caught`.
+- [x] Job `log-check` napíše `markers=0`; zkouška opačně: kontrola na podstrčeném textu se značkou vrátí 1 (`tests/log-check.test.js`).
 - [ ] Druhé spuštění s číslem 1 → log `round: skipped`, v `trials/1/` se nic nezmění (commit soukromého repa stejný).
-- [ ] Minuty kola zapsané do `docs/spec.md` oddíl 8.
+- [x] Minuty kola zapsané do `docs/spec.md` oddíl 8.
 
 ## Výsledek
