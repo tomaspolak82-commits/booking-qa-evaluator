@@ -17,6 +17,10 @@ if (mode === 'env') {
   result = await run(process.execPath, ['-e', 'process.exit(3)'], { logFile });
 } else if (mode === 'missing') {
   result = await run('definitely-not-a-program-5c1e', [], { logFile });
+} else if (mode === 'timeout') {
+  // The child starts its own child, as the suite starts Playwright; both must end.
+  const nested = "const c = require('node:child_process').spawnSync(process.execPath, ['-e', 'setTimeout(() => console.log(\"late\"), 3000)'], { stdio: 'inherit' });";
+  result = await run(process.execPath, ['-e', nested], { logFile, timeoutMs: 700 });
 } else {
   result = await run(process.execPath, ['-e', "console.log('QA-TRIAL-MARKER-5c1e'); console.error('QA-TRIAL-MARKER-5c1e')"], { logFile });
 }

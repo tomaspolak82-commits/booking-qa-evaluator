@@ -11,7 +11,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 - Node 24.16.0, ES moduly, testy `node:test` přes `npm test`; v části 1 žádná závislost z npm.
 - Sada `tomaspolak82-commits/booking-qa-suite`, aplikace `tomaspolak82-commits/massage-booking`; commit aplikace se čte ze sady (`scripts/lib/config.mjs`, `APP_COMMIT`), nikdy se nepíše ručně.
 - Sada se pouští jen svými skripty: `scripts/ci/retry.sh`, `scripts/ci/db-up.sh`, `scripts/ci-setup-db.mjs`, `scripts/ci-run.mjs`; aplikace musí ležet v `<sada>/app_src`.
-- Runner `ubuntu-24.04`, `timeout-minutes: 45` (krok 2 změřil 20 minut se třemi běhy).
+- Runner `ubuntu-24.04`, `timeout-minutes: 115` (od kroku 5a, dřív 45; důvod v `docs/decisions.md` 2026-12-19).
 - Soukromé repo kol `tomaspolak82-commits/booking-qa-evaluator-runs`. Zkušební kola zapisují do `trials/<id>/`, nikdy do `rounds/`, `ledger.json` ani `summaries/`.
 - Zkušební značka v každé zkušební chybě: `QA-TRIAL-MARKER-5c1e`. Kontrola úniku hledá přesně tento text.
 - Podprocesu se před spuštěním odebere `GITHUB_STEP_SUMMARY`, `GITHUB_OUTPUT`, `GITHUB_ENV` a `GITHUB_PATH` (sada do nich jinak píše text výsledku).
@@ -25,7 +25,8 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 3 | [Verdikt a souhrn kola](03-verdict-summary.md) | testy R1, R2, stavů kola a kontroly souhrnu zelené | 1 | hotový |
 | 4 | [Skript kola a workflow](04-round-script.md) | `npm test` zelený včetně kontroly workflow (A8); skript kola projde nanečisto s podstrčenými výsledky | 2, 3 | hotový |
 | 5 | [První zkušební kolo v Actions](05-first-trial-round.md) | Tomáš spustí kolo v GitHubu, v `trials/<id>/` je verdikt `caught`, kontrola logu najde 0 značek; druhé spuštění stejného čísla nic neudělá | 4, Tomáš: „pushni“ | hotový |
-| 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 5 | čeká |
+| 5a | [Opravy po kontrole celku](05a-check-fixes.md) | `npm test` zelený; kolo 2 v GitHubu skončí `caught` s novým kódem | 5, Tomáš: „pushni“ a nový pin | čeká na Tomáše |
+| 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 5a | čeká |
 
 ## Předpoklady a otázky
 - **Sada odmítne druhý běh** (`scripts/lib/run-suite.mjs`: `app.dirty` → REFUSED). Sada přidá výslovné povolení změněné aplikace jen v Actions a jen s commitem `APP_COMMIT`; Tomáš souhlasil 2026-12-17, hotovo 2026-12-18: `QA_ALLOW_DIRTY_APP=1`, commit sady `7f4b82d`.

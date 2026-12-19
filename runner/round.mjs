@@ -2,17 +2,21 @@
 // bug, core tests again, verdict. Only the trial mode exists so far; its bug is config/trial-bug.json.
 // Writes everything to the folder `out`; the workflow stores it in trials/<id>/ of the private repository.
 import { randomBytes } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import trialBug from '../config/trial-bug.json' with { type: 'json' };
 import { applyBug } from '../src/apply-bug.js';
 import { buildSummary, summaryProblems } from '../src/public-summary.js';
-import { isFinal, roundVerdict } from '../src/verdict.js';
+import { UNFINISHED_ROUND, isFinal, isGreen, roundVerdict } from '../src/verdict.js';
 import { run } from './exec.mjs';
 import { guard, logStep } from './log.mjs';
 
 const AREA = 'trial';
-const GREEN = ['ok', 'known_bug'];
+
+// A run over its limit is stopped. The core takes about 6 minutes; with a bug that breaks every page each of its 148
+// tests may wait its whole 30 seconds, and such a bug must still end as caught. timeout-minutes of the job measure is
+// the sum plus time for the preparation (tests/round.test.js).
+export const LIMIT_MINUTES = { baseline: 20, mutant: 80 };
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const writeJson = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
@@ -63,11 +67,25 @@ async function runCore(name, { exec, suite, out, logs, env }) {
   // Left from the previous run they would be taken for results of this one.
   rmSync(result, { force: true });
   rmSync(record, { force: true });
-  const { durationMs } = await exec('node', ['scripts/ci-run.mjs'], { cwd: suite, env, logFile: join(logs, `${name}.log`) });
+  const runs = join(suite, 'reports', 'runs');
+  const listRuns = () => (existsSync(runs) ? readdirSync(runs) : []);
+  const before = listRuns();
+  const { error, durationMs } = await exec('node', ['scripts/ci-run.mjs'], {
+    cwd: suite,
+    env,
+    logFile: join(logs, `${name}.log`),
+    timeoutMs: LIMIT_MINUTES[name] * 60_000,
+  });
+  // The suite writes the output of the build only to the folder of the run.
+  for (const id of listRuns().filter((entry) => !before.includes(entry))) {
+    const build = join(runs, id, 'build.log');
+    if (existsSync(build)) copyFileSync(build, join(logs, `${name}-build.log`));
+  }
   const seconds = Math.round(durationMs / 1000);
   if (existsSync(record)) copyFileSync(record, join(out, `${name}-record.json`));
-  if (!existsSync(result)) {
-    logStep(name, 'no_result', { seconds });
+  if (existsSync(result)) copyFileSync(result, join(out, `${name}-result.json`));
+  if (error === 'timeout' || !existsSync(result)) {
+    logStep(name, error === 'timeout' ? 'timeout' : 'no_result', { seconds });
     return { status: 'infra_fail', tests: [], reportErrors: [] };
   }
   const { status } = readJson(result);
@@ -80,7 +98,7 @@ async function runCore(name, { exec, suite, out, logs, env }) {
 async function measure(context) {
   const { suite, databaseEnv } = context;
   const baseline = await runCore('baseline', { ...context, env: databaseEnv });
-  if (!GREEN.includes(baseline.status)) return roundVerdict({ baseline, mutant: null });
+  if (!isGreen(baseline.status)) return roundVerdict({ baseline, mutant: null });
   const file = join(suite, 'app_src', trialBug.file);
   writeFileSync(file, applyBug(readFileSync(file, 'utf8'), trialBug));
   const mutant = await runCore('mutant', { ...context, env: { ...databaseEnv, QA_ALLOW_DIRTY_APP: '1' } });
@@ -114,10 +132,11 @@ export async function runRound({ inputs, paths, exec, now }) {
   }
 
   // From here on the round must end with a verdict, even after a crash: without one it would run again and repeat the
-  // tests (R8).
+  // tests (R8). Written first for the case that GitHub kills this process; the real verdict replaces it.
+  writeJson(join(out, 'verdict.json'), UNFINISHED_ROUND);
   const measured = await guard(() => measure(context), join(logs, 'error.log'));
   const crashed = measured === 1;
-  let verdict = crashed ? { state: 'infra_fail', caughtBy: [] } : measured;
+  let verdict = crashed ? UNFINISHED_ROUND : measured;
 
   const summary = buildSummary({
     round: roundId,
@@ -133,7 +152,7 @@ export async function runRound({ inputs, paths, exec, now }) {
   if (problems.length > 0) {
     writeFileSync(join(logs, 'error.log'), `${problems.join('\n')}\n`, { flag: 'a' });
     logStep('summary', 'invalid', { problems: problems.length });
-    verdict = { state: 'infra_fail', caughtBy: [] };
+    verdict = UNFINISHED_ROUND;
   } else {
     writeJson(join(out, 'summary.json'), summary);
   }

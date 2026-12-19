@@ -20,3 +20,8 @@
 - [ ] `node C:\git\tools\plan-check\check.mjs` → bez FAIL.
 
 ## Výsledek
+První průchod 2026-12-19: nálezy k opravě → krok 5a. Po něm zopakovat kontrolu nad změnami kroku 5a a uzavřít. Důkazy zatím:
+- P2, R1: `tests/verdict.test.js` (`round-without-green-baseline-has-no-verdict`), `tests/round.test.js` (červený čistý běh). P5, R2: `verdict-caught-requires-pass-then-fail`, kolo 1 (běh 50451349069). P6: „every state can be reached and is final“.
+- P9 (část), R4, R13: `public-outputs-have-no-mutant-details`, `tests/exec.test.js`, `tests/log-check.test.js`, `log-check` v kole 1 (0 značek). R9: `no-write-access-to-other-repos`.
+- „Kde to nejspíš selže“: 1 `exec.test.js` a kolo 1; 2 a 3 `verdict.test.js`; 4 `round.test.js` a běh 50454831651; 5 sonda v kroku 2.
+- Vědomě neřešíme: kontrola úplnosti druhého běhu zahrnuje i testy, které na čisté kopii neprošly (tak to určuje architektura, krok 5); datum sady se čte i s případným varováním Gitu; `log-check` čte nejvýš 100 jobů a i starší pokusy téhož běhu; zákazy v `.claude/settings.json` nejsou úplné (část 6); druhý pokus přepíše logy prvního.

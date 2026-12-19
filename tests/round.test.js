@@ -6,6 +6,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LIMIT_MINUTES } from '../runner/round.mjs';
 import { summaryProblems } from '../src/public-summary.js';
 
 const MARKER = 'QA-TRIAL-MARKER-5c1e';
@@ -56,7 +57,11 @@ test('a caught bug: verdict, summary, records and logs; the same round again doe
   assert.ok(!readFileSync(out(root, 'summary.json'), 'utf8').includes(MARKER));
   assert.equal(json(out(root, 'baseline-record.json')).tests.length, 2);
   assert.equal(json(out(root, 'mutant-record.json')).tests[1].status, 'failed');
-  assert.deepEqual(readdirSync(out(root, 'logs')).sort(), ['baseline.log', 'mutant.log', 'setup.log', 'suite-date.log']);
+  assert.deepEqual(readdirSync(out(root, 'logs')).sort(), ['baseline-build.log', 'baseline.log', 'mutant-build.log', 'mutant.log', 'setup.log', 'suite-date.log']);
+  assert.equal(readFileSync(out(root, 'logs/baseline-build.log'), 'utf8'), 'build 1\n');
+  assert.equal(readFileSync(out(root, 'logs/mutant-build.log'), 'utf8'), 'build 2\n');
+  assert.equal(json(out(root, 'mutant-result.json')).status, 'test_fail');
+  assert.ok(first.suiteRuns.every((c) => c.timeoutMs > 0), 'a run of the tests needs a time limit');
   assert.deepEqual(first.suiteRuns.map((c) => c.dirty), [null, '1'], 'only the second run may test a changed app');
 
   record(root, 1);
@@ -140,6 +145,31 @@ test('a crash after the clean run started is final infra_fail, so no test runs t
   assert.ok(readFileSync(out(root, 'logs/error.log'), 'utf8').length > 0);
   record(root, 1);
   assert.match(round(root, { attempt: '2', baseline: GREEN, mutant: RED }).output, /^round: skipped$/m);
+});
+
+test('a round killed in the middle of the tests already has the final infra_fail', () => {
+  for (const plan of [{ baseline: 'killed', mutant: RED }, { baseline: GREEN, mutant: 'killed' }]) {
+    const root = workspace();
+    assert.equal(round(root, plan).code, 9);
+    assert.deepEqual(json(out(root, 'verdict.json')), { state: 'infra_fail', caughtBy: [] });
+    record(root, 1);
+    assert.match(round(root, { attempt: '2', baseline: GREEN, mutant: RED }).output, /^round: skipped$/m);
+  }
+});
+
+test('a run of the tests over its time limit is infra_fail with a summary', () => {
+  const root = workspace();
+  const result = round(root, { baseline: GREEN, mutant: 'timeout' });
+  assert.equal(result.code, 0);
+  assert.match(result.output, /^mutant: timeout /m);
+  assert.equal(json(out(root, 'verdict.json')).state, 'infra_fail');
+  assert.equal(json(out(root, 'summary.json')).state, 'infra_fail');
+});
+
+test('the limit of the job leaves at least 15 minutes for the preparation', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/round.yml', import.meta.url), 'utf8');
+  const job = Number(workflow.match(/^  measure:[\s\S]*?timeout-minutes: (\d+)/m)[1]);
+  assert.ok(job >= LIMIT_MINUTES.baseline + LIMIT_MINUTES.mutant + 15);
 });
 
 test('a summary that does not pass the check is not written and the round is infra_fail', () => {

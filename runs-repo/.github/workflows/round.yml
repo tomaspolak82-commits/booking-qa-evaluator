@@ -29,9 +29,10 @@ on:
 
 permissions: {}
 
-# At most one round runs at a time, the next one waits.
+# At most one round runs at a time, the next ones wait. Without queue: max a third one would cancel the waiting one.
 concurrency:
   group: round
+  queue: max
   cancel-in-progress: false
 
 jobs:

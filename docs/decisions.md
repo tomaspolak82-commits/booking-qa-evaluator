@@ -76,9 +76,16 @@
 - **Co to stojí, když je to špatně:** skóre na stránce přijde později (asi po měsíci ostrých kol); bez kritika může podezřelý verdikt projít, pokud ho Tomáš ve vzorku nepotká.
 - **Přehodnotit:** po 10 ostrých kolech (kritik); když jádro pokrývá méně než 8 oblastí (spec oddíl 8).
 
-## 2026-12-19 Zkušební kola v architektuře, měření a zápis ve dvou jobech
+## 2026-12-19 Zkušební kola v architektuře, měření a zápis ve dvou jobech (třetí job viz další zápis)
 
 - **Co:** (1) zkušební kolo píše do `trials/<id>/` a jeho chyba leží veřejně v `config/trial-bug.json`; session evaluatoru smí číst `trials/`, logy a artefakty zkušebních běhů (Tomáš souhlasil 2026-12-17, doplněny Díly a A11). (2) Měření je jeden job bez tokenu pro zápis, záznam ukládá job `record`. (3) Soukromé repo se stahuje výslovně z `main`. (4) Pád skriptu po začátku čistého běhu je konečný `infra_fail`.
 - **Proč:** (1) bez čtení zkušebních dat by nešlo na PC ověřit, že kolo funguje. (3) `actions/checkout` bez `ref` bere commit z doby spuštění (ověřeno ve zdroji akce v7), takže druhé spuštění stejného kola čekající ve frontě by verdikt prvního nevidělo a testy zopakovalo. (4) Kolo bez verdiktu by se smělo pustit znovu, a to R8 zakazuje.
 - **Co to stojí, když je to špatně:** chyba ve skriptu kola může stát platné kolo, protože se neopakuje; zkušební chyba je veřejná, proto ji ostré kolo nesmí použít.
 - **Přehodnotit:** když ostrá kola opakovaně končí `infra_fail` z pádu skriptu.
+
+## 2026-12-19 Kolo přežije násilné ukončení a měření nevidí dřívější chyby (kontrola části 1)
+
+- **Co:** (1) `verdict.json` se stavem `infra_fail` se zapíše už před čistým během, skutečný verdikt ho přepíše. (2) Čistý běh má limit 20 minut, běh s chybou 80, job `measure` 115 (dřív 45). (3) `measure` stahuje ze soukromého repa jen `verdict.json` svého kola. (4) Do záznamu jde i výstup sestavení aplikace a `result.json` sady. (5) Zápis do soukromého repa si před pushem stáhne cizí změny a zkusí to třikrát. (6) Fronta kol má `queue: max`. (7) Architektura popisuje i třetí job `log-check`, který vznikl v kroku 5.
+- **Proč:** (1) bez verdiktu by se kolo smělo pustit znovu a testy zopakovat (R8). (2) chyba, která rozbije většinu stránek, může 148 testů držet po 30 sekundách, tedy 74 minut; se starým limitem by výrazně chycená chyba skončila bez verdiktu. (3) job pouští kód sady, ke kterému mají přístup její agenti. (6) bez ní GitHub nechá čekat jen jedno kolo a další ho zruší (dokumentace GitHubu, ověřeno 2026-12-19).
+- **Co to stojí, když je to špatně:** kolo, které se zasekne, spotřebuje až 115 minut místo 45; běžné kolo trvá dál asi 14.
+- **Přehodnotit:** když běh s chybou narazí na limit 80 minut.

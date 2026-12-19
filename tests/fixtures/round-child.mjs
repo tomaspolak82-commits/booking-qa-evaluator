@@ -1,7 +1,7 @@
 // Runs one round of runner/round.mjs with a fake exec, so a test can read everything the process prints.
 // Arguments: root folder, JSON with { roundId, attempt, mode, suiteCommit, fail, baseline, mutant, suiteDate }.
 // baseline and mutant: { status, tests, reportErrors } written as the suite writes them, 'nothing' (no files),
-// or 'broken' (result.json is not JSON). fail: text of the preparation command that ends with code 1.
+// 'broken' (result.json is not JSON), 'timeout' (exec stopped it) or 'killed' (the whole process ends in the middle). fail: text of the preparation command that ends with code 1.
 // Every call of exec is appended to <root>/calls.jsonl.
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,11 +14,11 @@ const reports = join(paths.suite, 'reports');
 const MARKER = 'QA-TRIAL-MARKER-5c1e';
 let runs = 0;
 
-async function exec(command, args, { cwd, env, logFile }) {
+async function exec(command, args, { cwd, env, logFile, timeoutMs }) {
   const line = [command, ...args].join(' ');
   appendFileSync(
     join(root, 'calls.jsonl'),
-    `${JSON.stringify({ line, cwd, dirty: env?.QA_ALLOW_DIRTY_APP ?? null, password: env?.PGPASSWORD ?? null })}\n`,
+    `${JSON.stringify({ line, cwd, dirty: env?.QA_ALLOW_DIRTY_APP ?? null, password: env?.PGPASSWORD ?? null, timeoutMs: timeoutMs ?? null })}\n`,
   );
   if (line.startsWith('git log')) {
     writeFileSync(logFile, `${plan.suiteDate ?? '2026-12-18'}\n`);
@@ -32,7 +32,11 @@ async function exec(command, args, { cwd, env, logFile }) {
   // The second run must see the bug in the app, the first one must not.
   const app = readFileSync(join(paths.suite, 'app_src/src/texts/cs.ts'), 'utf8');
   if (app.includes(MARKER) !== (runs === 2)) throw new Error('the app is in a wrong state');
-  mkdirSync(reports, { recursive: true });
+  // The suite keeps the output of the build only here.
+  mkdirSync(join(reports, 'runs', `run-${runs}`), { recursive: true });
+  writeFileSync(join(reports, 'runs', `run-${runs}`, 'build.log'), `build ${runs}\n`);
+  if (run === 'killed') process.exit(9);
+  if (run === 'timeout') return { code: null, error: 'timeout', durationMs: 1 };
   if (run === 'nothing') return { code: 1, durationMs: 1 };
   if (run === 'broken') {
     writeFileSync(join(reports, 'result.json'), `not json ${MARKER}`);

@@ -15,6 +15,14 @@ const FAILED = ['failed', 'timedOut'];
 // it apart from a broken environment. A port that is already used has another message and stays infra_fail.
 const SERVER_DID_NOT_START = /(Process from|Timed out waiting \d+ms from) config\.webServer/;
 
+// Result of a round that began its tests and could not finish them.
+export const UNFINISHED_ROUND = { state: 'infra_fail', caughtBy: [] };
+
+// Only a green clean run allows the run with the bug (R1).
+export function isGreen(status) {
+  return GREEN.includes(status);
+}
+
 export function isFinal(state) {
   return STATES.includes(state);
 }
@@ -29,7 +37,7 @@ function checkRun(name, run) {
       typeof test.id === 'string' && TEST_STATUSES.includes(test.status) && TEST_STATUSES.includes(test.expectedStatus);
     if (!valid) throw new TypeError(`${name}: a test has an invalid id, status or expectedStatus`);
   }
-  if (GREEN.includes(run.status) && run.tests.length === 0) throw new TypeError(`${name}: a green run has no tests`);
+  if (isGreen(run.status) && run.tests.length === 0) throw new TypeError(`${name}: a green run has no tests`);
 }
 
 // baseline: run on the clean app, mutant: run on the app with the bug; null when the run did not happen.

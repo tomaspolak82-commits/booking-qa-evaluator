@@ -55,6 +55,16 @@ test('exec: missing program returns code null and error, details only in log fil
   assert.ok(readFileSync(logFile, 'utf8').includes('definitely-not-a-program-5c1e'));
 });
 
+test('exec: a child over the time limit is stopped with everything it started', async () => {
+  const { out, logFile } = runChild('timeout');
+  const result = JSON.parse(out.stdout);
+  assert.equal(result.code, null);
+  assert.equal(result.error, 'timeout');
+  assert.ok(result.durationMs < 3000);
+  await new Promise((resolve) => setTimeout(resolve, 3500));
+  assert.equal(readFileSync(logFile, 'utf8').includes('late'), false);
+});
+
 function runScript(code) {
   return spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' });
 }

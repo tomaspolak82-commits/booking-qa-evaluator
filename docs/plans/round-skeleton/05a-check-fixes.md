@@ -1,0 +1,23 @@
+# Krok 5a: Opravy po kontrole celku
+
+**Cíl:** kolo má konečný výsledek i po násilném ukončení, jeho záznam stačí k dohledání příčiny a měření nevidí dřívější chyby.
+**Plní:** P2, P5, P6, P9
+**Soubory:** změnit `runner/exec.mjs`, `runner/round.mjs`, `src/verdict.js`, `.github/workflows/round.yml`, `runs-repo/.github/workflows/round.yml`, `docs/architecture.md`, `docs/decisions.md`, `docs/roadmap.md`; testy `tests/exec.test.js`, `tests/round.test.js`, `tests/workflows.test.js` a jejich `tests/fixtures/`.
+**Přebírá:** nálezy `critic` a `/code-review` z kroku 6 (2026-12-19).
+**Předává:** `run(…, { timeoutMs })` vrací `error: 'timeout'`; `LIMIT_MINUTES` z `runner/round.mjs`; `isGreen`, `UNFINISHED_ROUND` z `src/verdict.js`; v záznamu kola navíc `<běh>-result.json` a `logs/<běh>-build.log`.
+
+## Postup
+- [x] Předběžný `verdict.json`, časové limity běhů, výstup sestavení v záznamu, rozhodnutí o zeleném běhu v `src/`; testy napřed.
+- [x] `round.yml`: jen verdikt svého kola, opakovaný zápis, limit jobu; volající workflow: `queue: max`.
+- [x] Architektura, rozhodnutí, roadmapa.
+- [ ] Tomáš: „pushni“ pro toto repo.
+- [ ] Soukromé repo: `round.yml` nahradit obsahem `runs-repo/.github/workflows/round.yml` přes web GitHubu (Výsledek kroku 5) a porovnat hash blobu.
+- [ ] Tomáš: ručně spustit kolo 2, `attempt` 1, `mode` trial, `suite_commit` = aktuální `main` repa QA Suite.
+
+## Hotovo, když
+- [x] `npm test` → 88 pass, 0 fail na Windows i na Linuxu (kontejner `node:24.16.0`).
+- [ ] GitHub přijme volající workflow s `queue: max` (`actionlint` volbu zatím nezná, dokumentace GitHubu ano).
+- [ ] Kolo 2: `trials/2/verdict.json` má `state` `caught`, `log-check` napíše `markers=0`, v `trials/2/logs/` jsou `baseline-build.log` a `mutant-build.log`.
+
+## Výsledek
+(vyplní se po kole 2)

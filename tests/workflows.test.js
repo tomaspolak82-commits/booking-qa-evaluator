@@ -103,7 +103,7 @@ function checkCheckouts({ path, text }) {
   return findings;
 }
 
-const PUSH = 'git push --quiet origin HEAD:main';
+const PUSH = 'git pull --quiet --rebase origin main && git push --quiet origin HEAD:main && exit 0';
 
 function checkPushes({ path, text }) {
   const findings = [];
@@ -127,6 +127,20 @@ function checkPin({ path, text }) {
     else if (valueOf(job.lines, 'evaluator_commit') !== pin) findings.push(`${path} ${job.name}: evaluator_commit is not the pin`);
   }
   return findings;
+}
+
+// The measuring job runs the code of the suite and the app: of the private repository it may see only the verdict of
+// its own round, never earlier bugs.
+function checkMeasureSparse({ path, text }) {
+  if (path !== `${PUBLIC}round.yml`) return [];
+  const measure = jobsOf(text).find((job) => job.name === 'measure');
+  const own = stepsOf(measure).filter(
+    (step) => valueOf(step, 'uses')?.startsWith('actions/checkout@') && valueOf(step, 'repository') === undefined,
+  );
+  const sparse = (step) =>
+    valueOf(step, 'sparse-checkout') === '/trials/${{ inputs.round_id }}/verdict.json' &&
+    valueOf(step, 'sparse-checkout-cone-mode') === 'false';
+  return own.length === 1 && own.every(sparse) ? [] : [`${path} measure: checks out more than the verdict of the round`];
 }
 
 // A value put into a script by an expression would run as code.
@@ -165,12 +179,13 @@ test('no-write-access-to-other-repos', () => {
 });
 
 test('the caller passes the commit it is pinned to', () => assert.deepEqual(files.flatMap(checkPin), []));
+test('the measuring job sees only the verdict of its own round', () => assert.deepEqual(files.flatMap(checkMeasureSparse), []));
 test('inputs never get into the text of a script', () => assert.deepEqual(files.flatMap(checkScripts), []));
 test('shared workflows start only by workflow_call', () => assert.deepEqual(files.flatMap(checkTrigger), []));
 
-test('rounds never run at the same time and are never cancelled', () => {
+test('rounds never run at the same time and a waiting one is never cancelled', () => {
   const { lines } = block(linesOf(caller.text), 'concurrency');
-  assert.deepEqual(lines.map((line) => line.text), ['group: round', 'cancel-in-progress: false']);
+  assert.deepEqual(lines.map((line) => line.text), ['group: round', 'queue: max', 'cancel-in-progress: false']);
 });
 
 // --- Planted violations ---------------------------------------------------------
@@ -189,6 +204,7 @@ const PLANTED = [
   ['persist-credentials left out', checkCheckouts, called, '          persist-credentials: false\n', ''],
   ['another repository in the storing job', checkCheckouts, called, 'persist-credentials: true', `repository: ${OWNER}/booking-qa-suite`],
   ['rounds from the moment of the dispatch', checkCheckouts, called, '          ref: main\n', ''],
+  ['whole private repository in the measuring job', checkMeasureSparse, called, /^ *sparse-checkout: .*\n/m, ''],
   ['push from the measuring job', checkPushes, called, 'run: node evaluator/runner/round.mjs', 'run: git -C suite push'],
   ['push to another address', checkPushes, called, PUSH, `git push https://github.com/${OWNER}/massage-booking`],
   ['another evaluator_commit than the pin', checkPin, caller, /evaluator_commit: \w{40}/, `evaluator_commit: ${'0'.repeat(40)}`],
