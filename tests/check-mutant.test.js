@@ -18,8 +18,8 @@ test('R14 every-generated-mutant-is-recorded: onMade gets the paid bug once, bef
   const { costUsd, madeBy, ...rest } = seen[0].made;
   near(costUsd, ceiling(calls[0], model, limits.generateTokens) + 0.01);
   assert.equal(madeBy.model, second.id);
-  assert.deepEqual(rest, { mutant: bug, problems: [], checked: false, checkedBy: null, skipped: [{ role: 'bug', model: model.id, reason: 'api_unavailable' }] });
-  assert.deepEqual([result.problems, result.checked, result.skipped.length], [[], true, 2]);
+  assert.deepEqual(rest, { mutant: bug, problems: [], checked: false, checkedBy: null, skipped: [{ role: 'bug', model: model.id, reason: 'api_unavailable' }], calls: 2 });
+  assert.deepEqual([result.problems, result.checked, result.skipped.length, result.calls], [[], true, 2, 4]);
 });
 
 test('R14 every-generated-mutant-is-recorded: onMade gets also a bug that is not valid', async () => {
@@ -47,12 +47,12 @@ test('a bug made by the only model that could check it is kept, not lost', async
 
 // --- The check alone ---------------------------------------------------------
 
-const check = (fetch, change = {}) => checkMutant({ models, sources, mutant: bug, madeBy: MADE, keys: KEYS, fetch, limits, ...change });
+const check = (fetch, change = {}) => checkMutant({ models, sources, mutant: bug, madeBy: MADE, keys: KEYS, fetch, limits, budgetUsd: limits.roundUsd, callsLeft: limits.roundCalls, ...change });
 
 test('R15 retry-reuses-prepared-mutant: the check of a stored bug can be finished, with the price of the check only', async () => {
   for (const [causes, problems] of [[true, []], [false, ['not_confirmed']]]) {
     const { fetch, calls } = fake(() => reply(chat({ causes }, { cost: 0.002, version: CHECKED.version })));
-    assert.deepEqual(await check(fetch), { problems, checked: true, costUsd: 0.002, checkedBy: CHECKED, skipped: [] });
+    assert.deepEqual(await check(fetch), { problems, checked: true, costUsd: 0.002, checkedBy: CHECKED, skipped: [], calls: 1 });
     assert.deepEqual(calls.map(({ body }) => body.model), [second.id]);
   }
 });
@@ -61,7 +61,7 @@ test('an outage or a wrong key is in the problems, and the family of the maker i
   for (const [status, kind] of [[503, 'api_unavailable'], [401, 'config_error']]) {
     const { fetch, calls } = fake(down(status));
     const { costUsd, ...result } = await check(fetch);
-    assert.deepEqual(result, { problems: [kind], checked: false, checkedBy: null, skipped: [{ role: 'check', model: second.id, reason: kind }] });
+    assert.deepEqual(result, { problems: [kind], checked: false, checkedBy: null, skipped: [{ role: 'check', model: second.id, reason: kind }], calls: 1 });
     near(costUsd, ceiling(calls[0], second, limits.checkTokens));
     assert.equal(calls.length, 1);
   }
@@ -74,6 +74,8 @@ test('a check that cannot work is found before the first call and costs nothing'
     'a missing file': { sources: {} },
     'an unknown maker': { madeBy: null },
     'no bug': { mutant: null },
+    'no budget': { budgetUsd: undefined },
+    'no number of calls': { callsLeft: undefined },
   };
   for (const [name, change] of Object.entries(setups)) {
     const { fetch, calls } = fake();

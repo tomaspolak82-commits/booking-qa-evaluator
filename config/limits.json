@@ -4,6 +4,8 @@
   "checkTokens": 8000,
   "timeoutMs": 180000,
   "inputChars": 400000,
+  "roundUsd": 2,
+  "roundCalls": 30,
   "budgetUsd": 5,
   "minutes": 1000
 }

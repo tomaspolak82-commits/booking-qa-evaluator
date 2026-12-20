@@ -35,20 +35,21 @@ const STAND_IN = 'stand-in';
 // code of the service, missing when no answer came. Returns the exit code, 1 when any model did not answer.
 export async function checkModels({ models, limits, keys, fetch, log }) {
   const results = [];
+  const spent = () => results.reduce((sum, { costUsd }) => sum + costUsd, 0);
   for (const [i, model] of models.entries()) {
     for (const role of model.roles) {
-      const { code, answered, http, costUsd } = await ask({ model, role, limits, keys, fetch });
+      const { code, answered, http, costUsd } = await ask({ model, role, limits, keys, fetch, budgetUsd: limits.budgetUsd - spent() });
       results.push({ answered, costUsd });
       log(`role ${role}`, code, { model: i + 1, answered: Number(answered), ...(http !== null && { http }), cost: rounded(costUsd) });
     }
   }
   const answered = results.filter((result) => result.answered).length;
-  const cost = rounded(results.reduce((sum, { costUsd }) => sum + costUsd, 0));
+  const cost = rounded(spent());
   log('model-check', answered === results.length ? 'done' : 'failed', { roles: results.length, answered, cost });
   return answered === results.length ? 0 : 1;
 }
 
-async function ask({ model, role, limits, keys, fetch }) {
+async function ask({ model, role, limits, keys, fetch, budgetUsd }) {
   let http = null;
   // The other role is played by a ready answer, so only the call of the checked model goes out. It is on the same route:
   // a key missing for another service must not be blamed on this model.
@@ -60,7 +61,9 @@ async function ask({ model, role, limits, keys, fetch }) {
     return response;
   };
   try {
-    const result = await generateMutant({ ...REQUEST, models: [{ ...model, roles: [role] }, partner], limits, keys, fetch: watched });
+    const result = await generateMutant({
+      ...REQUEST, models: [{ ...model, roles: [role] }, partner], limits, keys, fetch: watched, budgetUsd, callsLeft: limits.roundCalls,
+    });
     const by = role === 'bug' ? result.madeBy : result.checkedBy;
     return { code: result.problems.join(' ') || 'ok', answered: by?.model === model.id, http, costUsd: result.costUsd };
   } catch (error) {

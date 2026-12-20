@@ -4,7 +4,7 @@ import { callModel, priceOf } from './model-call.mjs';
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 
-export const askGemini = ({ model, system, user, schema, maxTokens, key, fetch, limits }) =>
+export const askGemini = ({ model, system, user, schema, maxTokens, key, fetch, limits, budgetUsd }) =>
   callModel({
     url: `${ENDPOINT}/${model.id}:generateContent`,
     headers: { 'x-goog-api-key': key }, // never in the address, which may be logged
@@ -22,6 +22,7 @@ export const askGemini = ({ model, system, user, schema, maxTokens, key, fetch, 
     read: (answer) => read(answer, model.maxPrice),
     fetch,
     limits,
+    budgetUsd,
   });
 
 // A refused prompt has no candidates, a refused or cut answer has another finishReason than STOP.

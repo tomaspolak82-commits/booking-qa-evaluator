@@ -27,7 +27,7 @@ async function ask(respond, change = {}) {
     calls.push({ url, options });
     return respond(options);
   };
-  const result = askGemini({ model, system: 'rules', user: 'question', schema, maxTokens: TOKENS, key: KEY, fetch, limits, ...change });
+  const result = askGemini({ model, system: 'rules', user: 'question', schema, maxTokens: TOKENS, key: KEY, fetch, limits, budgetUsd: limits.roundUsd, ...change });
   return { calls, outcome: await result.catch((error) => error) };
 }
 const ceiling = ({ options }) => (options.body.length / 2 * 2 + TOKENS * 10) / 1e6;

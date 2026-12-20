@@ -3,26 +3,30 @@ import { apiFailure } from '../src/api-failure.js';
 
 // Says only what kind of failure it is, its code and the price: the text of the service may contain the prompt or the bug.
 // `skipped` lists the models that did not answer, [{ role, model, reason }]; null when it is not known who was asked.
+// `calls` is how many requests were sent; an error of one call leaves it at 0, they are counted in `generate.mjs`.
 export class ApiError extends Error {
-  constructor(kind, status, costUsd, skipped = null) {
+  constructor(kind, status, costUsd, skipped = null, calls = 0) {
     super(`${kind}, status ${status}, cost ${costUsd} USD`);
     this.name = 'ApiError';
     this.kind = kind;
     this.status = status;
     this.costUsd = costUsd;
     this.skipped = skipped;
+    this.calls = calls;
   }
 }
 
 // Returns { value, version, costUsd }, where an unreadable answer has the value null. A failed call throws ApiError.
+// A call that could cost more than `budgetUsd` is not sent and throws the kind 'budget_stop'.
 // `version` is the model behind the name of the family, null when the service does not say it.
 // `read` takes what the service answered (null when nothing readable came) and returns { text, version, costUsd, error, refused }:
 // text only from a finished answer, costUsd undefined when the service does not say it, error with the code of the failure.
-export async function callModel({ url, headers, body, maxTokens, maxPrice, read, fetch, limits }) {
+export async function callModel({ url, headers, body, maxTokens, maxPrice, read, fetch, limits, budgetUsd }) {
   const sent = JSON.stringify(body);
   if (sent.length > limits.inputChars) throw new ApiError('config_error', null, 0);
   // The most the call can cost (R19), counting two characters of the input as a token.
   const ceiling = priceOf(sent.length / 2, maxTokens, maxPrice);
+  if (!(ceiling <= budgetUsd)) throw new ApiError('budget_stop', null, 0); // also when the budget is missing
 
   const { status, answer } = await send({ url, headers, body: sent, fetch, timeoutMs: limits.timeoutMs });
   const { text, version: name, costUsd: cost, error, refused } = read(answer);

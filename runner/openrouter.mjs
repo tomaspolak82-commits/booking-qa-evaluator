@@ -6,7 +6,7 @@ const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 // The code 403 covers a wrong key and also a model that refuses to answer; another model may help with the second one.
 const NO_ANSWER = new Set(['refusal', 'content_policy_violation', 'max_tokens_exceeded']);
 
-export const askOpenRouter = ({ model, system, user, name, schema, maxTokens, key, fetch, limits }) =>
+export const askOpenRouter = ({ model, system, user, name, schema, maxTokens, key, fetch, limits, budgetUsd }) =>
   callModel({
     url: ENDPOINT,
     headers: { Authorization: `Bearer ${key}` },
@@ -22,6 +22,7 @@ export const askOpenRouter = ({ model, system, user, name, schema, maxTokens, ke
     read,
     fetch,
     limits,
+    budgetUsd,
   });
 
 function read(answer) {

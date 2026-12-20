@@ -19,14 +19,23 @@ Architektura chce před kolem rezervovat nejhorší cenu tří pokusů podle `ma
 - Zkouška modelů a ověření modelů předávají `limits.roundCalls` na každý pokus zvlášť; počet pokusů mají pevný.
 
 ## Postup
-- [ ] Testy napřed: drahý model se přeskočí a levnější odpoví; nevejde se žádný → `budget_stop` bez volání; cena výroby se odečte před kontrolou; útrata nikdy nepřesáhne `budgetUsd`, ani když služba cenu nevrátí; chybějící `budgetUsd` → `config_error`. Pro počet volání: s `callsLeft: 1` se po výrobě kontrola nezavolá a chyba se vrátí s `budget_stop`; s `callsLeft: 0` žádné volání a `budget_stop`; `calls` počítá i volání, která selhala, a nepočítá přeskočené modely; chybějící `callsLeft` → `config_error`.
-- [ ] Kód podle Rozhodnuto.
-- [ ] Architektura (rezervace v oddílu n8n, stav `budget_stop`, strop volání) a zápis o ceně do `docs/decisions.md`; strop volání tam už je.
+- [x] Testy napřed: drahý model se přeskočí a levnější odpoví; nevejde se žádný → `budget_stop` bez volání; cena výroby se odečte před kontrolou; útrata nikdy nepřesáhne `budgetUsd`, ani když služba cenu nevrátí; chybějící `budgetUsd` → `config_error`. Pro počet volání: s `callsLeft: 1` se po výrobě kontrola nezavolá a chyba se vrátí s `budget_stop`; s `callsLeft: 0` žádné volání a `budget_stop`; `calls` počítá i volání, která selhala, a nepočítá přeskočené modely; chybějící `callsLeft` → `config_error`.
+- [x] Kód podle Rozhodnuto.
+- [x] Architektura (rezervace v oddílu n8n, stav `budget_stop`, strop volání) a zápis o ceně do `docs/decisions.md`; strop volání tam už je.
 
 ## Hotovo, když
-- [ ] testy z Postupu zelené a před změnou kódu selhaly
-- [ ] skriptem na skutečných souborech aplikace: ve všech 13 oblastech se tři nejhorší pokusy s hlavními modely vejdou do `roundUsd`
-- [ ] test: tři nejdelší pokusy se všemi modely z `config/models.json` se vejdou do `roundCalls`
-- [ ] `npm test` → 0 fail
+- [x] testy z Postupu zelené a před změnou kódu selhaly
+- [x] skriptem na skutečných souborech aplikace: ve všech 13 oblastech se tři nejhorší pokusy s hlavními modely vejdou do `roundUsd`
+- [x] test: tři nejdelší pokusy se všemi modely z `config/models.json` se vejdou do `roundCalls`
+- [x] `npm test` → 0 fail
 
 ## Výsledek
+2026-12-20: obě funkce berou povinné `budgetUsd` a `callsLeft` a vracejí `calls`. Testy na starém kódu selhaly (16), po změně `npm test` → 300 pass, 0 fail.
+
+Měření na souborech aplikace (`2566264`), všech 13 oblastí, oba modely jako první, služba nikdy neřekne cenu, zdůvodnění chyby 60 000 znaků, pokyn 10 000 znaků (skutečný pokyn je tajný, délka je předpoklad): tři nejhorší pokusy nejvýš 1,69 USD, s 10 dřívějšími chybami v oblasti 1,77, s 30 1,92, se 40 2,00. Skript byl jednorázový, v repu není.
+
+Odchylky:
+- Testy stropu jsou v novém `tests/round-budget.test.js`, protože `tests/generate.test.js` má skoro 400 řádků. Změnily se i `runner/openrouter.mjs`, `runner/gemini.mjs` (předávají `budgetUsd`) a `tests/gemini.test.js`.
+- Záporné `budgetUsd` je platné a znamená `budget_stop`, ne `config_error`: služba může naúčtovat víc, než se čekalo, a zbytek kola pak vyjde pod nulu.
+- Nález (střední): při trvalém výpadku dojde strop ceny dřív než strop volání, po 3 až 5 spuštěních kola. Řeší krok 7, do ostrých kol se nedostane.
+- `budget_stop` má přednost i před `config_error`; vadný klíč je dál vidět ve `skipped`.

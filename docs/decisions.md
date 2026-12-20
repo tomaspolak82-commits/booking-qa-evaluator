@@ -198,5 +198,12 @@
 
 - **Co:** vedle stropu ceny 2 USD smí jedno kolo včetně všech opakování poslat nejvýš 30 volání modelů. Po vyčerpání skončí `budget_stop` a neopakuje se. Postaví se v krocích 6c a 7 části 2.
 - **Proč:** výpadek modelů se nepočítá jako pokus (P4), opakování po výpadku proto omezovaly jen peníze a 2 hodiny. Tři pokusy se všemi zálohami mají nejvýš 18 volání, zbytek je rezerva na výpadky.
-- **Co to stojí, když je to špatně:** při výpadku kratším než 2 hodiny může kolo skončit dřív, než se služba vzpamatuje (P7). Kolo, kterému neodpoví žádný výrobce, stojí 3 volání, strop tedy stačí asi na 10 takových spuštění; pauzy mezi nimi určí část 3.
+- **Co to stojí, když je to špatně:** při výpadku kratším než 2 hodiny může kolo skončit dřív, než se služba vzpamatuje (P7). Kolo, kterému neodpoví žádný výrobce, stojí 3 volání, strop tedy stačí asi na 10 takových spuštění (dnes jen na 3 až 5, protože odmítnutá volání se počítají nejvyšší cenou a dřív dojde strop 2 USD; opraví krok 7); pauzy mezi nimi určí část 3.
 - **Přehodnotit:** když na strop narazí kolo, které by jinak doběhlo, nebo když přibude model.
+
+## 2026-12-20 Strop ceny jednoho kola 2 USD (změna rezervace v architektuře)
+
+- **Co:** n8n si před kolem rezervuje `limits.roundUsd` = 2 USD místo trojnásobku `maxCostUsd`. Strop hlídá kód před každým voláním: model, jehož nejvyšší možná cena se nevejde do zbytku, se přeskočí (`budget_stop`) a zkusí se další. Měsíční strop 5 USD se nemění.
+- **Proč:** součet nejhorších cen všech modelů včetně záloh vyšel pro tři pokusy na 3,88 až 6,31 USD, v 9 ze 13 oblastí by se kolo nikdy nespustilo. Změřeno po stavbě na souborech aplikace (`2566264`): tři nejhorší pokusy s hlavními modely stojí nejvýš 1,69 USD, s 30 dlouhými dřívějšími chybami v oblasti 1,92 USD.
+- **Co to stojí, když je to špatně:** dražší záloha se při výpadku nemusí vejít a kolo skončí bez měření. Se zhruba 40 dlouhými dřívějšími chybami v jedné oblasti se nejhorší případ dostane přesně na strop; běžný pokus stojí 0,03 až 0,11 USD, takže se to projeví jen při výpadcích. Cenu nad horní mez, kterou by služba sama naúčtovala, kód zastaví až u dalšího volání.
+- **Přehodnotit:** když kolo skončí `budget_stop`, při zdražení modelů, nebo když v některé oblasti bude 30 chyb.

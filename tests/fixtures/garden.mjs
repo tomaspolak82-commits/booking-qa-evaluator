@@ -45,7 +45,7 @@ export function fake(...answers) {
 }
 
 export const run = (fetch, change = {}) =>
-  generateMutant({ models, area, sources, earlier: [], used: [], prompt: PROMPT, keys: KEYS, fetch, limits, ...change });
+  generateMutant({ models, area, sources, earlier: [], used: [], prompt: PROMPT, keys: KEYS, fetch, limits, budgetUsd: limits.roundUsd, callsLeft: limits.roundCalls, ...change });
 
 export async function failure(promise) {
   try {

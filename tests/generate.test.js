@@ -69,7 +69,7 @@ const refusal = (status = 403) => () =>
 
 test('a valid bug that the other model confirmed, with the versions that answered', async () => {
   const { costUsd, ...result } = await run(fake(() => reply(chat(bug)), yes).fetch);
-  assert.deepEqual(result, { mutant: bug, problems: [], checked: true, madeBy: MADE, checkedBy: CHECKED, skipped: [] });
+  assert.deepEqual(result, { mutant: bug, problems: [], checked: true, madeBy: MADE, checkedBy: CHECKED, skipped: [], calls: 2 });
   near(costUsd, 0.012);
 });
 
@@ -219,11 +219,17 @@ test('a setup that cannot work is found before the first call and costs nothing'
     'used bugs that are not a list': { used: 'a fingerprint' },
     'no list of the earlier bugs': { earlier: undefined },
     'onMade that cannot be called': { onMade: 'x' },
+    'no budget': { budgetUsd: undefined },
+    'a budget that is not a number': { budgetUsd: '2' },
+    'a budget that is NaN': { budgetUsd: NaN },
+    'no number of calls': { callsLeft: undefined },
+    'a half of a call': { callsLeft: 1.5 },
+    'fewer calls than none': { callsLeft: -1 },
   };
   for (const [name, change] of Object.entries(setups)) {
     const { fetch, calls } = fake();
     const error = await failure(run(fetch, change));
-    assert.deepEqual([error.kind, error.costUsd, calls.length], ['config_error', 0, 0], name);
+    assert.deepEqual([error.kind, error.costUsd, error.calls, calls.length], ['config_error', 0, 0, 0], name);
     if (!['too much text', 'no key', 'empty keys', 'keys with a line break'].includes(name)) assert.deepEqual(error.skipped, [], name);
   }
 });
@@ -380,5 +386,7 @@ test('a valid "no" of the checker is final, no backup is asked', async () => {
 test('the limits keep the promises of the spec', () => {
   assert.ok(limits.attempts <= 3);
   assert.equal(limits.budgetUsd, 5);
+  assert.equal(limits.roundUsd, 2);
+  assert.equal(limits.roundCalls, 30);
   assert.equal(limits.minutes, 1000);
 });
