@@ -193,7 +193,7 @@ body::before {
   .stat { padding: 1.5rem; }
   .detail__facts { grid-template-columns: repeat(4, 1fr); }
   .steps { grid-template-columns: repeat(2, 1fr); }
-  .limits { grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+  .limits { grid-template-columns: repeat(2, 1fr); gap: 2rem; }
   .table thead { position: static; clip-path: none; }
   .table tbody tr { display: table-row; }
   .table th, .table td { padding: 0.875rem 0.5rem; }
@@ -204,7 +204,7 @@ body::before {
 }
 @media (min-width: 64rem) {
   .hero { grid-template-columns: 0.9fr 1.1fr; align-items: center; gap: 3.5rem; padding-block: 4rem 2.5rem; }
-  .steps { grid-template-columns: repeat(4, 1fr); }
+  .steps { grid-template-columns: repeat(5, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

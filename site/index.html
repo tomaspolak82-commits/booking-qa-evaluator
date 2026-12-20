@@ -22,7 +22,7 @@
       <nav class="header__nav" aria-label="Hlavní">
         <a class="header__link" href="#stav">Stav</a>
         <a class="header__link" href="#kola">Kola</a>
-        <a class="header__link" href="#jak">Jak to funguje</a>
+        <a class="header__link" href="#jak">Jak měříme</a>
         <a class="header__link" href="https://github.com/tomaspolak82-commits/booking-qa-evaluator">GitHub</a>
         <button class="theme" id="theme" type="button" aria-label="Přepnout světlý a tmavý vzhled">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
@@ -144,23 +144,25 @@
       </div>
     </section>
 
-    <section class="section" id="jak">
-      <h2 class="section__title">Jak to funguje</h2>
-      <p class="section__lead">Všechno se děje na zkušební kopii aplikace, skutečných zákazníků se to nedotkne.</p>
+    <section class="section" id="jak" aria-labelledby="jak-title">
+      <h2 class="section__title" id="jak-title">Jak prověřujeme automatické testy</h2>
+      <p class="section__lead">Do zkušební kopie aplikace schválně vložíme chybu a sledujeme, jestli ji automatické testy odhalí, i když o ní předem nevědí. Odborně se tomu říká mutační testování.</p>
       <ol class="steps">
-        <li class="card step"><h3 class="step__title">Vymyslí se chyba</h3><p>Jedna umělá inteligence navrhne chybu, jaká se může opravdu stát. Druhá zkontroluje, že dává smysl.</p></li>
-        <li class="card step"><h3 class="step__title">Testy běží bez chyby</h3><p>Všechny musí projít. Test, který selhává i na zdravé aplikaci, by o chybě nic neřekl.</p></li>
-        <li class="card step"><h3 class="step__title">Testy běží s chybou</h3><p>Chyba se vloží do kopie aplikace a stejné testy ji projdou znovu.</p></li>
-        <li class="card step"><h3 class="step__title">Porovná se výsledek</h3><p>Když aspoň jeden test nově selže, chyba je chycená. Když projdou všechny, unikla.</p></li>
+        <li class="card step"><h3 class="step__title">AI vymyslí chybu</h3><p>Jeden model umělé inteligence vymyslí chybu, jakou by mohl udělat programátor. Druhý ověří, že chyba opravdu změní, jak se aplikace chová.</p></li>
+        <li class="card step"><h3 class="step__title">Nejdřív bez chyby</h3><p>148 testů automaticky proklikne kopii aplikace a zkontroluje její hlavní funkce. Musí projít všechny, jinak by pozdější selhání nic nedokazovalo.</p></li>
+        <li class="card step"><h3 class="step__title">Stejné testy s chybou</h3><p>Do kopie vložíme chybu a spustíme stejné testy znovu. Skutečných zákazníků ani jejich dat se to nedotkne.</p></li>
+        <li class="card step"><h3 class="step__title">Chycená, nebo unikla</h3><p>Selže-li aspoň jeden test, který předtím prošel, testy chybu chytily. Projdou-li všechny, chyba jim unikla: v ostrém provozu by prošla bez varování.</p></li>
+        <li class="card step"><h3 class="step__title">Výsledek posoudí člověk</h3><p>Autor projektu u každého kola posoudí, jestli by taková chyba mohla skutečně vzniknout a jestli s výsledkem souhlasí.</p></li>
       </ol>
     </section>
 
-    <section class="section">
-      <h2 class="section__title">Co z toho nejde vyčíst</h2>
+    <section class="section" aria-labelledby="cist-title">
+      <h2 class="section__title" id="cist-title">Jak číst výsledek</h2>
       <div class="card limits">
-        <div><h3 class="limits__title">Jestli testy najdou každou chybu</h3><p>Deset kol je malý vzorek. Proto jsou tu počty, ne procenta, a z menšího počtu kol se závěr dělat nedá.</p></div>
-        <div><h3 class="limits__title">Jak dobrá je celá sada testů</h3><p>V každém kole běží jen vybrané jádro testů. O zbytku výsledek nic neříká.</p></div>
-        <div><h3 class="limits__title">Že je utajení neprůstřelné</h3><p>Stojí na pravidlech pro agenty, kteří testy píšou, ne na oddělených účtech.</p></div>
+        <div><h3 class="limits__title">Na spolehlivý odhad je zatím brzy</h3><p>Z prvních kol jde jen hrubě odhadnout, jak často testy chybu chytí. Každé další kolo, zhruba jedno za tři dny, odhad zpřesní. Proto uvádíme počty, ne procenta.</p></div>
+        <div><h3 class="limits__title">Prověřujeme jen 148 z 861 testů</h3><p>Mutační testování děláme jen na jádru sady, tedy na 148 testech hlavních funkcí. Zbylých 713 testů v měření neběží, takže nevíme, jestli by chytily i chyby, které jádru unikly.</p></div>
+        <div><h3 class="limits__title">Proč chyby nezveřejňujeme</h3><p>Testy píše umělá inteligence (Claude Code) podle scénářů autora projektu. Kdyby konkrétní chyby znala předem, mohla by napsat testy přímo na ně.</p></div>
+        <div><h3 class="limits__title">Utajení stojí na pravidlech</h3><p>Popisy chyb jsou v soukromém úložišti a Claude Code má jejich čtení zakázané v nastavení. Jinak napsaným příkazem by ale zákaz obejít mohl.</p></div>
       </div>
     </section>
   </main>
