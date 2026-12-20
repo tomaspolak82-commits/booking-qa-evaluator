@@ -85,21 +85,21 @@ a { color: inherit; }
 .theme svg { width: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2; }
 
 .hero { display: grid; gap: 2.5rem; padding-block: 3.5rem 1.5rem; }
-/* A soft light follows the mouse in the hero (fx.js sets --mx, --my and data-pointer). It stays behind the content
-   and never takes a click, so buttons and links work as without it. */
-.hero { position: relative; isolation: isolate; --glow: oklch(1 0 0 / 7%); }
-:root[data-theme='light'] .hero { --glow: oklch(0.5 0 0 / 6%); }
-.hero::before {
+/* A soft light follows the mouse over the whole page (fx.js sets --mx, --my and data-pointer): light on the dark theme,
+   dark on the light one. It stays behind the content and never takes a click. */
+:root { --glow: oklch(0 0 0 / 7%); }
+:root[data-theme='dark'] { --glow: oklch(1 0 0 / 7%); }
+body::before {
   content: '';
-  position: absolute;
-  inset: 0 -1.25rem;
+  position: fixed;
+  inset: 0;
   z-index: -1;
-  background: radial-gradient(380px circle at calc(var(--mx, 50%) + 1.25rem) var(--my, 50%), var(--glow), transparent 70%);
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), var(--glow), transparent 70%);
   opacity: 0;
   transition: opacity 0.4s;
   pointer-events: none;
 }
-.hero[data-pointer='in']::before { opacity: 1; }
+:root[data-pointer='in'] body::before { opacity: 1; }
 .hero__title { max-width: 14ch; font-size: clamp(2.25rem, 1.4rem + 3.6vw, 3.75rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.04em; }
 .hero__lead { max-width: 34rem; margin-top: 1.25rem; font-size: 1.125rem; color: var(--muted-foreground); }
 .score { margin-top: 2rem; padding-left: 1rem; border-left: 3px solid var(--foreground); }

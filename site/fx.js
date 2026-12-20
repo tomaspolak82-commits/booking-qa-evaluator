@@ -1,5 +1,5 @@
-// Mouse effects of the top screen. Every move does something: in the hero a soft light follows the pointer
-// and the scene leans towards it; over the scene a laser from the scanner follows the pointer, leaves sparks,
+// Mouse effects. Every move does something: a soft light follows the pointer over the whole page, in the hero
+// the scene leans towards it; over the scene a laser from the scanner follows the pointer, leaves sparks,
 // and the part of the application it points at lights up in both layers with its name.
 // Pure decoration: hidden from screen readers, the page says everything without it.
 
@@ -158,12 +158,16 @@ function release() {
   light(null);
 }
 
-// In the hero: the light around the pointer and the lean of the scene.
+// Over the whole page: the light around the pointer.
+function glow(event) {
+  const root = document.documentElement;
+  root.style.setProperty('--mx', `${event.clientX}px`);
+  root.style.setProperty('--my', `${event.clientY}px`);
+  root.dataset.pointer = 'in';
+}
+
+// In the hero: the lean of the scene.
 function follow(event) {
-  const box = hero.getBoundingClientRect();
-  hero.style.setProperty('--mx', `${event.clientX - box.left}px`);
-  hero.style.setProperty('--my', `${event.clientY - box.top}px`);
-  hero.dataset.pointer = 'in';
   if (reducedMotion.matches) return;
   const sceneBox = scene.getBoundingClientRect();
   const x = Math.max(-1, Math.min(1, (event.clientX - sceneBox.left - sceneBox.width / 2) / sceneBox.width));
@@ -173,7 +177,6 @@ function follow(event) {
 }
 
 function leave() {
-  delete hero.dataset.pointer;
   tilt.style.removeProperty('--ry');
   tilt.style.removeProperty('--rx');
 }
@@ -183,6 +186,8 @@ scene.addEventListener('pointermove', aim);
 scene.addEventListener('pointerdown', aim); // a tap on a phone aims the laser once
 scene.addEventListener('pointerleave', release);
 if (finePointer.matches) {
+  addEventListener('pointermove', glow);
+  document.documentElement.addEventListener('pointerleave', () => delete document.documentElement.dataset.pointer);
   hero.addEventListener('pointermove', follow);
   hero.addEventListener('pointerleave', leave);
 }

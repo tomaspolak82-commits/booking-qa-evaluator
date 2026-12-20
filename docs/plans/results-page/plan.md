@@ -26,7 +26,7 @@
 2. Vpravo (na telefonu pod tím) dvě vrstvy zjednodušené obrazovky rezervací. Obsahuje 13 částí aplikace (`config/areas.json`, veřejné názvy).
 3. Po načtení se jednou přehraje poslední platné kolo, asi 5 vteřin: vrstvy se oddělí → popisky „Původní aplikace“ a „Kopie s chybou“ → paprsek → výsledek u obou vrstev → závěr slovy. Pak klid, animace se neopakuje.
 4. Pod obrazem tlačítka skutečných kol s číslem a symbolem výsledku. Kliknutí kolo přehraje. Na počítači se scéna lehce naklání za myší.
-6. Každý pohyb myší něco dělá (Tomáš 2026-12-20): kolem myši se v horní části jemně rozsvítí bílé světlo, které neruší při klikání (mřížku Tomáš vyměnil); nad scénou míří za myší laser ze skeneru, nechává jiskry a část aplikace, na kterou ukazuje, se rozsvítí v obou vrstvách i s názvem (`site/fx.js`). Na telefonu laser zamíří po klepnutí.
+6. Každý pohyb myší něco dělá (Tomáš 2026-12-20): kolem myši se na celé stránce jemně rozsvítí světlo, ve světlém vzhledu tmavé, které neruší při klikání (Tomáš zvolil místo mřížky); nad scénou míří za myší laser ze skeneru, nechává jiskry a část aplikace, na kterou ukazuje, se rozsvítí v obou vrstvách i s názvem (`site/fx.js`). Na telefonu laser zamíří po klepnutí.
 5. U obrazu stojí, že jde o znázornění: paprsek neukazuje skutečnou dobu ani místo chyby.
 
 ## Zbytek stránky (až po schválení horní obrazovky)
