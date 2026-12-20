@@ -63,6 +63,7 @@ body {
 h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
 ol, ul { list-style: none; }
 h1, h2, h3 { text-wrap: balance; }
+p, dd { text-wrap: pretty; }
 a { color: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }

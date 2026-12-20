@@ -34,8 +34,8 @@
   <main id="main" class="main">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero__text">
-        <h1 class="hero__title" id="hero-title">Najdou testy chybu, o které předem nevědí?</h1>
-        <p class="hero__lead">Umělá inteligence schválně vloží chybu do kopie aplikace na objednávání termínů a automatické testy pak vyšetří původní aplikaci i kopii, aniž by o chybě věděly.</p>
+        <h1 class="hero__title" id="hero-title">Najdou testy chybu, o&nbsp;které předem nevědí?</h1>
+        <p class="hero__lead">Umělá inteligence schválně vloží chybu do kopie aplikace na objednávání termínů a&nbsp;automatické testy pak vyšetří původní aplikaci i&nbsp;kopii, aniž by o&nbsp;chybě věděly.</p>
         <div class="score">
           <p class="score__label">Výsledek</p>
           <p class="score__value" id="score-value" data-testid="score">Načítám výsledky…</p>
@@ -78,7 +78,7 @@
                 <div class="app"></div>
                 <div class="layer__scan"></div>
                 <div class="tag">
-                  <span class="tag__name">Kopie s chybou</span>
+                  <span class="tag__name">Kopie s&nbsp;chybou</span>
                   <span class="tag__result" id="copy-result"></span>
                 </div>
               </div>
@@ -91,7 +91,7 @@
         </div>
         <p class="verdict" id="verdict" data-testid="verdict" aria-live="polite"></p>
         <ol class="rounds" id="round-links" aria-label="Kola podle čísla"></ol>
-        <figcaption class="xray__caption" id="xray-caption">Ukázka, jak kolo probíhá; přehrává se poslední platné kolo. Ve které části aplikace chyba byla, stránka schválně neukazuje: kdo píše testy, poznal by z toho, kam chyby míří.</figcaption>
+        <figcaption class="xray__caption" id="xray-caption">Ukázka, jak kolo probíhá; přehrává se poslední platné kolo. Ve které části aplikace chyba byla, stránka schválně neukazuje: kdo píše testy, poznal by z&nbsp;toho, kam chyby míří.</figcaption>
       </figure>
     </section>
 
@@ -104,7 +104,7 @@
         <div class="card stat"><dt class="card__label">Bez výsledku</dt><dd class="stat__value" id="count-without"></dd><dd class="stat__note" id="count-reasons"></dd></div>
         <div class="card stat"><dt class="card__label">Spuštěná kola</dt><dd class="stat__value" id="count-total"></dd><dd class="stat__note" id="count-period"></dd></div>
       </dl>
-      <h3 class="subsection__title">Cena a doba</h3>
+      <h3 class="subsection__title">Cena a&nbsp;doba</h3>
       <dl class="stats" id="costs" data-testid="costs" hidden>
         <div class="card stat"><dt class="card__label">Průměrná cena kola</dt><dd class="stat__value" id="cost-average"></dd><dd class="stat__note">za volání umělé inteligence</dd></div>
         <div class="card stat"><dt class="card__label">Cena celkem</dt><dd class="stat__value" id="cost-total"></dd><dd class="stat__note" id="cost-note"></dd></div>
@@ -115,12 +115,12 @@
 
     <section class="section" id="kola" aria-labelledby="kola-title">
       <h2 class="section__title" id="kola-title">Jednotlivá kola</h2>
-      <p class="section__lead">Jaká chyba to byla, tu schválně není. Kdo testy píše, nesmí ji znát, jinak by test napsal přesně na ni.</p>
+      <p class="section__lead">Jaká chyba to byla, tu schválně není. Kdo testy píše, nesmí ji znát, jinak by test napsal přesně na&nbsp;ni.</p>
       <div class="filter" role="group" aria-label="Zobrazit kola">
         <button class="filter__button" type="button" data-filter="all" aria-pressed="true">Všechna</button>
         <button class="filter__button" type="button" data-filter="caught" aria-pressed="false">Chycené</button>
         <button class="filter__button" type="button" data-filter="not_caught" aria-pressed="false">Uniklé</button>
-        <button class="filter__button" type="button" data-filter="other" aria-pressed="false">Bez výsledku a vyřazená</button>
+        <button class="filter__button" type="button" data-filter="other" aria-pressed="false">Bez výsledku a&nbsp;vyřazená</button>
       </div>
       <div class="card table-card">
         <table class="table">
@@ -146,29 +146,29 @@
 
     <section class="section" id="jak" aria-labelledby="jak-title">
       <h2 class="section__title" id="jak-title">Jak prověřujeme automatické testy</h2>
-      <p class="section__lead">Do zkušební kopie aplikace schválně vložíme chybu a sledujeme, jestli ji automatické testy odhalí, i když o ní předem nevědí. Odborně se tomu říká mutační testování.</p>
+      <p class="section__lead">Do zkušební kopie aplikace schválně vložíme chybu a&nbsp;sledujeme, jestli ji automatické testy odhalí, i&nbsp;když o&nbsp;ní předem nevědí. Odborně se tomu říká mutační testování.</p>
       <ol class="steps">
-        <li class="card step"><h3 class="step__title">AI vymyslí chybu</h3><p>Model Gemini Flash (Google) nebo DeepSeek Flash vymyslí chybu, jakou by mohl udělat programátor, a ten druhý ověří, že chyba opravdu změní, jak se aplikace chová. Testy píše Claude od jiné firmy, aby chyby a testy neměly stejná slepá místa.</p></li>
-        <li class="card step"><h3 class="step__title">Nejdřív bez chyby</h3><p>148 testů automaticky proklikne kopii aplikace a zkontroluje její hlavní funkce. Musí projít všechny, jinak by pozdější selhání nic nedokazovalo.</p></li>
-        <li class="card step"><h3 class="step__title">Stejné testy s chybou</h3><p>Do kopie vložíme chybu a spustíme stejné testy znovu. Skutečných zákazníků ani jejich dat se to nedotkne.</p></li>
-        <li class="card step"><h3 class="step__title">Chycená, nebo unikla</h3><p>Selže-li aspoň jeden test, který předtím prošel, testy chybu chytily. Projdou-li všechny, chyba jim unikla: v ostrém provozu by prošla bez varování.</p></li>
-        <li class="card step"><h3 class="step__title">Výsledek posoudí člověk</h3><p>Posudek kola navrhne ChatGPT a autor projektu rozhodne, jestli by taková chyba mohla skutečně vzniknout a jestli s výsledkem souhlasí.</p></li>
+        <li class="card step"><h3 class="step__title">AI vymyslí chybu</h3><p>Model Gemini Flash (Google) nebo DeepSeek Flash vymyslí chybu, jakou by mohl udělat programátor, a&nbsp;ten druhý ověří, že chyba opravdu změní, jak se aplikace chová. Testy píše Claude od jiné firmy, aby chyby a&nbsp;testy neměly stejná slepá místa.</p></li>
+        <li class="card step"><h3 class="step__title">Nejdřív bez chyby</h3><p>148 testů automaticky proklikne kopii aplikace a&nbsp;zkontroluje její hlavní funkce. Musí projít všechny, jinak by pozdější selhání nic nedokazovalo.</p></li>
+        <li class="card step"><h3 class="step__title">Stejné testy s&nbsp;chybou</h3><p>Do kopie vložíme chybu a&nbsp;spustíme stejné testy znovu. Skutečných zákazníků ani jejich dat se to nedotkne.</p></li>
+        <li class="card step"><h3 class="step__title">Chycená, nebo unikla</h3><p>Selže-li aspoň jeden test, který předtím prošel, testy chybu chytily. Projdou-li všechny, chyba jim unikla: v&nbsp;ostrém provozu by prošla bez varování.</p></li>
+        <li class="card step"><h3 class="step__title">Výsledek posoudí člověk</h3><p>Posudek kola navrhne ChatGPT a&nbsp;autor projektu rozhodne, jestli by taková chyba mohla skutečně vzniknout a&nbsp;jestli s&nbsp;výsledkem souhlasí.</p></li>
       </ol>
     </section>
 
     <section class="section" aria-labelledby="cist-title">
       <h2 class="section__title" id="cist-title">Jak číst výsledek</h2>
       <div class="card limits">
-        <div><h3 class="limits__title">Na spolehlivý odhad je zatím brzy</h3><p>Z prvních kol jde jen hrubě odhadnout, jak často testy chybu chytí. Každé další kolo, zhruba jedno za tři dny, odhad zpřesní. Proto uvádíme počty, ne procenta.</p></div>
-        <div><h3 class="limits__title">Prověřujeme jen 148 z 861 testů</h3><p>Mutační testování děláme jen na jádru sady, tedy na 148 testech hlavních funkcí. Zbylých 713 testů v měření neběží, takže nevíme, jestli by chytily i chyby, které jádru unikly.</p></div>
-        <div><h3 class="limits__title">Chybu předem nezná nikdo</h3><p>Aplikace je rozdělená na 13 oblastí. Oblast kola vybere program a konkrétní chybu v ní vymyslí AI, obojí až během kola. Předem ji tak nezná autor projektu ani AI, která podle jeho scénářů píše testy (Claude Code). Jinak by mohla napsat test přímo na ni.</p></div>
-        <div><h3 class="limits__title">Utajení stojí na pravidlech</h3><p>Popisy chyb jsou v soukromém úložišti a Claude Code má jejich čtení zakázané v nastavení. Jinak napsaným příkazem by ale zákaz obejít mohl.</p></div>
+        <div><h3 class="limits__title">Na spolehlivý odhad je zatím brzy</h3><p>Z&nbsp;prvních kol jde jen hrubě odhadnout, jak často testy chybu chytí. Každé další kolo, zhruba jedno za tři dny, odhad zpřesní. Proto uvádíme počty, ne procenta.</p></div>
+        <div><h3 class="limits__title">Prověřujeme jen 148 z&nbsp;861 testů</h3><p>Mutační testování děláme jen na jádru sady, tedy na 148 testech hlavních funkcí. Zbylých 713 testů v&nbsp;měření neběží, takže nevíme, jestli by chytily i&nbsp;chyby, které jádru unikly.</p></div>
+        <div><h3 class="limits__title">Chybu předem nezná nikdo</h3><p>Aplikace je rozdělená na 13 oblastí. Oblast kola vybere program a&nbsp;konkrétní chybu v&nbsp;ní vymyslí AI, obojí až během kola. Předem ji tak nezná autor projektu ani AI, která podle jeho scénářů píše testy (Claude&nbsp;Code). Jinak by mohla napsat test přímo na ni.</p></div>
+        <div><h3 class="limits__title">Utajení je co nejtěsnější, ne neprůstřelné</h3><p>Chyby vznikají až na GitHubu a&nbsp;jejich popisy leží jen v&nbsp;soukromém úložišti. AI, která píše testy, má čtení úložiště i&nbsp;záznamů z&nbsp;běhů zablokované a&nbsp;po každém kole program prohledá záznamy, jestli v&nbsp;nich popis chyby neprosákl. Jistotu to nedává: blokace jsou pravidla v&nbsp;nastavení AI, ne oddělené účty, a&nbsp;jinak napsaný příkaz by jimi projít mohl.</p></div>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    <p>Navrhl a výsledky posuzuje Tomáš Polák. Kód píše umělá inteligence.</p>
+    <p>Navrhl a&nbsp;výsledky posuzuje Tomáš Polák. Kód píše umělá inteligence.</p>
     <p><a href="https://github.com/tomaspolak82-commits/booking-qa-evaluator">Kód měření</a> <a href="https://github.com/tomaspolak82-commits/booking-qa-suite">Měřené testy</a></p>
   </footer>
 </body>
