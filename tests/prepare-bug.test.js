@@ -205,7 +205,8 @@ test('the measuring job gets only the confirmed changes, without the reasons and
   const { last } = await prepare({ check: (n) => (n === 1 ? no() : undefined) });
   const given = buildable(last);
   assert.deepEqual(given.candidates.map(({ number }) => number), [2, 3]);
-  assert.deepEqual(Object.keys(given), ['area', 'candidates']);
+  assert.deepEqual(Object.keys(given), ['area', 'attemptsUsed', 'costUsd', 'minutes', 'candidates']);
+  assert.deepEqual([given.attemptsUsed, given.costUsd, given.minutes], [3, last.costUsd, last.minutes]);
   for (const candidate of given.candidates) assert.deepEqual(Object.keys(candidate), ['number', 'file', 'original', 'replacement']);
 });
 
@@ -245,7 +246,9 @@ test('the script stores its state also when the app does not fit, and prints no 
   assert.match(stdout, /^prepare: config_error /m);
   const stored = JSON.parse(readFileSync(join(root, 'out/prepared.json'), 'utf8'));
   assert.deepEqual([stored.state, stored.candidates, stored.costUsd, stored.calls], ['config_error', [], 0, 0]);
-  assert.deepEqual(JSON.parse(readFileSync(join(root, 'out/candidates.json'), 'utf8')), { area: null, candidates: [] });
+  const { minutes, ...given } = JSON.parse(readFileSync(join(root, 'out/candidates.json'), 'utf8'));
+  assert.equal(minutes, stored.minutes);
+  assert.deepEqual(given, { area: null, attemptsUsed: 0, costUsd: 0, candidates: [] });
   assert.ok(!existsSync(join(root, 'error/e.log')));
   assert.ok(!stdout.includes(FILE));
 });

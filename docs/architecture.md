@@ -40,7 +40,7 @@ Režim `rehearsal` projde celou cestu s vyrobenou chybou a píše do `rehearsals
 
 `ledger.json` = `{ bugs: [{ origin, round, number, area, fingerprint, rationale, madeBy, used }] }`, `origin` je `live`, `rehearsal` nebo `model-trial`. `keep` do něj při každém kole doplní i chyby všech zkoušek modelů a druhý zápis téhož kola nic nezdvojí. Otisky platí ze všech oblastí a původů, do střídání oblastí a modelů se počítají jen použité ostré chyby (R14). Chybějící `ledger.json` znamená prázdný seznam jen před první chybou kola nanečisto č. 1; jindy je chybějící i poškozený soubor `config_error` a `keep` místo něj nový nezaloží. `keep` také odmítne starší stav, než jaký je uložený, a kolo s výsledkem. Známá mez: když zmizí celý runner nebo se zápis nepovede, chyby toho pokusu v záznamu nejsou.
 
-Job `measure` dostane jen `candidates.json` s potvrzenými změnami, bez zdůvodnění a historie.
+Job `measure` dostane jen `candidates.json` = `{ area, attemptsUsed, costUsd, minutes, candidates }` s potvrzenými změnami, bez zdůvodnění a historie.
 
 Zkušební kolo (`mode: trial`) projde stejnou cestou bez generátoru: chybu dodá `config/trial-bug.json` se značkou `QA-TRIAL-MARKER-5c1e`, oblast je `trial` a vše se píše do `trials/<id>/` místo `rounds/<id>/`, `ledger.json` ani `summaries/` se nemění. Ostré kolo tuto chybu nikdy nepoužije.
 

@@ -123,9 +123,10 @@ async function answerOf(promise) {
   }
 }
 
-// What the job measure needs: it runs code of the app, so it gets only the changes to try, no reasons and no history.
-export const buildable = ({ area, candidates }) => ({
-  area,
+// What the job measure needs: it runs code of the app, so it gets only the changes to try, no reasons and no history,
+// and the numbers for the summary and for the end of the attempts.
+export const buildable = ({ area, attemptsUsed, costUsd, minutes, candidates }) => ({
+  area, attemptsUsed, costUsd, minutes,
   candidates: candidates
     .filter(({ state }) => state === 'confirmed')
     .map(({ number, mutant: { file, original, replacement } }) => ({ number, file, original, replacement })),
