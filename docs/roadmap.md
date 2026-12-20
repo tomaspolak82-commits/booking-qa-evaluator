@@ -4,6 +4,8 @@ Plán další části se píše, až je předchozí hotová a prošla kontrolou 
 
 Pořadí od 2026-12-20 (Tomáš): část 2 → část 6 → prvních 5 platných ostrých kol spuštěných ručně na GitHubu → rozhodnutí, jestli pokračovat → části 3, 4 a 5. Důvod je v `docs/decisions.md`, zápis „Ostrá kola před n8n a stránkou“.
 
+Po prvních 5 kolech (Tomáš 2026-12-20): kola 6 až 10 → část 4 (stránka) → část 3 (n8n) → část 5 (kritik), zápis „Stránka před n8n“.
+
 | # | Část | Plní (P…) | Plán | Stav |
 |---|---|---|---|---|
 | 1 | Hrubé kolo v Actions: test architektury, soukromé repo, čistý běh jádra, ručně podstrčená zkušební chyba ve zkušební kopii, verdikt po jednotlivých testech a záznam, jedno kolo najednou, spuštění ručně z GitHubu. Hned i základ slepoty: výstup podprocesů do souborů, zkušební značka v chybě se nesmí objevit v logu, kontrola souhrnu, zákazy v `.claude/settings.json` | P2, P5, P6, P9 (část), R1, R2, R4, R9, R13 | [round-skeleton](plans/round-skeleton/plan.md) | hotová |
@@ -37,7 +39,7 @@ Pokračuje se částmi 3 až 5, když platí všechno (důvod v `docs/decisions.
 
 Počet chycených chyb mezi podmínky nepatří, i 0 z 5 je platný výsledek.
 
-**Vyhodnocení 2026-12-20: všech pět podmínek je splněných.** Reálných chyb 5 z 5, nesouhlas s verdiktem žádný ([tabulka](live-rounds.md#posouzení-platných-kol)), každý `log-check` bez nálezu, spuštěno 5 kol, 10 kol měsíčně vychází asi na 1 USD a 230 minut. O pokračování částmi 3 až 5 rozhodne Tomáš.
+**Vyhodnocení 2026-12-20: všech pět podmínek je splněných.** Reálných chyb 5 z 5, nesouhlas s verdiktem žádný ([tabulka](live-rounds.md#posouzení-platných-kol)), každý `log-check` bez nálezu, spuštěno 5 kol, 10 kol měsíčně vychází asi na 1 USD a 230 minut. Tomáš rozhodl pokračovat.
 
 ## Doplnit do plánu dalších částí
 

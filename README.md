@@ -39,9 +39,19 @@ Cíl: předvést malé softwarové firmě testování, AI a automatizaci jako je
 
 **Průběžný výsledek: jádro sady testů chytilo 4 z 5 chyb, které předem neznalo** (ostrá kola 1 až 5, 20. 12. 2026). Posudek každého kola navrhla AI mimo měření a rozhodl o něm člověk: všech pět chyb uznal jako reálné a se všemi výsledky souhlasil ([tabulka](docs/live-rounds.md#posouzení-platných-kol)). Pět kol je málo na závěr o kvalitě testů, skóre se bude uvádět až od deseti. Jedno kolo trvalo asi 20 minut a volání AI v něm stálo průměrně 0,10 USD.
 
-Celé kolo běží v GitHub Actions a zatím se spouští bez plánovače, podle [návodu](docs/live-rounds.md). Další plán je řízení přes n8n a veřejná stránka s výsledky.
+Celé kolo běží v GitHub Actions a zatím se spouští bez plánovače, podle [návodu](docs/live-rounds.md). Další v plánu je veřejná stránka s výsledky, po ní řízení přes n8n ([pořadí částí](docs/roadmap.md)).
 
-Zadání je v `docs/spec.md`, architektura v `docs/architecture.md`, rozhodnutí v `docs/decisions.md`. Testy: `npm test` (Node 24.16.0).
+Podrobnosti: [zadání](docs/spec.md), [architektura](docs/architecture.md), [rozhodnutí a jejich důvody](docs/decisions.md). Testy: `npm test` (Node 24.16.0).
+
+## Kdo co dělá
+
+| Kdo | Role |
+|---|---|
+| Člověk (Tomáš Polák) | určil cíl a pravidla měření, rozhoduje o postupu a nákladech, posuzuje každé platné kolo: je chyba reálná a výsledek správný? |
+| Claude Code | navrhuje řešení, píše kód a testy projektu, spouští je a hlídá průběh kol; chyby vložené v ostrých kolech nečte |
+| Gemini a DeepSeek | v ostrém kole jeden model vymyslí chybu a druhý ji zkontroluje, role si střídají |
+| Codex a Gemini | nezávislá kritika plánu a kódu; každý nález se před opravou ověřuje ([příklad](docs/second-opinion-2026-12-20-structure.md)) |
+| ChatGPT | po kole navrhne posudek z připravených podkladů, konečné slovo má člověk |
 
 ## Slepota
 

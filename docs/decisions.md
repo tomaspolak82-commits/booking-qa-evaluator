@@ -285,3 +285,10 @@
 - **Proč:** (1) podmínky mezi koly jde ověřit skriptem. (2) podklady obsahují popis chyby, změnu kódu i výsledek, zbytek složky jsou strojové záznamy. (3) čtenář README uvidí skutečný výsledek dřív.
 - **Mez:** 5 kol je málo na závěr o kvalitě testů, README to u čísla musí říct.
 - **Přehodnotit:** u rozhodnutí po 5 platných kolech.
+
+## 2026-12-20 Stránka před n8n (Tomáš)
+
+- **Co:** podmínky po 5 kolech jsou splněné a pokračuje se. Pořadí: ostrá kola 6 až 10 (spouští session evaluatoru za stejných podmínek jako kola 3 až 5), pak veřejná stránka, potom n8n a nakonec kritik.
+- **Proč:** od 10 platných kol se uvádí skóre a stránka ho ukáže srozumitelně i člověku mimo IT. Kola jdou mezitím spouštět skriptem, n8n měření neblokuje.
+- **Co to stojí, když je to špatně:** data pro stránku dodá místo n8n workflow na GitHubu; při nasazení n8n se tahle část může měnit.
+- **Přehodnotit:** po dokončení stránky.

@@ -1,6 +1,6 @@
 # Ruční ostrá kola
 
-Pro prvních 5 platných ostrých kol, než je převezme n8n. Kolo spouští člověk v prohlížeči, nebo s jeho souhlasem session evaluatoru přes `gh workflow run` (kola 3 až 5, Tomáš 2026-12-20). Všechno ostatní se dělá v soukromém repu [booking-qa-evaluator-runs](https://github.com/tomaspolak82-commits/booking-qa-evaluator-runs). N je číslo kola, ostrá kola začínají číslem 1.
+Pro prvních 5 platných ostrých kol, než je převezme n8n. Kolo spouští člověk v prohlížeči, nebo s jeho souhlasem session evaluatoru přes `gh workflow run` (kola 3 až 10, Tomáš 2026-12-20). Všechno ostatní se dělá v soukromém repu [booking-qa-evaluator-runs](https://github.com/tomaspolak82-commits/booking-qa-evaluator-runs). N je číslo kola, ostrá kola začínají číslem 1.
 
 ## Spuštění
 
