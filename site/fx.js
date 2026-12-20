@@ -1,4 +1,4 @@
-// Mouse effects of the top screen. Every move does something: in the hero a grid lights up around the pointer
+// Mouse effects of the top screen. Every move does something: in the hero a soft light follows the pointer
 // and the scene leans towards it; over the scene a laser from the scanner follows the pointer, leaves sparks,
 // and the part of the application it points at lights up in both layers with its name.
 // Pure decoration: hidden from screen readers, the page says everything without it.
@@ -158,7 +158,7 @@ function release() {
   light(null);
 }
 
-// In the hero: the grid around the pointer and the lean of the scene.
+// In the hero: the light around the pointer and the lean of the scene.
 function follow(event) {
   const box = hero.getBoundingClientRect();
   hero.style.setProperty('--mx', `${event.clientX - box.left}px`);
