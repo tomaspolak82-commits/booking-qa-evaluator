@@ -12,7 +12,7 @@
 - [ ] Nejdřív kolo `trial`: bez modelů a bez ceny ověří sestavení a start skutečné aplikace, oba běhy, zápis a `log-check`. Teprve pak `rehearsal`.
 - [ ] První kolo nanečisto musí mít číslo 1: jen v něm smí chybět `ledger.json`.
 - [ ] Session čte logy kola, až když `log-check` skončí bez nálezu; jinak se zastaví a řekne to Tomášovi.
-- [ ] Přerušení: druhé kolo zrušit, až v logu skončí job `keep` a než se v `measure` objeví `baseline`; pak ho spustit znovu se stejným číslem a `attempt` 2. V logu `start` má být `prepare: ready` a stejné `calls` i `cost` jako v prvním pokusu.
+- [ ] Přerušení: kolo nanečisto č. 2, `attempt` 1, zrušit hned, jak po jobu `keep` začne job `measure`, nejpozději než se v jeho logu objeví `bug start: ok`. Po tomto řádku už běží testy (řádek `baseline` se píše až po nich) a zrušené kolo má konečný `infra_fail`, který se neopakuje. Pak spustit č. 2 znovu s `attempt` 2. V logu `start` má být `prepare: ready` a stejné `calls` i `cost` jako v prvním pokusu. `ledger.json` už chyby má z prvního pokusu, druhý zápis je nezdvojí.
 - [ ] Minuty: z přehledu jobů opsat dobu všech pěti, porovnat s odhadem 20 účtovaných minut a se součtem limitů 230 minut proti hlídači 240 (`docs/decisions.md`, „Kontrola sestavení a startu chyb před testy“).
 - [ ] Jednostránková ukázka výsledku bez obsahu chyby: co se měřilo, počet testů, čistý běh, běh s chybou, verdikt, cena a čas. Posoudí Tomáš a ideálně člověk mimo projekt: řekne vlastními slovy, co se změřilo.
 
