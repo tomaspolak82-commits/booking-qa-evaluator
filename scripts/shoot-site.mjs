@@ -103,7 +103,7 @@ async function shoot() {
   return failed;
 }
 
-// The mouse moves over the hero text, circles over the scene, then replays round 2 by a real click.
+// The mouse moves over the hero text, circles over the scene, then opens the facts of round 2 by a real click.
 async function record(file) {
   const frames = join(tmpdir(), `shoot-site-frames-${Date.now()}`);
   mkdirSync(frames, { recursive: true });

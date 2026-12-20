@@ -56,7 +56,7 @@ Každý bod: návrh Clauda → odpověď Tomáše (ano / jinak: … / je mi jedn
 
 1. Kolo běží v noci kolem 3:00 našeho času, aby e-mail čekal ráno. → je mi jedno
 2. E-mail chodí po každém kole, i když je výsledek v pořádku (při jednom kole za 3 dny je to asi 10 e-mailů měsíčně). → ano
-3. Na veřejné stránce je u kola datum, stav, chyceno / nechyceno. → jinak: i oblast aplikace, aby bylo vidět, že se mění; oblast se nesmí opakovat v 5 kolech po sobě (P3, R10)
+3. Na veřejné stránce je u kola datum, stav, chyceno / nechyceno. → jinak: i oblast aplikace, aby bylo vidět, že se mění; oblast se nesmí opakovat v 5 kolech po sobě (P3, R10). Změněno 2026-12-20 (Tomáš): oblast na stránce není, důvod v `docs/decisions.md`, „Oblast kola na stránce není“; střídání oblastí (R10) platí dál.
 4. Neplatná kola a selhání prostředí jsou na veřejné stránce vidět jako „neplatné“. Do skóre se nepočítají. → ano (případně nemusí být vidět vůbec)
 5. Když spadne čistý běh, kolo se nekoná a další plánované kolo proběhne normálně. → ano, e-mail řekne, co se stalo (P8)
 6. Jazyk veřejné stránky a README. → jinak: česky

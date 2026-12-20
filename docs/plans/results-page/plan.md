@@ -25,9 +25,9 @@
 1. Vlevo (na telefonu nahoře) nadpis, jedna věta o projektu a hlavní číslo. Do 10 platných kol „Zatím N z 10 kol“, potom „Testy chytily X z Y chyb“. Skóre počítá jen `site/lib/score.js`.
 2. Vpravo (na telefonu pod tím) dvě vrstvy zjednodušené obrazovky rezervací. Obsahuje 13 částí aplikace (`config/areas.json`, veřejné názvy).
 3. Po načtení se jednou přehraje poslední platné kolo, asi 5 vteřin: vrstvy se oddělí → popisky „Původní aplikace“ a „Kopie s chybou“ → paprsek → výsledek u obou vrstev → závěr slovy. Pak klid, animace se neopakuje.
-4. Pod obrazem tlačítka skutečných kol s číslem a symbolem výsledku. Kliknutí kolo přehraje. Na počítači se scéna lehce naklání za myší.
+4. Pod obrazem dlaždice skutečných kol s číslem a symbolem výsledku a prázdná místa do 10 kol. Dlaždice vede na detail kola (`#kolo-N`); kolo znovu nepřehrává, protože přehrání vypadá u každého kola stejně (Tomáš 2026-12-20, viz `docs/decisions.md`, „Oblast kola na stránce není“). Na počítači se scéna lehce naklání za myší.
 6. Každý pohyb myší něco dělá (Tomáš 2026-12-20): kolem myši se na celé stránce jemně rozsvítí světlo, ve světlém vzhledu tmavé, které neruší při klikání (Tomáš zvolil místo mřížky); nad scénou míří za myší laser ze skeneru, nechává jiskry a část aplikace, na kterou ukazuje, se rozsvítí v obou vrstvách i s názvem (`site/fx.js`). Na telefonu laser zamíří po klepnutí.
-5. U obrazu stojí, že jde o znázornění: paprsek neukazuje skutečnou dobu ani místo chyby.
+5. U obrazu stojí, že jde o ukázku průběhu kola a že stránka schválně neukazuje, ve které části aplikace chyba byla.
 
 ## Zbytek stránky (až po schválení horní obrazovky)
 
@@ -49,11 +49,11 @@ Scénáře a test casy píše Tomáš, stránka je na ně jen připravená:
 - scéna má atribut `data-state` (`playing`, `done`), test tak nečeká pevný čas
 - data se čtou z jediného souboru `data/rounds.json`, test ho může podvrhnout
 - chyba načtení má vlastní viditelný text
-- kandidáti na kritické toky: načtení a hlavní číslo (9 a 10 platných kol), přehrání chyceného a uniklého kola, otevření detailu přímo z adresy, filtr kol, chyba načtení dat, vypnutý pohyb
+- kandidáti na kritické toky: načtení a hlavní číslo (9 a 10 platných kol), úvodní přehrání posledního kola (chyceného i uniklého), dlaždice kola vede na detail, otevření detailu přímo z adresy, filtr kol, chyba načtení dat, vypnutý pohyb
 
 ## Data
 
-- Dnes jen `round`, `date`, `state`, `costUsd`, `minutes` z veřejného stavu kol. Údaje, které chybí (část aplikace, modely, počet testů, verze testů), se na stránce neukazují a nic se nedomýšlí.
+- Dnes jen `round`, `date`, `state`, `costUsd`, `minutes` z veřejného stavu kol. Údaje, které chybí (modely, počet testů, verze testů), se na stránce neukazují a nic se nedomýšlí. Část aplikace u kola na stránku nepatří vůbec (`docs/decisions.md`, „Oblast kola na stránce není“).
 - Doplní je workflow na GitHubu po každém kole. Session je ze soukromého repa číst nesmí (A11). Nová veřejná pole znamenají rozšířit `src/public-summary.js` (A4) a posoudit, jestli počet testů, které chybu zachytily, neprozrazuje moc.
 - Na stránce nikdy není popis chyby, změna kódu ani názvy testů, které ji chytily (R4).
 

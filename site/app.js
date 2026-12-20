@@ -40,9 +40,6 @@ function setStep(step, round) {
 function play(round) {
   for (const timer of timers) clearTimeout(timer);
   timers = [];
-  for (const button of document.querySelectorAll('.round')) {
-    button.setAttribute('aria-pressed', String(button.dataset.round === String(round.round)));
-  }
   $('verdict').textContent = '';
   // Back to the start without animation, so a replay starts from layers lying on each other.
   scene.dataset.instant = '';
@@ -64,19 +61,19 @@ function drawCopy() {
   document.querySelector('.layer--copy .app').replaceWith(app.cloneNode(true));
 }
 
+// The scene plays the latest valid round once, as a picture of how a round goes. Every round looks the same in it,
+// because where the bug was is not public; the tiles below lead to the facts of each round instead of replaying it.
 function drawScene(valid) {
   if (valid.length === 0) return;
-  const list = $('round-buttons');
+  const list = $('round-links');
   for (const round of [...valid].sort((a, b) => a.round - b.round)) {
     const item = element('li');
-    const button = element('button', `round round--${modifier(round.state)}`);
-    button.type = 'button';
-    button.dataset.round = String(round.round);
-    button.setAttribute('aria-pressed', 'false');
-    button.setAttribute('aria-label', `Přehrát kolo ${round.round}: chyba ${RESULT[round.state]}`);
-    button.append(icon(round.state), element('span', 'round__number', String(round.round)));
-    button.addEventListener('click', () => play(round));
-    item.append(button);
+    const link = element('a', `round round--${modifier(round.state)}`);
+    link.href = `#kolo-${round.round}`;
+    link.dataset.round = String(round.round);
+    link.setAttribute('aria-label', `Kolo ${round.round}: chyba ${RESULT[round.state]}, podrobnosti`);
+    link.append(icon(round.state), element('span', 'round__number', String(round.round)));
+    item.append(link);
     list.append(item);
   }
   for (let i = valid.length; i < SCORE_FROM; i++) {
@@ -95,7 +92,7 @@ try {
   const result = score(rounds);
   drawScore(result);
   drawScene(result.valid);
-  drawBelow(rounds, play);
+  drawBelow(rounds);
 } catch (error) {
   console.error(error);
   scene.dataset.state = 'error';

@@ -56,14 +56,13 @@ Tomáš 2026-12-20: stránka má být hodně srozumitelná i pro člověka mimo 
 - kdy se data naposledy změnila, datum posledního kola a období, ze kterého čísla jsou
 - hlavní číslo „testy chytily X z Y chyb“ (od 10 platných kol, do té doby „zatím N z 10 kol“)
 - kolik kol je platných, kolik ručně vyřazených a kolik skončilo bez výsledku, s důvody
-- chycené a uniklé chyby podle částí aplikace a kolik ze 13 částí se už zkoušelo
 - chycené a uniklé chyby podle toho, která AI je vymyslela
 - chycené a uniklé chyby podle verze testů (jen popis, zlepšení testů z něj poznat nejde)
 - celková a průměrná cena a doba kola
 - seznam všech kol s odkazem na jejich stránku
 
 **Jedno kolo**
-- číslo a datum, část aplikace, výsledek jednou větou
+- číslo a datum, výsledek jednou větou (část aplikace ne, viz `docs/decisions.md`, „Oblast kola na stránce není“)
 - kolik testů běželo a kolik jich chybu zachytilo (čím víc, tím méně stojí odhalení na jediném testu)
 - která AI chybu vymyslela a která ji zkontrolovala
 - verze testů, cena a doba

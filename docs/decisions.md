@@ -292,3 +292,10 @@
 - **Proč:** od 10 platných kol se uvádí skóre a stránka ho ukáže srozumitelně i člověku mimo IT. Kola jdou mezitím spouštět skriptem, n8n měření neblokuje.
 - **Co to stojí, když je to špatně:** data pro stránku dodá místo n8n workflow na GitHubu; při nasazení n8n se tahle část může měnit.
 - **Přehodnotit:** po dokončení stránky.
+
+## 2026-12-20 Oblast kola na stránce není (Tomáš)
+
+- **Co:** veřejná stránka neukazuje, ve které části aplikace byla chyba kola, ani souhrn chycených a uniklých chyb podle částí. Rentgen na horní obrazovce zůstává jako ukázka průběhu kola na posledním platném kole; dlaždice kol pod ním vedou na detail kola a tlačítko „Přehrát v rentgenu“ v detailu je pryč. Pole `area` ve veřejném souhrnu pro n8n (A4) zůstává.
+- **Proč:** přehrání bylo u všech kol stejné a lišilo se jen nápisem, který už je v tabulce. Smysl by mu dala oblast chyby, druhý názor Codexu ale ukázal dvě rizika. (1) Pravidlo střídání oblastí (R10) z veřejné historie prozradí 5 oblastí, kde příští chyba nebude. (2) Oblasti uniklých chyb ukážou, kam zaměřit úpravy testů, dřív, než se po 10 kolech rozhodne o testech oblasti; u 5 kol by i souhrn podle částí prozradil oblast jediné uniklé chyby. Obsah chyby tím neuniká, slabší by ale byla platnost skóre. Tomáš rozhodl, že při riziku se oblast nezveřejní.
+- **Co to stojí, když je to špatně:** stránka neukáže, že se oblasti střídají, a rentgen zůstane hlavně ukázkou metody.
+- **Přehodnotit:** po uzavření série kol se skóre; zveřejnit by šlo jen kola, po kterých proběhlo aspoň 5 dalších (mimo okno R10).

@@ -68,7 +68,7 @@ function fact(list, term, value) {
 }
 
 // The detail opens from the address #kolo-N, so a link to one round can be shared.
-function drawDetail(rounds, play) {
+function drawDetail(rounds) {
   const number = roundFromHash(location.hash);
   const section = $('detail');
   if (number === null) {
@@ -82,25 +82,18 @@ function drawDetail(rounds, play) {
   facts.replaceChildren();
   if (!round) {
     $('detail-sentence').textContent = `Kolo č. ${number} tu není. Kola mají čísla 1 až ${Math.max(...rounds.map((r) => r.round))}.`;
-    $('detail-play').hidden = true;
   } else {
     $('detail-sentence').textContent = sentence(round);
     fact(facts, 'Výsledek', badge(round));
     fact(facts, 'Datum', day(round.date));
     fact(facts, 'Cena', `${usd.format(round.costUsd)} USD`);
     fact(facts, 'Doba', `${round.minutes} min`);
-    const playable = (round.state === 'caught' || round.state === 'not_caught') && round.disputed !== true;
-    $('detail-play').hidden = !playable;
-    $('detail-play').onclick = () => {
-      document.querySelector('.hero').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      play(round);
-    };
   }
   section.scrollIntoView();
   $('detail-title').focus({ preventScroll: true });
 }
 
-export function drawBelow(rounds, play) {
+export function drawBelow(rounds) {
   drawOverview(rounds);
   let filter = 'all';
   drawTable(rounds, filter);
@@ -110,6 +103,6 @@ export function drawBelow(rounds, play) {
       drawTable(rounds, filter);
     });
   }
-  addEventListener('hashchange', () => drawDetail(rounds, play));
-  drawDetail(rounds, play);
+  addEventListener('hashchange', () => drawDetail(rounds));
+  drawDetail(rounds);
 }

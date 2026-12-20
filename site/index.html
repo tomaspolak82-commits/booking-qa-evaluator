@@ -90,8 +90,8 @@
           <p class="probe" id="probe" aria-hidden="true"><span class="probe__layer"></span><span class="probe__name"></span></p>
         </div>
         <p class="verdict" id="verdict" data-testid="verdict" aria-live="polite"></p>
-        <ol class="rounds" id="round-buttons" aria-label="Přehrát kolo"></ol>
-        <figcaption class="xray__caption" id="xray-caption">Znázornění jednoho kola: paprsek neukazuje skutečnou dobu testů ani místo chyby.</figcaption>
+        <ol class="rounds" id="round-links" aria-label="Kola podle čísla"></ol>
+        <figcaption class="xray__caption" id="xray-caption">Ukázka, jak kolo probíhá; přehrává se poslední platné kolo. Ve které části aplikace chyba byla, stránka schválně neukazuje: kdo píše testy, poznal by z toho, kam chyby míří.</figcaption>
       </figure>
     </section>
 
@@ -139,7 +139,6 @@
         <p class="detail__sentence" id="detail-sentence"></p>
         <dl class="detail__facts" id="detail-facts"></dl>
         <div class="detail__actions">
-          <button class="button button--primary" id="detail-play" type="button">Přehrát v rentgenu</button>
           <a class="button" href="#kola">Zpět na všechna kola</a>
         </div>
       </div>
