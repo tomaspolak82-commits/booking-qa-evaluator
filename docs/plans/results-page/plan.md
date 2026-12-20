@@ -1,7 +1,7 @@
 # Veřejná stránka s výsledky: zadání a postup
 
 **Plní:** P10, R3, R4, R6 a A12 (`docs/spec.md`, `docs/architecture.md`). Obsah stránky je v `docs/roadmap.md`, oddíl „Obsah veřejné stránky“. Název stránky: „Experiment – měření kvality automatických testů“ (P11).
-**Větev:** `results-page`. Náhled: `node scripts/serve-site.mjs`, potom http://localhost:4173. Snímky a kontrola přetékání na 360, 390, 768 a 1280 px: `node scripts/shoot-site.mjs` (náhled musí běžet; FAIL = stránka je širší než okno), video se simulovanou myší navíc `--video <soubor.mp4>` (potřebuje ffmpeg). Skript ovládá Chromium z Playwrightu přes DevTools protokol, protože volba `--window-size` šířku telefonu nenasimuluje. Data stránky (`site/data/rounds.json`) zatím obsahují jen kola 1 až 5; další kola doplní až krok 3, ručně je nepřepisuj.
+**Větev:** `results-page`. Náhled: `node scripts/serve-site.mjs`, potom http://localhost:4173. Snímky a kontrola přetékání na 360, 390, 768 a 1280 px: `node scripts/shoot-site.mjs` (náhled musí běžet; FAIL = stránka je širší než okno), video se simulovanou myší navíc `--video <soubor.mp4>` (potřebuje ffmpeg). Skript ovládá Chromium z Playwrightu přes DevTools protokol, protože volba `--window-size` šířku telefonu nenasimuluje. Data stránky (`site/data/rounds.json`) doplňuje po kole `node scripts/update-site-data.mjs`, ručně je nepřepisuj.
 
 ## Co schválil Tomáš (2026-12-20)
 
@@ -54,7 +54,7 @@ Scénáře a test casy píše Tomáš, stránka je na ně jen připravená:
 ## Data
 
 - Dnes jen `round`, `date`, `state`, `costUsd`, `minutes` z veřejného stavu kol. Údaje, které chybí (modely, počet testů, verze testů), se na stránce neukazují a nic se nedomýšlí. Část aplikace u kola na stránku nepatří vůbec (`docs/decisions.md`, „Oblast kola na stránce není“).
-- Doplní je workflow na GitHubu po každém kole. Session je ze soukromého repa číst nesmí (A11). Nová veřejná pole znamenají rozšířit `src/public-summary.js` (A4) a posoudit, jestli počet testů, které chybu zachytily, neprozrazuje moc.
+- Po každém kole je doplní session skriptem `node scripts/update-site-data.mjs` ze `status.json` a seznamu běhů (Tomáš 2026-12-20: dokud kola spouští session, automatika nemá důvod; postaví se spolu s n8n). Ručně vyřazené kolo se označí `"disputed": true` přímo v `site/data/rounds.json`, skript značku zachová. Původní záměr: Session je ze soukromého repa číst nesmí (A11). Nová veřejná pole znamenají rozšířit `src/public-summary.js` (A4) a posoudit, jestli počet testů, které chybu zachytily, neprozrazuje moc.
 - Na stránce nikdy není popis chyby, změna kódu ani názvy testů, které ji chytily (R4).
 
 ## Kroky

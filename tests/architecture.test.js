@@ -63,7 +63,8 @@ function importRule(file, part, target) {
       return 'n8n/ may import only Node built-ins in deploy.mjs';
     case 'scripts':
       if (target.kind === 'builtin') return null;
-      return 'scripts/ may import only Node built-ins';
+      if (target.kind === 'local' && target.part === 'logic') return null;
+      return 'scripts/ may import only src/ and Node built-ins';
     case 'site':
       return 'site/ may import only site/';
     default:

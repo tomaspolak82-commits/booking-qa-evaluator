@@ -98,7 +98,7 @@ Měsíční kritik (P13): zapíše zprávu do soukromého repa a ke každému po
 | nastavení | `config/` | `areas.json` (veřejný seznam oblastí, aspoň 8, a soubory aplikace v každé), `models.json` (modely generátoru: řada, cesta, role, záloha, povolení poskytovatelé a nejvyšší cena), `limits.json` (měsíční strop 5 USD a 1 000 minut, strop kola 2 USD a 30 volání, 3 pokusy, horní mez tokenů a vstupu, časový limit volání), `trial-bug.json` (chyba zkušebního kola, jediná chyba, která smí být v repu) | – |
 | workflow | `.github/workflows/` | `round.yml`, `model-trial.yml`, `model-check.yml`, `trial-score.yml`, `status.yml`, `critic.yml`, `disputes.yml` (jen `workflow_call`), `ci.yml` (testy tohoto repa), `pages.yml`, `watchdog.yml` (hlídač zvenku) | `runner/` |
 | předloha soukromého repa | `runs-repo/` | volající workflow a README soukromého repa, přesně v té podobě, v jaké tam leží | – |
-| nástroje na PC | `scripts/` | porovnání `runs-repo/` se soukromým repem (jen složka `.github/`) | vestavěné moduly Node |
+| nástroje na PC | `scripts/` | porovnání `runs-repo/` se soukromým repem (jen složka `.github/`), náhled a snímky stránky, data stránky po kole (`update-site-data.mjs` ze `status.json` a seznamu běhů) | vestavěné moduly Node, `src/` |
 | nastavení Claude Code | `.claude/` | `settings.json` se zákazy čtení podle A11 | – |
 | testy | `tests/` | `node:test`, včetně `architecture.test.js` | vše |
 | dokumenty | `docs/` | zadání, architektura, plány, rozhodnutí | – |
