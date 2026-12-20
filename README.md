@@ -6,7 +6,7 @@ Cíl: předvést malé softwarové firmě testování, AI a automatizaci jako je
 
 ## Stav
 
-Rozpracováno. Hotový je skript zkušebního kola a jeho workflow pro GitHub Actions: čistý běh testů, pevná zkušební chyba, druhý běh a verdikt. Generátor chyb, řízení přes n8n a veřejná stránka s výsledky teprve vzniknou.
+Rozpracováno. Hotový je skript zkušebního kola a jeho workflow pro GitHub Actions: čistý běh testů, pevná zkušební chyba, druhý běh a verdikt. Generátor chyb je napsaný a otestovaný, první celé kolo s vyrobenou chybou v GitHub Actions ho teprve čeká. Řízení přes n8n a veřejná stránka s výsledky teprve vzniknou.
 
 Zadání je v `docs/spec.md`, architektura v `docs/architecture.md`, rozhodnutí v `docs/decisions.md`. Testy: `npm test` (Node 24.16.0).
 

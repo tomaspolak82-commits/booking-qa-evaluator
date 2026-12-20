@@ -10,6 +10,7 @@
 - [ ] Kontrola souladu nad celým plánem (agent `critic`).
 - [ ] Zadání bod po bodu, ke každému důkaz (test nebo číslo běhu).
 - [ ] Položky z „Kde to nejspíš selže“ vyzkoušet.
+- [ ] Před prvním ostrým kolem ([druhý názor](../../second-opinion-2026-12-20-part-2.md)): dát kontrolnímu modelu všechny soubory oblasti a přepočítat nejvyšší cenu; ověřit, že v oblasti lhůt pro rezervaci jde vyrobit chyba, jinak ji sloučit s volnými časy; podle čísel z kroku 9 rozhodnout, jestli vyrábět tři chyby předem, nebo méně.
 - [ ] `/code-review` nad změnami celého plánu.
 - [ ] Nálezy k opravě jako kroky před tento krok, pak ho provést znovu; ostatní vypsat Tomášovi.
 

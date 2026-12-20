@@ -112,6 +112,8 @@ export async function runRound({ inputs, paths, exec, isUp, wait, now }) {
   const { area, attemptsUsed, costUsd, minutes: minutesBefore, candidates } = mode === 'trial' ? TRIAL : readJson(paths.candidates);
   const areas = mode === 'trial' ? [TRIAL.area] : allAreas.map(({ id }) => id);
   const start = now();
+  // The code of the app runs in this job: it must not find the other bugs there.
+  if (mode !== 'trial') rmSync(paths.candidates);
 
   const logs = join(out, 'logs');
   mkdirSync(logs, { recursive: true });

@@ -93,6 +93,8 @@ export async function chooseBug({ candidates, attemptsLeft, app, env, serverEnv,
     } finally {
       writeFileSync(file, before);
     }
+    // Nothing built with a bug may be there when the tests of the clean app begin.
+    rmSync(join(app, '.next'), { recursive: true, force: true });
     if (problem === null) return { bug };
     failed.push({ number: bug.number, problem });
     save(failed);

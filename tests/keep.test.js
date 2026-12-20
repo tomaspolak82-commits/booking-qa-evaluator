@@ -115,6 +115,24 @@ test('an older state never replaces a newer one and a finished round stays as it
   assert.deepEqual([done.code, done.output, done.read('rounds/7/prepared.json').calls], [1, 'round: finished\n', 4]);
 });
 
+test('an attempt with another version of the suite does not change for which one the bugs were made', () => {
+  const other = 'b'.repeat(40);
+  const { root } = keep(state());
+  const inputs = { SUITE_COMMIT: other };
+  const { code, read } = keep(state({ suiteCommit: other, state: 'config_error' }), { root, runs: {}, inputs });
+  assert.equal(code, 0);
+  assert.deepEqual(read('rounds/7/prepared.json'), state());
+  assert.equal(read('summaries/7.json').state, 'config_error');
+  const wrong = keep(state({ suiteCommit: other }), { root, runs: {}, inputs });
+  assert.deepEqual([wrong.code, wrong.read('rounds/7/prepared.json')], [1, state()]);
+});
+
+test('bugs of the round that are in the ledger without its state are never replaced', () => {
+  const kept = keep(state()).read('ledger.json');
+  const { code, output, read } = keep(state({ candidates: [candidate(1, { fingerprint: 'a new one' })] }), { runs: { 'ledger.json': kept } });
+  assert.deepEqual([code, output, read('ledger.json')], [1, 'keep: no_ledger bugs=1\n', kept]);
+});
+
 test('a state of another round is refused', () => {
   for (const change of [{ roundId: 8 }, { mode: 'rehearsal' }, { suiteCommit: 'b'.repeat(40) }]) {
     const { code, read } = keep(state(change));

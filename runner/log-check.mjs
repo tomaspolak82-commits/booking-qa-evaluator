@@ -23,13 +23,16 @@ export function linesToFind(values) {
   return [...new Set(lines.flatMap((line) => [line, JSON.stringify(line).slice(1, -1)]))];
 }
 
-// What checkRun looks for in a round. prepared: prepared.json, or null when the round made no bugs; measured: whether the job
-// measure ran, hidden: the prompt and the keys.
-export const roundCheck = ({ prepared, measured, hidden }) => ({
-  names: ROUND_JOBS,
-  required: measured ? ['start', 'measure'] : ['start'],
-  texts: [MARKER, ...linesToFind([hidden, (prepared?.candidates ?? []).map(({ mutant }) => mutant)])],
-});
+// What checkRun looks for in a round. prepared: prepared.json, or null when there is none; generated: whether the models were to
+// make bugs, results: { job: its result } of the jobs after start, hidden: the prompt and the keys.
+export function roundCheck({ prepared, generated, results, hidden }) {
+  if (generated && prepared === null) throw new Error('the bugs of the round are missing, their texts cannot be looked for');
+  return {
+    names: ROUND_JOBS,
+    required: ROUND_JOBS.filter((name) => name === 'start' || results[name] !== 'skipped'),
+    texts: [MARKER, ...linesToFind([hidden, (prepared?.candidates ?? []).map(({ mutant }) => mutant)])],
+  };
+}
 
 export function countMarker(logText, marker) {
   return logText.split(marker).length - 1;
@@ -87,12 +90,13 @@ export const thisRun = ({ GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITH
 });
 
 if (import.meta.main) {
-  // Neutral names: the names of the secrets belong to generate.mjs (A3). PREPARED: empty when the round made no bugs.
-  const { HIDDEN_1, HIDDEN_2, HIDDEN_3, PREPARED, PREPARED_FILE, MEASURE_RESULT, ERROR_FILE } = process.env;
+  // Neutral names: the names of the secrets belong to generate.mjs (A3). PREPARED: empty when no bugs were uploaded.
+  const { HIDDEN_1, HIDDEN_2, HIDDEN_3, PREPARED, PREPARED_FILE, GENERATE, KEEP_RESULT, MEASURE_RESULT, RECORD_RESULT, ERROR_FILE } = process.env;
   mkdirSync(dirname(ERROR_FILE), { recursive: true });
   process.exitCode = await guard(() => {
     const prepared = PREPARED ? JSON.parse(readFileSync(PREPARED_FILE, 'utf8')) : null;
-    const check = roundCheck({ prepared, measured: MEASURE_RESULT !== 'skipped', hidden: [HIDDEN_1, HIDDEN_2, HIDDEN_3] });
+    const results = { keep: KEEP_RESULT, measure: MEASURE_RESULT, record: RECORD_RESULT };
+    const check = roundCheck({ prepared, generated: GENERATE === 'yes', results, hidden: [HIDDEN_1, HIDDEN_2, HIDDEN_3] });
     return checkRun({ ...thisRun(process.env), ...check });
   }, ERROR_FILE);
 }

@@ -33,7 +33,10 @@ export function keepRound({ inputs, prepared, runs, today }) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
   };
-  write(join(folder, 'prepared.json'), prepared);
+  // The bugs belong to the suite they were made for: an attempt with another one ends as a config_error and changes nothing of them.
+  const otherSuite = stored !== null && stored.suiteCommit !== suiteCommit;
+  if (otherSuite && prepared.state !== 'config_error') throw new Error('the bugs are of another version of the suite');
+  if (!otherSuite) write(join(folder, 'prepared.json'), prepared);
 
   // n8n reads the summaries folder; a rehearsal is not a round of the measurement. A summary of an earlier outage must not stay
   // when the round goes on.

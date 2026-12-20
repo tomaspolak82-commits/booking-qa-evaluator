@@ -163,6 +163,7 @@ test('R18 config-error-is-not-retried: a setup that does not fit stops the round
     'a stored area that is gone': { prepared: { ...last, candidates: [], area: 'gone' } },
     'a stored model that is gone': { prepared: { ...last, candidates: [], model: 'gone' } },
     'bugs of another version of the suite': { prepared: { ...last, suiteCommit: 'b'.repeat(40) } },
+    'bugs of the round in the ledger without its stored state': { ledger: withBugs(ledger, roundBugs(last)) },
   };
   for (const [name, change] of Object.entries(setups)) {
     const { code, last: end, bodies } = await prepare(change);

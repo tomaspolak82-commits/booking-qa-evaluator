@@ -78,6 +78,16 @@ test('the check of the models sees nothing but its script', () => assert.deepEqu
 test('the score reads only one stored trial', () => assert.deepEqual(files.flatMap(checkScore), []));
 test('actions are only the known ones at a full commit', () => assert.deepEqual(files.flatMap(checkActions), []));
 test('a round is stored only by store.mjs and its logs are always checked', () => assert.deepEqual(files.flatMap(checkRecord), []));
+test('the check of the logs knows which jobs ran and whether the models were asked', () => {
+  const env = jobNamed(called.text, 'log-check').lines.map((line) => line.text);
+  for (const name of ['keep', 'measure', 'record']) assert.ok(env.includes(`${name.toUpperCase()}_RESULT: \${{ needs.${name}.result }}`), name);
+  assert.ok(env.includes('GENERATE: ${{ needs.start.outputs.generate }}'));
+  assert.ok(jobNamed(called.text, 'start').lines.some((line) => line.text === 'generate: ${{ steps.start.outputs.generate }}'));
+});
+test('the measurement ends before its job, so that the record is uploaded', () => {
+  const [job, step] = jobNamed(called.text, 'measure').lines.filter((line) => line.text.startsWith('timeout-minutes:')).map((line) => Number(line.text.split(': ')[1]));
+  assert.ok(step < job);
+});
 test('inputs never get into the text of a script', () => assert.deepEqual(files.flatMap(checkScripts), []));
 test('shared workflows start only by workflow_call', () => assert.deepEqual(files.flatMap(checkTrigger), []));
 

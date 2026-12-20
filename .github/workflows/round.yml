@@ -47,6 +47,7 @@ jobs:
     outputs:
       run_attempt: ${{ steps.start.outputs.run_attempt }}
       app_commit: ${{ steps.start.outputs.app_commit }}
+      generate: ${{ steps.start.outputs.generate }}
       prepared: ${{ steps.upload.outputs.artifact-id }}
     defaults:
       run:
@@ -302,7 +303,9 @@ jobs:
           name: candidates
           path: candidates
 
+      # Shorter than the limit of the job, so that the record is uploaded.
       - name: Run the round
+        timeout-minutes: 140
         env:
           ROUND_ID: ${{ inputs.round_id }}
           ATTEMPT: ${{ inputs.attempt }}
@@ -438,7 +441,10 @@ jobs:
           HIDDEN_3: ${{ secrets.GEMINI_API_KEY }}
           PREPARED_FILE: ${{ github.workspace }}/prepared/prepared.json
           PREPARED: ${{ needs.start.outputs.prepared }}
+          GENERATE: ${{ needs.start.outputs.generate }}
+          KEEP_RESULT: ${{ needs.keep.result }}
           MEASURE_RESULT: ${{ needs.measure.result }}
+          RECORD_RESULT: ${{ needs.record.result }}
           GITHUB_TOKEN: ${{ github.token }}
           ERROR_FILE: ${{ github.workspace }}/out/log-check-error.log
         run: node evaluator/runner/log-check.mjs

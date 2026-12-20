@@ -235,6 +235,7 @@ test('a round with generated bugs uses the first one; area, price and minutes of
     const summary = json(out(root, 'summary.json'));
     assert.deepEqual([summary.state, summary.area, summary.costUsd, summary.minutes], ['caught', AREA, 0.25, 33.5]);
     assert.deepEqual(result.builds.map((c) => c.bug), [0, 1]);
+    assert.equal(existsSync(join(root, 'candidates.json')), false, 'the app could read the other bugs');
   }
 });
 

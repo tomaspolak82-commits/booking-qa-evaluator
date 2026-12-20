@@ -17,7 +17,11 @@ export function startingLedger({ ledger, trials, round, prepared }) {
     const first = round.mode === 'rehearsal' && round.roundId === 1 && !prepared?.candidates.length && trials.length > 0;
     return first ? withBugs({ bugs: [] }, trialBugs(trials)) : null;
   }
-  return Array.isArray(ledger?.bugs) && ledger.bugs.every(isBug) ? withBugs(ledger, trialBugs(trials)) : null;
+  if (!Array.isArray(ledger?.bugs) || !ledger.bugs.every(isBug)) return null;
+  // Bugs of this round without its prepared.json: new ones would get their numbers and replace them.
+  const known = (prepared?.candidates ?? []).map(({ number }) => number);
+  const lost = ledger.bugs.some((bug) => bug.origin === round.mode && bug.round === round.roundId && !known.includes(bug.number));
+  return lost ? null : withBugs(ledger, trialBugs(trials));
 }
 
 // Adds the bugs; one that is already there is replaced at its place, and once used it stays used.
