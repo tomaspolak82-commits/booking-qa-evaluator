@@ -1,12 +1,14 @@
 # booking-qa-evaluator
 
+[![Otevřít výsledky měření](https://img.shields.io/badge/Výsledky%20měření-Otevřít%20živě-0ea5e9?style=for-the-badge)](https://tomaspolak82-commits.github.io/booking-qa-evaluator/)
+
 Projekt zjišťuje, jestli automatické testy opravdu najdou chybu, o které předem nevědí.
 
 Proběhlo deset ostrých kol a testy chytily 8 z 10 chyb. Podrobnosti a meze jsou v oddílu [Stav](#stav).
 
-### 👉 [Výsledky měření na veřejné stránce](https://tomaspolak82-commits.github.io/booking-qa-evaluator/)
+[![Náhled stránky s výsledky: hlavní číslo 8 z 10 a rentgen kola, kliknutím se otevře](docs/page-preview.png)](https://tomaspolak82-commits.github.io/booking-qa-evaluator/)
 
-Srozumitelně i pro čtenáře mimo IT: jak kolo probíhá, výsledek každého kola, cena a co z čísel jde a nejde vyčíst.
+**[Otevřít výsledky měření (GitHub Pages)](https://tomaspolak82-commits.github.io/booking-qa-evaluator/)**: srozumitelně i pro čtenáře mimo IT, jak kolo probíhá, výsledek každého kola, cena a co z čísel jde a nejde vyčíst.
 
 ## Jak to funguje
 
