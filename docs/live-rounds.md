@@ -1,6 +1,6 @@
 # Ruční ostrá kola
 
-Pro prvních 5 platných ostrých kol, než je převezme n8n. Kolo spouští člověk v prohlížeči, nebo s jeho souhlasem session evaluatoru přes `gh workflow run` (kola 3 až 10, Tomáš 2026-12-20). Všechno ostatní se dělá v soukromém repu [booking-qa-evaluator-runs](https://github.com/tomaspolak82-commits/booking-qa-evaluator-runs). N je číslo kola, ostrá kola začínají číslem 1.
+Pro ostrá kola spouštěná ručně, než je převezme n8n (zatím kola 1 až 10). Kolo spouští člověk v prohlížeči, nebo s jeho souhlasem session evaluatoru přes `gh workflow run` (kola 3 až 10, Tomáš 2026-12-20). Všechno ostatní se dělá v soukromém repu [booking-qa-evaluator-runs](https://github.com/tomaspolak82-commits/booking-qa-evaluator-runs). N je číslo kola, ostrá kola začínají číslem 1.
 
 ## Spuštění
 
@@ -62,7 +62,7 @@ Do podmínky „nejvýš 8 spuštěných“ ([roadmapa](roadmap.md)) se počíta
 
 ## Posouzení platných kol
 
-Zapisuje session evaluatoru podle bloku, který dodá člověk. Z tabulky se počítají první dvě podmínky pro rozhodnutí po 5 platných kolech ([roadmapa](roadmap.md)).
+Zapisuje session evaluatoru podle bloku, který dodá člověk. Z tabulky se počítají první dvě podmínky pro rozhodnutí po 5 platných kolech ([roadmapa](roadmap.md)). Stejné dvě odpovědi zapíše session i do `site/data/rounds.json` jako `"review": {"realistic":true,"agrees":true}`, z nich stránka počítá kartu „Posouzeno člověkem“; shodu s tabulkou hlídá `tests/score.test.js`.
 
 | Kolo | Posouzeno | Stav | Chyba je reálná | Souhlas s výsledkem |
 |---|---|---|---|---|

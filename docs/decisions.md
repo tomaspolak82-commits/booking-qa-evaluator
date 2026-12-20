@@ -290,5 +290,19 @@
 
 - **Co:** podmínky po 5 kolech jsou splněné a pokračuje se. Pořadí: ostrá kola 6 až 10 (spouští session evaluatoru za stejných podmínek jako kola 3 až 5), pak veřejná stránka, potom n8n a nakonec kritik.
 - **Proč:** od 10 platných kol se uvádí skóre a stránka ho ukáže srozumitelně i člověku mimo IT. Kola jdou mezitím spouštět skriptem, n8n měření neblokuje.
-- **Co to stojí, když je to špatně:** data pro stránku dodá místo n8n workflow na GitHubu; při nasazení n8n se tahle část může měnit.
+- **Co to stojí, když je to špatně:** data pro stránku dodá místo n8n workflow na GitHubu; při nasazení n8n se tahle část může měnit. Upřesněno 2026-12-20 (Tomáš): dokud kola spouští session, doplní data po kole skript `scripts/update-site-data.mjs`; workflow na GitHubu se nestaví, automatika přijde s n8n.
 - **Přehodnotit:** po dokončení stránky.
+
+## 2026-12-20 Oblast kola na stránce není (Tomáš)
+
+- **Co:** veřejná stránka neukazuje, ve které části aplikace byla chyba kola, ani souhrn chycených a uniklých chyb podle částí. Rentgen na horní obrazovce zůstává jako ukázka průběhu kola na posledním platném kole; dlaždice kol pod ním vedou na detail kola (od téhož dne na řádek tabulky, viz „Detail kola nahrazuje řádek tabulky“) a tlačítko „Přehrát v rentgenu“ v detailu je pryč. Pole `area` ve veřejném souhrnu pro n8n (A4) zůstává.
+- **Proč:** přehrání bylo u všech kol stejné a lišilo se jen nápisem, který už je v tabulce. Smysl by mu dala oblast chyby, druhý názor Codexu ale ukázal dvě rizika. (1) Pravidlo střídání oblastí (R10) z veřejné historie prozradí 5 oblastí, kde příští chyba nebude. (2) Oblasti uniklých chyb ukážou, kam zaměřit úpravy testů, dřív, než se po 10 kolech rozhodne o testech oblasti; u 5 kol by i souhrn podle částí prozradil oblast jediné uniklé chyby. Obsah chyby tím neuniká, slabší by ale byla platnost skóre. Tomáš rozhodl, že při riziku se oblast nezveřejní.
+- **Co to stojí, když je to špatně:** stránka neukáže, že se oblasti střídají, a rentgen zůstane hlavně ukázkou metody.
+- **Přehodnotit:** po uzavření série kol se skóre; zveřejnit by šlo jen kola, po kterých proběhlo aspoň 5 dalších (mimo okno R10).
+
+## 2026-12-20 Detail kola nahrazuje řádek tabulky (Tomáš)
+
+- **Co:** stránka nemá samostatný oddíl s detailem kola. Dlaždice kola pod rentgenem a adresa `#kolo-N` vedou na řádek kola v tabulce, který se zvýrazní barvou paprsku. Když řádek skrývá filtr, filtr se přepne na všechna kola. Adresa neexistujícího kola nic nezvýrazní. Tomáš rozhodl na základě rozboru, že detail ukazoval jen údaje z řádku tabulky.
+- **Proč:** detail opakoval výsledek, datum, cenu a dobu z tabulky a k tomu jen větu, která výsledek říkala slovy. Podrobnosti o chybě na stránku nepatří (R4) a oblast také ne (rozhodnutí výše), takže by v detailu nic nového nepřibylo. Odkaz na jedno kolo zůstává díky adrese `#kolo-N`. Stránka má o oddíl, jeho kód a styly méně.
+- **Co to stojí, když je to špatně:** údaje kola, které se do řádku tabulky nevejdou (např. názvy modelů na telefonu), potřebují jiné místo: posun tabulky do strany nebo řádek jako kartu.
+- **Přehodnotit:** až přibude údaj o kole, který je veřejný a do tabulky se nevejde.

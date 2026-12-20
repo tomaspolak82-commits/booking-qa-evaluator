@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Experiment – měření kvality automatických testů</title>
+  <meta name="description" content="Umělá inteligence schválně rozbije kopii aplikace. Najdou to automatické testy, když o chybě předem nevědí?">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="xray.css">
+  <script src="theme.js"></script>
+  <script src="app.js" type="module"></script>
+  <script src="fx.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Přeskočit na obsah</a>
+
+  <header class="header">
+    <div class="header__inner">
+      <a class="header__name" href="#main">Experiment <span class="header__sub">měření kvality testů</span></a>
+      <nav class="header__nav" aria-label="Hlavní">
+        <a class="header__link" href="#stav">Stav</a>
+        <a class="header__link" href="#kola">Kola</a>
+        <a class="header__link" href="#jak">Jak měříme</a>
+        <a class="header__link" href="https://github.com/tomaspolak82-commits/booking-qa-evaluator">GitHub</a>
+        <button class="theme" id="theme" type="button" aria-label="Přepnout světlý a tmavý vzhled">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero__text">
+        <h1 class="hero__title" id="hero-title">Najdou testy chybu, o&nbsp;které předem nevědí?</h1>
+        <p class="hero__lead">Umělá inteligence schválně vloží chybu do kopie aplikace na objednávání termínů a&nbsp;automatické testy pak vyšetří původní aplikaci i&nbsp;kopii, aniž by o&nbsp;chybě věděly.</p>
+        <div class="score">
+          <p class="score__label">Výsledek</p>
+          <p class="score__value" id="score-value" data-testid="score">Načítám výsledky…</p>
+          <p class="score__note" id="score-note"></p>
+        </div>
+      </div>
+
+      <figure class="xray" aria-labelledby="xray-caption">
+        <div class="scene" id="scene" data-testid="scene" data-state="idle" data-step="idle">
+          <div class="scene__tilt" id="scene-tilt">
+            <div class="stack">
+              <div class="layer layer--original" data-testid="layer-original" aria-hidden="true">
+                <div class="app">
+                  <div class="app__bar"><span></span><span></span><span></span></div>
+                  <div class="app__public">
+                    <div class="part part--field">Výběr služby a místa</div>
+                    <div class="part part--times">Volné časy a pauzy<i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    <div class="part part--field">Lhůty pro rezervaci</div>
+                    <div class="part part--button">Odeslání rezervace a limit na telefon</div>
+                  </div>
+                  <div class="app__admin">
+                    <div class="part">Přihlášení a oprávnění</div>
+                    <div class="part">Přehled a potvrzování rezervací</div>
+                    <div class="part">Hromadné rušení dnů</div>
+                    <div class="part">Ruční zápis</div>
+                    <div class="part">Blokování hodin a dnů</div>
+                    <div class="part">Správa služeb</div>
+                    <div class="part">Rozvrh a nastavení</div>
+                    <div class="part">Klienti a poznámky</div>
+                    <div class="part">Záznam změn</div>
+                  </div>
+                </div>
+                <div class="layer__scan"></div>
+                <div class="tag">
+                  <span class="tag__name">Původní aplikace</span>
+                  <span class="tag__result">testy prošly</span>
+                </div>
+              </div>
+              <div class="layer layer--copy" data-testid="layer-copy" aria-hidden="true">
+                <div class="app"></div>
+                <div class="layer__scan"></div>
+                <div class="tag">
+                  <span class="tag__name">Kopie s&nbsp;chybou</span>
+                  <span class="tag__result" id="copy-result"></span>
+                </div>
+              </div>
+              <div class="beam" aria-hidden="true"></div>
+            </div>
+          </div>
+          <span class="scene__scanner" aria-hidden="true"></span>
+          <canvas class="scene__fx" id="scene-fx" aria-hidden="true"></canvas>
+          <p class="probe" id="probe" aria-hidden="true"><span class="probe__layer"></span><span class="probe__name"></span></p>
+        </div>
+        <p class="verdict" id="verdict" data-testid="verdict" aria-live="polite"></p>
+        <ol class="rounds" id="round-links" aria-label="Kola podle čísla"></ol>
+        <figcaption class="xray__caption" id="xray-caption">Ukázka, jak kolo probíhá; přehrává se poslední platné kolo. Ve které části aplikace chyba byla, stránka schválně neukazuje: kdo píše testy, poznal by z&nbsp;toho, kam chyby míří.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="stav" aria-labelledby="stav-title">
+      <h2 class="section__title" id="stav-title">Stav měření</h2>
+      <p class="section__lead" id="stav-lead">Načítám…</p>
+      <dl class="stats" id="counts" data-testid="counts" hidden>
+        <div class="card stat"><dt class="card__label">Platná kola</dt><dd class="stat__value" id="count-valid"></dd><dd class="stat__note">počítají se do výsledku</dd></div>
+        <div class="card stat"><dt class="card__label">Posouzeno člověkem</dt><dd class="stat__value" id="count-confirmed"></dd><dd class="stat__note">chyba je reálná a&nbsp;výsledek sedí</dd></div>
+        <div class="card stat"><dt class="card__label">Vyřazená ze skóre</dt><dd class="stat__value" id="count-disputed"></dd><dd class="stat__note">ručně, když bylo kolo vadné</dd></div>
+        <div class="card stat"><dt class="card__label">Bez výsledku</dt><dd class="stat__value" id="count-without"></dd><dd class="stat__note" id="count-reasons"></dd></div>
+      </dl>
+      <h3 class="subsection__title">Měřené testy</h3>
+      <p class="section__lead">Sada má 861 automatických testů. Měří se její jádro: 148 testů hlavních funkcí, které běží v&nbsp;každém kole.</p>
+      <figure class="suite">
+        <div class="suite__bar" aria-hidden="true"><span class="suite__core"></span></div>
+        <figcaption class="suite__legend">
+          <span class="suite__key suite__key--core">Jádro: 148 testů, běží v&nbsp;každém kole</span>
+          <span class="suite__key">Zbytek sady: 713 testů, v&nbsp;měření neběží</span>
+        </figcaption>
+      </figure>
+      <dl class="stats" data-testid="suite">
+        <div class="card stat"><dt class="card__label">Čisté běhy bez falešného poplachu</dt><dd class="stat__value" id="clean-runs-value">–</dd><dd class="stat__note">jádro na aplikaci bez chyby, ve&nbsp;všech kolech</dd></div>
+        <div class="card stat"><dt class="card__label">Celá sada před měřením</dt><dd class="stat__value">845 z&nbsp;861</dd><dd class="stat__note">prošlo; 16&nbsp;pádů jsou známé chyby aplikace</dd></div>
+        <div class="card stat"><dt class="card__label">Opakování nových testů</dt><dd class="stat__value">7&nbsp;800 z&nbsp;7&nbsp;800</dd><dd class="stat__note">780 nových a&nbsp;změněných testů, každý 10× po sobě</dd></div>
+        <div class="card stat"><dt class="card__label">Chyby v&nbsp;aplikaci, které testy našly</dt><dd class="stat__value">11</dd><dd class="stat__note">skutečné chyby, které sada v&nbsp;aplikaci odhalila</dd></div>
+      </dl>
+      <p class="source">Údaje o&nbsp;celé sadě: <a href="https://github.com/tomaspolak82-commits/booking-qa-suite#readme">přehled repa booking-qa-suite</a>, poslední celý běh 18.&nbsp;12.&nbsp;2026.</p>
+      <h3 class="subsection__title">Cena a&nbsp;doba</h3>
+      <dl class="stats" id="costs" data-testid="costs" hidden>
+        <div class="card stat"><dt class="card__label">Cena celkem</dt><dd class="stat__value" id="cost-total"></dd><dd class="stat__note" id="cost-note"></dd></div>
+        <div class="card stat"><dt class="card__label">Průměrná cena kola</dt><dd class="stat__value" id="cost-average"></dd><dd class="stat__note">za volání umělé inteligence</dd></div>
+        <div class="card stat"><dt class="card__label">Cena za uniklou chybu</dt><dd class="stat__value" id="cost-missed"></dd><dd class="stat__note">každá ukazuje, kde testy nestačí</dd></div>
+        <div class="card stat"><dt class="card__label">Průměrná doba kola</dt><dd class="stat__value" id="time-average"></dd><dd class="stat__note">od spuštění po výsledek</dd></div>
+      </dl>
+    </section>
+
+    <section class="section" id="kola" aria-labelledby="kola-title">
+      <h2 class="section__title" id="kola-title">Jednotlivá kola</h2>
+      <p class="section__lead">Jaká chyba to byla, tu schválně není. Kdo testy píše, nesmí ji znát, jinak by test napsal přesně na&nbsp;ni.</p>
+      <div class="filter" role="group" aria-label="Zobrazit kola">
+        <button class="filter__button" type="button" data-filter="all" aria-pressed="true">Všechna</button>
+        <button class="filter__button" type="button" data-filter="caught" aria-pressed="false">Chycené</button>
+        <button class="filter__button" type="button" data-filter="not_caught" aria-pressed="false">Uniklé</button>
+        <button class="filter__button" type="button" data-filter="other" aria-pressed="false">Bez výsledku a&nbsp;vyřazená</button>
+      </div>
+      <div class="card table-card">
+        <table class="table">
+          <caption class="table__caption" id="rounds-caption" aria-live="polite"></caption>
+          <thead><tr><th scope="col">Kolo</th><th scope="col">Datum</th><th scope="col">Výsledek</th><th scope="col" class="table__number">Cena</th><th scope="col" class="table__number">Doba</th></tr></thead>
+          <tbody id="rounds"></tbody>
+        </table>
+        <p class="table__empty" id="rounds-empty" hidden>Takové kolo zatím nebylo.</p>
+      </div>
+    </section>
+
+    <section class="section" id="jak" aria-labelledby="jak-title">
+      <h2 class="section__title" id="jak-title">Jak prověřujeme automatické testy</h2>
+      <p class="section__lead">Do zkušební kopie aplikace schválně vložíme chybu a&nbsp;sledujeme, jestli ji automatické testy odhalí, i&nbsp;když o&nbsp;ní předem nevědí: tzv.&nbsp;mutační testování. Každý krok dělá někdo jiný, takže nikdo nekontroluje sám sebe. Značka v&nbsp;rohu kroku říká kdo.</p>
+      <ol class="steps">
+        <li class="card step">
+          <p class="who" aria-hidden="true"><span class="who__mark" title="Gemini Flash">G</span><span class="who__swap">⇄</span><span class="who__mark" title="DeepSeek Flash">D</span></p>
+          <h3 class="step__title">AI vymyslí chybu</h3>
+          <p>Gemini Flash (Google) nebo DeepSeek Flash vymyslí chybu, jakou by mohl udělat programátor, a&nbsp;ten druhý ověří, že opravdu mění chování aplikace. V&nbsp;rolích se střídají.</p>
+        </li>
+        <li class="card step">
+          <p class="who" aria-hidden="true"><span class="who__mark" title="Claude">C</span></p>
+          <h3 class="step__title">Nejdřív bez chyby</h3>
+          <p>148 testů, které napsal Claude (Anthropic) podle scénářů autora projektu, proklikne kopii aplikace. Musí projít všechny, jinak by pozdější selhání nic nedokazovalo.</p>
+        </li>
+        <li class="card step">
+          <p class="who" aria-hidden="true"><span class="who__mark" title="Claude">C</span></p>
+          <h3 class="step__title">Stejné testy s&nbsp;chybou</h3>
+          <p>Do kopie vložíme chybu a&nbsp;spustíme stejné testy znovu. Skutečných zákazníků ani jejich dat se to nedotkne.</p>
+        </li>
+        <li class="card step">
+          <p class="who" aria-hidden="true"><span class="who__mark who__mark--caught" title="chycená">✓</span><span class="who__mark who__mark--missed" title="unikla">✕</span></p>
+          <h3 class="step__title">Chycená, nebo unikla</h3>
+          <p>Selže-li aspoň jeden test, který předtím prošel, testy chybu chytily. Projdou-li všechny, chyba jim unikla: těchto 148 testů by na&nbsp;ni neupozornilo.</p>
+        </li>
+        <li class="card step">
+          <p class="who" aria-hidden="true"><span class="who__mark" title="ChatGPT">O</span><span class="who__swap">→</span><span class="who__mark who__mark--human" title="autor projektu">TP</span></p>
+          <h3 class="step__title">Výsledek posoudí člověk</h3>
+          <p>Posudek kola navrhne ChatGPT (OpenAI) a&nbsp;autor projektu rozhodne, jestli by taková chyba mohla skutečně vzniknout a&nbsp;jestli s&nbsp;výsledkem souhlasí.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section" aria-labelledby="cist-title">
+      <h2 class="section__title" id="cist-title">Jak číst výsledek</h2>
+      <div class="card limits">
+        <div><h3 class="limits__title">Na spolehlivý odhad je zatím brzy</h3><p id="estimate">Z&nbsp;prvních kol jde jen hrubě odhadnout, jak často testy chybu chytí. Každé další kolo odhad zpřesní. Proto uvádíme počty, ne procenta.</p></div>
+        <div><h3 class="limits__title">Prověřujeme jen 148 z&nbsp;861 testů</h3><p>Mutační testování děláme jen na jádru sady, tedy na 148 testech hlavních funkcí. Zbylých 713 testů v&nbsp;měření neběží, takže nevíme, jestli by chytily i&nbsp;chyby, které jádru unikly.</p></div>
+        <div><h3 class="limits__title">Chybu předem nezná nikdo</h3><p>Aplikace je rozdělená na 13 oblastí. Oblast kola vybere program a&nbsp;konkrétní chybu v&nbsp;ní vymyslí AI, obojí až během kola. Předem ji tak nezná autor projektu ani AI, která podle jeho scénářů píše testy (Claude&nbsp;Code). Jinak by mohla napsat test přímo na ni.</p></div>
+        <div><h3 class="limits__title">Utajení je co nejtěsnější, ne neprůstřelné</h3><p>Chyby vznikají až na GitHubu a&nbsp;jejich popisy leží jen v&nbsp;soukromém úložišti. AI, která píše testy, má čtení úložiště i&nbsp;záznamů z&nbsp;běhů zablokované a&nbsp;po každém kole program prohledá záznamy, jestli v&nbsp;nich popis chyby neprosákl. Jistotu to nedává: blokace jsou pravidla v&nbsp;nastavení AI, ne oddělené účty, a&nbsp;jinak napsaný příkaz by jimi projít mohl.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Navrhl a&nbsp;výsledky posuzuje Tomáš Polák. Kód píše umělá inteligence.</p>
+    <p><a href="https://github.com/tomaspolak82-commits/booking-qa-evaluator">Kód měření</a> <a href="https://github.com/tomaspolak82-commits/booking-qa-suite">Měřené testy</a></p>
+  </footer>
+</body>
+</html>
