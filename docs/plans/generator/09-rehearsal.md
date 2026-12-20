@@ -7,9 +7,9 @@
 **Předává:** změřené minuty a cenu kola pro rozpočet v části 3.
 
 ## Postup
-- [ ] Volající `runs-repo/.github/workflows/round.yml`: nový pin, předání tří tajných údajů jménem (jako v `model-trial.yml`) a volba `rehearsal`; všechno naráz, starý pin klíče nezná. Skupina souběhu `round` už je v obou volajících souborech, do soukromého repa se musí dostat s nimi.
-- [ ] Pořadí: commit volajícího souboru tady → Tomáš „pushni“ veřejné repo → pin na pushnutý commit → soukromé repo (jen `.github/`) → Tomáš spustí kolo. Pin musí být commit, který už na GitHubu je.
-- [ ] Nejdřív kolo `trial`: bez modelů a bez ceny ověří sestavení a start skutečné aplikace, oba běhy, zápis a `log-check`. Teprve pak `rehearsal`.
+- [x] Volající `runs-repo/.github/workflows/round.yml`: nový pin, předání tří tajných údajů jménem (jako v `model-trial.yml`) a volba `rehearsal`; všechno naráz, starý pin klíče nezná. Skupina souběhu `round` už je v obou volajících souborech, do soukromého repa se musí dostat s nimi.
+- [ ] Pořadí: commit volajícího souboru tady → Tomáš „pushni“ veřejné repo → ověřit, že `ci.yml` prošlo → Tomáš uloží `round.yml` a `model-trial.yml` do soukromého repa přes web GitHubu (push tam nejde, viz `05-model-trial.md`) → porovnat blob → Tomáš spustí kolo. Pin je `5d971d6`, poslední commit se změnou kódu kola; na GitHub se dostane tímtéž pushem, do té doby soubor do soukromého repa nepatří.
+- [ ] Nejdřív kolo `trial` (volné číslo je 5): bez modelů a bez ceny ověří sestavení a start skutečné aplikace, oba běhy, zápis a `log-check`. Teprve pak `rehearsal`.
 - [ ] První kolo nanečisto musí mít číslo 1: jen v něm smí chybět `ledger.json`.
 - [ ] Session čte logy kola, až když `log-check` skončí bez nálezu; jinak se zastaví a řekne to Tomášovi.
 - [ ] Přerušení: kolo nanečisto č. 2, `attempt` 1, zrušit hned, jak po jobu `keep` začne job `measure`, nejpozději než se v jeho logu objeví `bug start: ok`. Po tomto řádku už běží testy (řádek `baseline` se píše až po nich) a zrušené kolo má konečný `infra_fail`, který se neopakuje. Pak spustit č. 2 znovu s `attempt` 2. V logu `start` má být `prepare: ready` a stejné `calls` i `cost` jako v prvním pokusu. `ledger.json` už chyby má z prvního pokusu, druhý zápis je nezdvojí.

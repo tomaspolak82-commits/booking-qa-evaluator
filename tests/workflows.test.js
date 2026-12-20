@@ -11,7 +11,7 @@ import {
   checkKeep, TRIAL, CHECK, SCORE, jobNamed, WITH_SECRETS, checkSecrets, checkTrialGenerate, checkTrialBuild, KEEP_TRIAL,
   checkTrialRecord, checkModelCheck, checkScore, checkRecord, checkScripts, checkActions, checkTrigger,
 } from './fixtures/workflow-checks.mjs';
-import { linesOf, block, jobsOf, stepsOf, valueOf } from './fixtures/workflow-yaml.mjs';
+import { linesOf, under, block, jobsOf, stepsOf, valueOf } from './fixtures/workflow-yaml.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -45,6 +45,22 @@ test('no-write-access-to-other-repos', () => {
 });
 
 test('the caller passes the commit it is pinned to', () => assert.deepEqual(files.flatMap(checkPin), []));
+test('each caller passes exactly the inputs and the secrets the called workflow takes', () => {
+  const names = (lines) => lines.filter((line) => line.indent === lines[0].indent).map((line) => line.text.split(':')[0]);
+  for (const file of files.filter((f) => f.path.startsWith(PRIVATE))) {
+    const target = files.find((f) => f.path === file.path.replace(PRIVATE, PUBLIC));
+    const [job] = jobsOf(file.text);
+    const { lines } = block(block(linesOf(target.text), 'on').lines, 'workflow_call');
+    for (const [passed, taken] of [['with', 'inputs'], ['secrets', 'secrets']]) {
+      assert.deepEqual(names(block(job.lines, passed)?.lines ?? []), names(block(lines, taken)?.lines ?? []), `${file.path} ${passed}`);
+    }
+  }
+});
+test('a live round cannot be started yet', () => {
+  const lines = linesOf(caller.text);
+  const options = under(lines, lines.findIndex((line) => line.text === 'options:'));
+  assert.deepEqual(options.map((line) => line.text), ['trial', 'rehearsal']);
+});
 test('the measuring job cannot see the private repository', () => assert.deepEqual(files.flatMap(checkMeasureIsolated), []));
 test('the job start sees only its round and the earlier bugs and runs only its scripts', () => assert.deepEqual(files.flatMap(checkStart), []));
 test('the bugs are stored before the tests by a job without code of the app', () => assert.deepEqual(files.flatMap(checkKeep), []));
