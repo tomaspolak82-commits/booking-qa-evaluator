@@ -37,9 +37,19 @@ export function overview(rounds) {
   const dates = rounds.map((r) => r.date).sort();
   const sum = (key) => rounds.reduce((total, r) => total + r[key], 0);
   const last = rounds.reduce((a, b) => (b.round > a.round ? b : a));
+  const missed = valid.filter((r) => r.state === 'not_caught').length;
+  // A clean run of the tests on the app without a bug: it passed in every round with a verdict (disputed ones too) and
+  // failed in a baseline_test_fail round. Other states end before the clean run or say nothing about it.
+  const cleanPassed = rounds.filter((r) => r.state === 'caught' || r.state === 'not_caught').length;
+  const cleanFailed = rounds.filter((r) => r.state === 'baseline_test_fail').length;
   return {
     total: rounds.length,
     valid: valid.length,
+    caught: valid.length - missed,
+    missed,
+    cleanRuns: { passed: cleanPassed, total: cleanPassed + cleanFailed },
+    // What one bug the tests missed cost, counting every round run, since each was paid for. Null until one is missed.
+    costPerMissed: missed > 0 ? sum('costUsd') / missed : null,
     disputed: disputed.length,
     withoutResult: without.length,
     reasons,
@@ -49,6 +59,17 @@ export function overview(rounds) {
     cost: { total: sum('costUsd'), average: sum('costUsd') / rounds.length },
     minutes: { total: sum('minutes'), average: sum('minutes') / rounds.length },
   };
+}
+
+// The Wilson score interval of a share k of n at 95 % (z = 1.96): where the true share lies, if the rounds were
+// independent draws. On the page it is only a rough guide, because the area of a round depends on earlier rounds.
+export function wilson(k, n, z = 1.96) {
+  if (!Number.isInteger(k) || !Number.isInteger(n) || n <= 0 || k < 0 || k > n) throw new Error(`wilson: bad ${k} of ${n}`);
+  const p = k / n;
+  const z2 = z * z;
+  const centre = (p + z2 / (2 * n)) / (1 + z2 / n);
+  const half = (z * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / (1 + z2 / n);
+  return { low: Math.max(0, centre - half), high: Math.min(1, centre + half) };
 }
 
 // The result of one round in one sentence.

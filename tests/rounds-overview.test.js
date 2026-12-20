@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STATES } from '../src/verdict.js';
 import { PREPARATION_STATES } from '../src/public-summary.js';
-import { REASON, filterRounds, overview, roundFromHash, sentence } from '../site/lib/rounds.js';
+import { REASON, filterRounds, overview, roundFromHash, sentence, wilson } from '../site/lib/rounds.js';
 
 const round = (n, state, extra = {}) => ({ round: n, date: `2026-12-${String(n).padStart(2, '0')}`, state, costUsd: n / 10, minutes: n * 2, ...extra });
 const ROUNDS = [
@@ -27,6 +27,29 @@ test('the overview counts valid, disputed and resultless rounds, with reasons', 
   assert.equal(o.disputed, 1);
   assert.equal(o.withoutResult, 3);
   assert.deepEqual(o.reasons.map((r) => [r.state, r.count]), [['infra_fail', 2], ['budget_stop', 1]]);
+});
+
+test('the overview counts caught and missed bugs of valid rounds and clean runs that passed', () => {
+  const o = overview([...ROUNDS, round(7, 'baseline_test_fail'), round(8, 'invalid')]);
+  assert.equal(o.caught, 1);
+  assert.equal(o.missed, 1);
+  // Rounds 1, 2 and the disputed 4 passed the clean run, 7 failed it; 3, 5, 6 and 8 tell nothing about it.
+  assert.deepEqual(o.cleanRuns, { passed: 3, total: 4 });
+});
+
+test('the cost of one missed bug counts every round run, and is null before any bug is missed', () => {
+  const o = overview([round(1, 'caught'), round(2, 'not_caught'), round(3, 'infra_fail'), round(4, 'not_caught')]);
+  assert.ok(Math.abs(o.costPerMissed - 1.0 / 2) < 1e-9);
+  assert.equal(overview([round(1, 'caught'), round(2, 'not_caught', { disputed: true })]).costPerMissed, null);
+});
+
+test('the Wilson interval matches known values and refuses impossible shares', () => {
+  const near = (a, b) => Math.abs(a - b) < 0.0005;
+  const eight = wilson(8, 10);
+  assert.ok(near(eight.low, 0.4902) && near(eight.high, 0.9433), JSON.stringify(eight));
+  assert.ok(near(wilson(0, 10).low, 0) && near(wilson(0, 10).high, 0.2775));
+  assert.ok(near(wilson(10, 10).low, 0.7225) && near(wilson(10, 10).high, 1));
+  for (const [k, n] of [[1, 0], [-1, 5], [6, 5], [1.5, 5]]) assert.throws(() => wilson(k, n));
 });
 
 test('the overview gives the period, the last round, totals and averages of all rounds', () => {

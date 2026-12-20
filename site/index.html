@@ -104,12 +104,28 @@
         <div class="card stat"><dt class="card__label">Bez výsledku</dt><dd class="stat__value" id="count-without"></dd><dd class="stat__note" id="count-reasons"></dd></div>
         <div class="card stat"><dt class="card__label">Spuštěná kola</dt><dd class="stat__value" id="count-total"></dd><dd class="stat__note" id="count-period"></dd></div>
       </dl>
+      <h3 class="subsection__title">Měřené testy</h3>
+      <p class="section__lead">Sada má 861 automatických testů. Měří se její jádro: 148 testů hlavních funkcí, které běží v&nbsp;každém kole.</p>
+      <figure class="suite">
+        <div class="suite__bar" aria-hidden="true"><span class="suite__core"></span></div>
+        <figcaption class="suite__legend">
+          <span class="suite__key suite__key--core">Jádro: 148 testů, běží v&nbsp;každém kole</span>
+          <span class="suite__key">Zbytek sady: 713 testů, v&nbsp;měření neběží</span>
+        </figcaption>
+      </figure>
+      <dl class="stats" data-testid="suite">
+        <div class="card stat"><dt class="card__label">Čisté běhy bez falešného poplachu</dt><dd class="stat__value" id="clean-runs-value">–</dd><dd class="stat__note">jádro na aplikaci bez chyby, ve&nbsp;všech kolech</dd></div>
+        <div class="card stat"><dt class="card__label">Celá sada před měřením</dt><dd class="stat__value">845 z&nbsp;861</dd><dd class="stat__note">prošlo; 16&nbsp;pádů jsou známé chyby aplikace</dd></div>
+        <div class="card stat"><dt class="card__label">Opakování nových testů</dt><dd class="stat__value">7&nbsp;800 z&nbsp;7&nbsp;800</dd><dd class="stat__note">780 nových a&nbsp;změněných testů, každý 10× po sobě</dd></div>
+        <div class="card stat"><dt class="card__label">Chyby v&nbsp;aplikaci, které testy našly</dt><dd class="stat__value">11</dd><dd class="stat__note">skutečné chyby, které sada v&nbsp;aplikaci odhalila</dd></div>
+      </dl>
+      <p class="source">Údaje o&nbsp;celé sadě: <a href="https://github.com/tomaspolak82-commits/booking-qa-suite#readme">přehled repa booking-qa-suite</a>, poslední celý běh 18.&nbsp;12.&nbsp;2026.</p>
       <h3 class="subsection__title">Cena a&nbsp;doba</h3>
       <dl class="stats" id="costs" data-testid="costs" hidden>
-        <div class="card stat"><dt class="card__label">Průměrná cena kola</dt><dd class="stat__value" id="cost-average"></dd><dd class="stat__note">za volání umělé inteligence</dd></div>
         <div class="card stat"><dt class="card__label">Cena celkem</dt><dd class="stat__value" id="cost-total"></dd><dd class="stat__note" id="cost-note"></dd></div>
+        <div class="card stat"><dt class="card__label">Průměrná cena kola</dt><dd class="stat__value" id="cost-average"></dd><dd class="stat__note">za volání umělé inteligence</dd></div>
+        <div class="card stat"><dt class="card__label">Cena za uniklou chybu</dt><dd class="stat__value" id="cost-missed"></dd><dd class="stat__note">každá ukazuje, kde testy nestačí</dd></div>
         <div class="card stat"><dt class="card__label">Průměrná doba kola</dt><dd class="stat__value" id="time-average"></dd><dd class="stat__note">od spuštění po výsledek</dd></div>
-        <div class="card stat"><dt class="card__label">Doba celkem</dt><dd class="stat__value" id="time-total"></dd><dd class="stat__note">součet dob všech kol</dd></div>
       </dl>
     </section>
 
@@ -134,20 +150,40 @@
 
     <section class="section" id="jak" aria-labelledby="jak-title">
       <h2 class="section__title" id="jak-title">Jak prověřujeme automatické testy</h2>
-      <p class="section__lead">Do zkušební kopie aplikace schválně vložíme chybu a&nbsp;sledujeme, jestli ji automatické testy odhalí, i&nbsp;když o&nbsp;ní předem nevědí. Odborně se tomu říká mutační testování.</p>
+      <p class="section__lead">Do zkušební kopie aplikace schválně vložíme chybu a&nbsp;sledujeme, jestli ji automatické testy odhalí, i&nbsp;když o&nbsp;ní předem nevědí: tzv.&nbsp;mutační testování. Každý krok dělá někdo jiný, takže nikdo nekontroluje sám sebe. Značka v&nbsp;rohu kroku říká kdo.</p>
       <ol class="steps">
-        <li class="card step"><h3 class="step__title">AI vymyslí chybu</h3><p>Model Gemini Flash (Google) nebo DeepSeek Flash vymyslí chybu, jakou by mohl udělat programátor, a&nbsp;ten druhý ověří, že chyba opravdu změní, jak se aplikace chová. Testy píše Claude od jiné firmy, aby chyby a&nbsp;testy měly co nejméně společných slepých míst.</p></li>
-        <li class="card step"><h3 class="step__title">Nejdřív bez chyby</h3><p>148 testů automaticky proklikne kopii aplikace a&nbsp;zkontroluje její hlavní funkce. Musí projít všechny, jinak by pozdější selhání nic nedokazovalo.</p></li>
-        <li class="card step"><h3 class="step__title">Stejné testy s&nbsp;chybou</h3><p>Do kopie vložíme chybu a&nbsp;spustíme stejné testy znovu. Skutečných zákazníků ani jejich dat se to nedotkne.</p></li>
-        <li class="card step"><h3 class="step__title">Chycená, nebo unikla</h3><p>Selže-li aspoň jeden test, který předtím prošel, testy chybu chytily. Projdou-li všechny, chyba jim unikla: těchto 148 testů by na&nbsp;ni neupozornilo.</p></li>
-        <li class="card step"><h3 class="step__title">Výsledek posoudí člověk</h3><p>Posudek kola navrhne ChatGPT a&nbsp;autor projektu rozhodne, jestli by taková chyba mohla skutečně vzniknout a&nbsp;jestli s&nbsp;výsledkem souhlasí.</p></li>
+        <li class="card step">
+          <p class="who" aria-hidden="true"><span class="who__mark" title="Gemini Flash">G</span><span class="who__swap">⇄</span><span class="who__mark" title="DeepSeek Flash">D</span></p>
+          <h3 class="step__title">AI vymyslí chybu</h3>
+          <p>Gemini Flash (Google) nebo DeepSeek Flash vymyslí chybu, jakou by mohl udělat programátor, a&nbsp;ten druhý ověří, že opravdu mění chování aplikace. V&nbsp;rolích se střídají.</p>
+        </li>
+        <li class="card step">
+          <p class="who" aria-hidden="true"><span class="who__mark" title="Claude">C</span></p>
+          <h3 class="step__title">Nejdřív bez chyby</h3>
+          <p>148 testů, které napsal Claude (Anthropic) podle scénářů autora projektu, proklikne kopii aplikace. Musí projít všechny, jinak by pozdější selhání nic nedokazovalo.</p>
+        </li>
+        <li class="card step">
+          <p class="who" aria-hidden="true"><span class="who__mark" title="Claude">C</span></p>
+          <h3 class="step__title">Stejné testy s&nbsp;chybou</h3>
+          <p>Do kopie vložíme chybu a&nbsp;spustíme stejné testy znovu. Skutečných zákazníků ani jejich dat se to nedotkne.</p>
+        </li>
+        <li class="card step">
+          <p class="who" aria-hidden="true"><span class="who__mark who__mark--caught" title="chycená">✓</span><span class="who__mark who__mark--missed" title="unikla">✕</span></p>
+          <h3 class="step__title">Chycená, nebo unikla</h3>
+          <p>Selže-li aspoň jeden test, který předtím prošel, testy chybu chytily. Projdou-li všechny, chyba jim unikla: těchto 148 testů by na&nbsp;ni neupozornilo.</p>
+        </li>
+        <li class="card step">
+          <p class="who" aria-hidden="true"><span class="who__mark" title="ChatGPT">O</span><span class="who__swap">→</span><span class="who__mark who__mark--human" title="autor projektu">TP</span></p>
+          <h3 class="step__title">Výsledek posoudí člověk</h3>
+          <p>Posudek kola navrhne ChatGPT (OpenAI) a&nbsp;autor projektu rozhodne, jestli by taková chyba mohla skutečně vzniknout a&nbsp;jestli s&nbsp;výsledkem souhlasí.</p>
+        </li>
       </ol>
     </section>
 
     <section class="section" aria-labelledby="cist-title">
       <h2 class="section__title" id="cist-title">Jak číst výsledek</h2>
       <div class="card limits">
-        <div><h3 class="limits__title">Na spolehlivý odhad je zatím brzy</h3><p>Z&nbsp;prvních kol jde jen hrubě odhadnout, jak často testy chybu chytí. Každé další kolo odhad zpřesní. Proto uvádíme počty, ne procenta.</p></div>
+        <div><h3 class="limits__title">Na spolehlivý odhad je zatím brzy</h3><p id="estimate">Z&nbsp;prvních kol jde jen hrubě odhadnout, jak často testy chybu chytí. Každé další kolo odhad zpřesní. Proto uvádíme počty, ne procenta.</p></div>
         <div><h3 class="limits__title">Prověřujeme jen 148 z&nbsp;861 testů</h3><p>Mutační testování děláme jen na jádru sady, tedy na 148 testech hlavních funkcí. Zbylých 713 testů v&nbsp;měření neběží, takže nevíme, jestli by chytily i&nbsp;chyby, které jádru unikly.</p></div>
         <div><h3 class="limits__title">Chybu předem nezná nikdo</h3><p>Aplikace je rozdělená na 13 oblastí. Oblast kola vybere program a&nbsp;konkrétní chybu v&nbsp;ní vymyslí AI, obojí až během kola. Předem ji tak nezná autor projektu ani AI, která podle jeho scénářů píše testy (Claude&nbsp;Code). Jinak by mohla napsat test přímo na ni.</p></div>
         <div><h3 class="limits__title">Utajení je co nejtěsnější, ne neprůstřelné</h3><p>Chyby vznikají až na GitHubu a&nbsp;jejich popisy leží jen v&nbsp;soukromém úložišti. AI, která píše testy, má čtení úložiště i&nbsp;záznamů z&nbsp;běhů zablokované a&nbsp;po každém kole program prohledá záznamy, jestli v&nbsp;nich popis chyby neprosákl. Jistotu to nedává: blokace jsou pravidla v&nbsp;nastavení AI, ne oddělené účty, a&nbsp;jinak napsaný příkaz by jimi projít mohl.</p></div>

@@ -138,7 +138,7 @@
 .scene[data-instant] *, .scene[data-instant] { transition: none !important; }
 
 .verdict { min-height: 3.2em; margin-top: 1rem; font-weight: 500; }
-.rounds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; margin-top: 0.75rem; }
+.rounds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.75rem; }
 .round {
   display: inline-flex;
   align-items: center;
@@ -146,7 +146,7 @@
   width: 100%;
   gap: 0.25rem;
   height: 2.75rem;
-  padding: 0 0.625rem;
+  padding: 0 0.25rem;
   border: 1px solid transparent;
   border-radius: calc(var(--radius) * 1.2);
   font: inherit;
@@ -157,8 +157,7 @@
 .round svg { width: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .round--caught { background: var(--caught-soft); color: var(--caught); }
 .round--missed { background: var(--missed-soft); color: var(--missed); }
-.round--empty { border: 1.5px dashed var(--dash); }
-.round:not(.round--empty):hover { filter: brightness(1.08); box-shadow: 0 0 0 1px currentColor; }
+.round--empty { border: 1.5px dashed var(--dash); }.round:not(.round--empty):hover { filter: brightness(1.08); box-shadow: 0 0 0 1px currentColor; }
 @container (max-width: 34rem) {
   .scene { --w: 44cqw; --h: 31cqw; --shift: 15cqw; --gap: 13cqw; aspect-ratio: 1 / 0.9; }
   .tag { padding: 1.5cqw 2.2cqw; }
@@ -220,7 +219,7 @@
 .part.is-twin { border-color: oklch(0.9 0.14 200 / 60%); background: oklch(0.9 0.14 200 / 10%); opacity: 1; }
 
 @media (min-width: 48rem) {
-  .rounds { grid-template-columns: repeat(10, 1fr); }
+  .rounds { grid-template-columns: repeat(10, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .scene, .scene * { transition: none !important; animation: none !important; }

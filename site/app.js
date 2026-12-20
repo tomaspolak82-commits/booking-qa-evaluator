@@ -1,6 +1,6 @@
 import { SCORE_FROM, score } from './lib/score.js';
 import { drawBelow } from './overview.js';
-import { $, RESULT, element, icon, modifier } from './ui.js';
+import { $, RESULT, element, icon, modifier, usd } from './ui.js';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -18,12 +18,16 @@ const VERDICT = {
   not_caught: (n) => `Kolo ${n}: testy prošly i na kopii s chybou. Chyba unikla.`,
 };
 
+// How far one round moves the share, e.g. "10" at 10 rounds, "8,33" at 12.
+const onePoint = (count) => usd.format(100 / count).replace(/,00$/, '');
+
 function drawScore({ valid, caught, shown }) {
   $('score-value').textContent = shown
     ? `Testy chytily ${caught} z ${valid.length} chyb`
     : `Zatím ${valid.length} z ${SCORE_FROM} kol`;
   $('score-note').textContent = shown
-    ? 'Každou chybu posoudil člověk, jestli by se mohla opravdu stát.'
+    ? 'Každou chybu posoudil člověk, jestli by se mohla opravdu stát. '
+      + `Jediný jiný výsledek by podíl chycených chyb posunul o ${onePoint(valid.length)}\u00a0procentních bodů.`
     : `Souhrnné číslo se ukáže až po ${SCORE_FROM} platných kolech. Z menšího počtu by neříkalo skoro nic.`;
 }
 

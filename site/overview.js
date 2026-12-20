@@ -1,5 +1,5 @@
 // Everything below the top screen: the state of the measurement and the table of rounds with a filter.
-import { filterRounds, overview, roundFromHash } from './lib/rounds.js';
+import { filterRounds, overview, roundFromHash, wilson } from './lib/rounds.js';
 import { $, badge, day, element, plural, usd } from './ui.js';
 
 const FEW_ROUNDS = 10;
@@ -23,13 +23,26 @@ function drawOverview(rounds) {
     : 'žádné kolo neskončilo bez výsledku';
   $('count-total').textContent = String(o.total);
   $('count-period').textContent = period;
-  $('cost-average').textContent = `${usd.format(o.cost.average)} USD`;
+  $('clean-runs-value').textContent = o.cleanRuns.total > 0 ? `${o.cleanRuns.passed} z ${o.cleanRuns.total}` : 'zatím žádný';
+  const time = o.minutes.total >= 120 ? `${Math.round(o.minutes.total / 60)}\u00a0h` : `${Math.round(o.minutes.total)}\u00a0min`;
   $('cost-total').textContent = `${usd.format(o.cost.total)} USD`;
-  $('cost-note').textContent = `za ${o.total} ${plural(o.total, 'kolo', 'kola', 'kol')}`;
+  $('cost-note').textContent = `za ${o.total} ${plural(o.total, 'kolo', 'kola', 'kol')}, celkem ${time} běhu`;
+  $('cost-average').textContent = `${usd.format(o.cost.average)} USD`;
+  $('cost-missed').textContent = o.costPerMissed === null ? 'zatím žádná' : `${usd.format(o.costPerMissed)} USD`;
   $('time-average').textContent = `${Math.round(o.minutes.average)} min`;
-  $('time-total').textContent = o.minutes.total >= 120 ? `${Math.round(o.minutes.total / 60)} h` : `${Math.round(o.minutes.total)} min`;
   $('counts').hidden = false;
   $('costs').hidden = false;
+  drawEstimate(o);
+}
+
+// From the first full set of rounds on, the card in "Jak číst výsledek" says how wide the guess still is.
+function drawEstimate(o) {
+  if (o.valid < FEW_ROUNDS) return;
+  const { low, high } = wilson(o.caught, o.valid);
+  const percent = (share) => Math.round(share * 100);
+  $('estimate').textContent = `Při ${o.caught} chycených chybách z ${o.valid} leží skutečný podíl orientačně mezi ${percent(low)} a ${percent(high)}\u00a0% `
+    + '(95% interval spolehlivosti). Výpočet předpokládá, že kola jsou na sobě nezávislá; tady to platí jen přibližně, protože '
+    + 'část aplikace pro kolo se vybírá podle předchozích kol. Každé další kolo pásmo zúží. Proto hlavní výsledek uvádíme počtem, ne procentem.';
 }
 
 function drawTable(rounds, filter) {
