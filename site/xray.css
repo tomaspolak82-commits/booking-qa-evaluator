@@ -166,6 +166,60 @@
 }
 .xray__caption { margin-top: 0.75rem; font-size: 0.85rem; color: var(--muted-foreground); }
 
+/* Mouse effects (fx.js): the scanner the laser comes from, the laser canvas, the name of the part it points at. */
+.scene__scanner {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 4.5rem;
+  height: 0.9rem;
+  margin-left: -2.25rem;
+  border: 1px solid var(--xr-line);
+  border-top: 0;
+  border-radius: 0 0 0.6rem 0.6rem;
+  background: oklch(0.25 0.03 255);
+}
+.scene__scanner::after {
+  content: '';
+  position: absolute;
+  bottom: 0.2rem;
+  left: 50%;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: -0.2rem;
+  border-radius: 50%;
+  background: var(--xr-beam);
+  box-shadow: 0 0 0.6rem var(--xr-beam);
+  opacity: 0.45;
+  transition: opacity 0.2s;
+}
+.scene[data-laser='on'] .scene__scanner::after { opacity: 1; }
+.scene__fx { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+.probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid oklch(0.9 0.14 200 / 55%);
+  border-radius: 0.45rem;
+  background: oklch(0.19 0.03 255 / 90%);
+  font-size: 0.8rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.probe.is-shown { opacity: 1; }
+.probe__layer { font-size: 0.7rem; color: oklch(0.85 0.08 200); }
+.probe__name { font-weight: 600; }
+.part { transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s; }
+.part.is-lit { border-color: var(--xr-beam); background: oklch(0.9 0.14 200 / 22%); box-shadow: 0 0 1.6cqw oklch(0.9 0.14 200 / 65%); opacity: 1; }
+.part.is-twin { border-color: oklch(0.9 0.14 200 / 60%); background: oklch(0.9 0.14 200 / 10%); opacity: 1; }
+
 @media (min-width: 48rem) {
   .rounds { grid-template-columns: repeat(10, 1fr); }
 }

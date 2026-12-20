@@ -1,7 +1,7 @@
 # Veřejná stránka s výsledky: zadání a postup
 
 **Plní:** P10, R3, R4, R6 a A12 (`docs/spec.md`, `docs/architecture.md`). Obsah stránky je v `docs/roadmap.md`, oddíl „Obsah veřejné stránky“. Název stránky: „Experiment – měření kvality automatických testů“ (P11).
-**Větev:** `results-page`. Náhled: `node scripts/serve-site.mjs`, potom http://localhost:4173. Snímky pro Tomáše: Chromium z Playwrightu bez okna, `--headless=new --window-size=1280,900 --screenshot=<soubor> http://localhost:4173`, cestu k chrome.exe najdi ve složce ms-playwright v AppData\Local. Šířku telefonu tak nasimulovat nejde: okno bez obrazovky je i při `--window-size=390,844` širší a snímek je oříznutý. Telefon proto přes DevTools protokol (`Emulation.setDeviceMetricsOverride`, šířka 390, `mobile: true`). Konec animace zachytí `--virtual-time-budget=7000` nebo čekání asi 6 s. Data stránky (`site/data/rounds.json`) zatím obsahují jen kola 1 až 5; další kola doplní až krok 3, ručně je nepřepisuj.
+**Větev:** `results-page`. Náhled: `node scripts/serve-site.mjs`, potom http://localhost:4173. Snímky a kontrola přetékání na 360, 390, 768 a 1280 px: `node scripts/shoot-site.mjs` (náhled musí běžet; FAIL = stránka je širší než okno), video se simulovanou myší navíc `--video <soubor.mp4>` (potřebuje ffmpeg). Skript ovládá Chromium z Playwrightu přes DevTools protokol, protože volba `--window-size` šířku telefonu nenasimuluje. Data stránky (`site/data/rounds.json`) zatím obsahují jen kola 1 až 5; další kola doplní až krok 3, ručně je nepřepisuj.
 
 ## Co schválil Tomáš (2026-12-20)
 
@@ -26,6 +26,7 @@
 2. Vpravo (na telefonu pod tím) dvě vrstvy zjednodušené obrazovky rezervací. Obsahuje 13 částí aplikace (`config/areas.json`, veřejné názvy).
 3. Po načtení se jednou přehraje poslední platné kolo, asi 5 vteřin: vrstvy se oddělí → popisky „Původní aplikace“ a „Kopie s chybou“ → paprsek → výsledek u obou vrstev → závěr slovy. Pak klid, animace se neopakuje.
 4. Pod obrazem tlačítka skutečných kol s číslem a symbolem výsledku. Kliknutí kolo přehraje. Na počítači se scéna lehce naklání za myší.
+6. Každý pohyb myší něco dělá (Tomáš 2026-12-20): kolem myši se v horní části rozsvítí mřížka; nad scénou míří za myší laser ze skeneru, nechává jiskry a část aplikace, na kterou ukazuje, se rozsvítí v obou vrstvách i s názvem (`site/fx.js`). Na telefonu laser zamíří po klepnutí.
 5. U obrazu stojí, že jde o znázornění: paprsek neukazuje skutečnou dobu ani místo chyby.
 
 ## Zbytek stránky (až po schválení horní obrazovky)

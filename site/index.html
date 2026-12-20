@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="xray.css">
   <script src="theme.js"></script>
   <script src="app.js" type="module"></script>
+  <script src="fx.js" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#main">Přeskočit na obsah</a>
@@ -83,6 +84,9 @@
               <div class="beam" aria-hidden="true"></div>
             </div>
           </div>
+          <span class="scene__scanner" aria-hidden="true"></span>
+          <canvas class="scene__fx" id="scene-fx" aria-hidden="true"></canvas>
+          <p class="probe" id="probe" aria-hidden="true"><span class="probe__layer"></span><span class="probe__name"></span></p>
         </div>
         <p class="verdict" id="verdict" data-testid="verdict" aria-live="polite"></p>
         <ol class="rounds" id="round-buttons" aria-label="Přehrát kolo"></ol>

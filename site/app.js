@@ -111,25 +111,6 @@ function drawScene(valid) {
   play(valid.reduce((a, b) => (b.round > a.round ? b : a)));
 }
 
-// On a computer the scene leans a little towards the mouse.
-function followMouse() {
-  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-  const hero = document.querySelector('.hero');
-  const tilt = $('scene-tilt');
-  hero.addEventListener('pointermove', (event) => {
-    if (reducedMotion.matches) return;
-    const box = scene.getBoundingClientRect();
-    const x = Math.max(-1, Math.min(1, (event.clientX - box.left - box.width / 2) / box.width));
-    const y = Math.max(-1, Math.min(1, (event.clientY - box.top - box.height / 2) / box.height));
-    tilt.style.setProperty('--ry', `${(x * 8).toFixed(2)}deg`);
-    tilt.style.setProperty('--rx', `${(-y * 6).toFixed(2)}deg`);
-  });
-  hero.addEventListener('pointerleave', () => {
-    tilt.style.removeProperty('--ry');
-    tilt.style.removeProperty('--rx');
-  });
-}
-
 function drawStats(valid) {
   if (valid.length === 0) return;
   const last = valid.reduce((a, b) => (b.round > a.round ? b : a));
@@ -164,7 +145,6 @@ function drawRounds(rounds) {
 }
 
 drawCopy();
-followMouse();
 try {
   const response = await fetch('data/rounds.json', { cache: 'no-cache' });
   if (!response.ok) throw new Error(`rounds.json: HTTP ${response.status}`);

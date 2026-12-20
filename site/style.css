@@ -85,6 +85,22 @@ a { color: inherit; }
 .theme svg { width: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2; }
 
 .hero { display: grid; gap: 2.5rem; padding-block: 3.5rem 1.5rem; }
+/* A grid lights up around the mouse in the hero (fx.js sets --mx, --my and data-pointer). */
+.hero { position: relative; isolation: isolate; }
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 -1.25rem;
+  z-index: -1;
+  background:
+    linear-gradient(color-mix(in oklch, var(--foreground) 22%, transparent) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, color-mix(in oklch, var(--foreground) 22%, transparent) 1px, transparent 1px) 0 0 / 28px 28px;
+  mask-image: radial-gradient(240px circle at calc(var(--mx, 50%) + 1.25rem) var(--my, 50%), #000, transparent 75%);
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+.hero[data-pointer='in']::before { opacity: 1; }
 .hero__title { max-width: 14ch; font-size: clamp(2.25rem, 1.4rem + 3.6vw, 3.75rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.04em; }
 .hero__lead { max-width: 34rem; margin-top: 1.25rem; font-size: 1.125rem; color: var(--muted-foreground); }
 .score { margin-top: 2rem; padding-left: 1rem; border-left: 3px solid var(--foreground); }
