@@ -1,7 +1,7 @@
 # Veřejná stránka s výsledky: zadání a postup
 
 **Plní:** P10, R3, R4, R6 a A12 (`docs/spec.md`, `docs/architecture.md`). Obsah stránky je v `docs/roadmap.md`, oddíl „Obsah veřejné stránky“. Název stránky: „Experiment – měření kvality automatických testů“ (P11).
-**Větev:** `results-page`. Náhled: `node scripts/serve-site.mjs`, potom http://localhost:4173.
+**Větev:** `results-page`. Náhled: `node scripts/serve-site.mjs`, potom http://localhost:4173. Snímky pro Tomáše: Chromium z Playwrightu bez okna, `--headless=new --window-size=1280,900 --screenshot=<soubor> http://localhost:4173`, pro telefon `--window-size=390,844`; cestu k chrome.exe najdi ve složce ms-playwright v AppData\Local. Data stránky (`site/data/rounds.json`) zatím obsahují jen kola 1 až 5; další kola doplní až krok 3, ručně je nepřepisuj.
 
 ## Co schválil Tomáš (2026-12-20)
 
