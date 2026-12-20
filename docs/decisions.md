@@ -177,3 +177,12 @@
 - **Proč:** zálohy se jinak poprvé zavolají až při výpadku. Číslo zdůvodnění převádí na model jen `mutants.json`, který session číst nesmí (A11) a Tomáš by jeho otevřením ztratil slepotu.
 - **Co to stojí, když je to špatně:** ověření pošle 7 placených volání, v nejhorším případě pod 2 USD, běžně zlomek; zkoušku modelů nenahrazuje, protože kód je vymyšlený a krátký.
 - **Přehodnotit:** až bude potřeba ověřovat zálohy pravidelně.
+
+## 2026-12-20 Výrobci chyb: Gemini Flash i DeepSeek Flash (Tomáš)
+
+- **Co:** chyby vyrábějí oba modely ze zkoušky č. 1 a v kolech se střídají, jak bylo v plánu. `config/models.json` se nemění.
+- **Proč:** oba vyrobily 5 z 5 platných chyb a všech 10 zdůvodnění bylo uznaných. Jedna chyba i s kontrolou stála průměrně 0,112 USD (Gemini) a 0,034 USD (DeepSeek), měsíční odhad je 0,7 až 2,2 USD, pod hranicí 5 USD.
+- **Odchylka od bodů 14 a 15 spec:** zkouška je cvičná, zdůvodnění proto předběžně posoudil AI model Astra; Tomáš je všechna přečetl a výsledek přijal. Podrobné lidské posouzení obtížnosti patří k prvním 5 platným ostrým kolům (P4).
+- **Co to stojí, když je to špatně:** Astra uznala všech 10, takže nevíme, jestli by nereálnou chybu odmítla. Nereálné chyby by zkreslily skóre; zachytí je posouzení prvních 5 platných ostrých kol (P4).
+- **Slepota:** důvody Astry přišly do konverzace se session evaluatoru, ta tedy zná podstatu 10 zkušebních chyb. Do repa, stavu ani paměti se nezapsaly. Otisky těchto chyb ostré kolo použít nesmí, podobná chyba ale vyloučená není; session s nimi se proto nemá používat pro práci na testech QA Suite.
+- **Přehodnotit:** po prvních 5 platných ostrých kolech, nebo když přibude neplatných chyb.
