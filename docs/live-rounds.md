@@ -71,5 +71,10 @@ Zapisuje session evaluatoru podle bloku, který dodá člověk. Z tabulky se po�
 | 3 | 2026-12-20, Tomáš | `caught` | ano | ano |
 | 4 | 2026-12-20, Tomáš | `caught` | ano | ano |
 | 5 | 2026-12-20, Tomáš | `caught` | ano | ano |
+| 6 | 2026-12-20, Tomáš | `not_caught` | ano | ano |
+| 7 | 2026-12-20, Tomáš | `caught` | ano, poměrně jednoduchá | ano |
+| 8 | 2026-12-20, Tomáš | `caught` | ano | ano |
+| 9 | 2026-12-20, Tomáš | `caught` | ano, reálná programátorská chyba | ano |
+| 10 | 2026-12-20, Tomáš | `caught` | ano, jednoduchá | ano |
 
 Kolo 1 je první platné: Tomáš u něj 2026-12-20 porovnal podklady s `rationale.md`, popisují stejnou chybu (P5).

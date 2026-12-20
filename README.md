@@ -2,7 +2,7 @@
 
 Projekt zjišťuje, jestli automatické testy opravdu najdou chybu, o které předem nevědí.
 
-Zatím proběhlo pět ostrých kol a testy chytily 4 z 5 chyb. Podrobnosti a meze jsou v oddílu [Stav](#stav).
+Proběhlo deset ostrých kol a testy chytily 8 z 10 chyb. Podrobnosti a meze jsou v oddílu [Stav](#stav).
 
 ## Jak to funguje
 
@@ -37,7 +37,7 @@ Cíl: předvést malé softwarové firmě testování, AI a automatizaci jako je
 
 ## Stav
 
-**Průběžný výsledek: jádro sady testů chytilo 4 z 5 chyb, které předem neznalo** (ostrá kola 1 až 5, 20. 12. 2026). Posudek každého kola navrhla AI mimo měření a rozhodl o něm člověk: všech pět chyb uznal jako reálné a se všemi výsledky souhlasil ([tabulka](docs/live-rounds.md#posouzení-platných-kol)). Pět kol je málo na závěr o kvalitě testů, skóre se bude uvádět až od deseti. Jedno kolo trvalo asi 20 minut a volání AI v něm stálo průměrně 0,10 USD.
+**Výsledek: jádro sady testů chytilo 8 z 10 chyb, které předem neznalo** (ostrá kola 1 až 10, 20. 12. 2026). Posudek každého kola navrhla AI mimo měření a rozhodl o něm člověk: všech deset chyb uznal jako reálné a se všemi výsledky souhlasil ([tabulka](docs/live-rounds.md#posouzení-platných-kol)). Deset kol je malý vzorek: číslo ukazuje, že měření funguje, přesnější obraz dají další kola. Jedno kolo trvalo asi 20 minut a volání AI v něm stálo průměrně 0,09 USD.
 
 Celé kolo běží v GitHub Actions a zatím se spouští bez plánovače, podle [návodu](docs/live-rounds.md). Další v plánu je veřejná stránka s výsledky, po ní řízení přes n8n ([pořadí částí](docs/roadmap.md)).
 
