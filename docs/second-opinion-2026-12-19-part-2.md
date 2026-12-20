@@ -22,7 +22,7 @@ Oponent: Codex gpt-6.3-astra, úsilí high, 13 nálezů k návrhu z commitu `82a
 ## Pro plán části 2
 
 - Zákaz čtení zkoušek generátoru v `.claude/settings.json` a v A11 musí být hotový před první zkouškou, včetně logů a artefaktů těchto běhů.
-- Než rozpočet převezme n8n (část 3), drží strop předplacený kredit u Google s vypnutým dobíjením.
+- Než rozpočet převezme n8n (část 3), drží strop nastavení služby u Googlu.
 
 ## Odmítnuto
 

@@ -31,7 +31,7 @@ Potvrzeno v GitHub Actions zkušebním kolem 4 (2026-12-19, běh 50485038325, sp
 - **Opakování po pádu přípravy** nemá vyrobit a zaplatit novou chybu, když první nebyla použita (nález Clauda).
 - **Chyby ze zkoušení generátoru** se musí zapsat mezi použité, jinak je ostré kolo může vyrobit znovu (spec, oddíl 8, to zakazuje, ale nikde není jak).
 - **Výstup knihovny Googlu** jen do souboru; `log-check` hledá jen zkušební značku a nový job nezná.
-- **Peníze:** u Google předplacený kredit s vypnutým automatickým dobíjením. Při nule se klíče zastaví, se zpožděním asi 10 minut (aistudio.google.com/docs/billing, 2026-12-19). Limit na projekt je označený jako pokusný a dokumentace neříká, že požadavky zastaví.
+- **Peníze:** Google nabízí předplacený kredit bez automatického dobíjení. Při nule se klíče zastaví, se zpožděním asi 10 minut (aistudio.google.com/docs/billing, 2026-12-19). Limit na projekt je označený jako pokusný a dokumentace neříká, že požadavky zastaví.
 - **`ci.yml`** (testy při pushi) přesunout z části 6 na začátek části 2.
 
 ## Doplnit do zadání dalších částí

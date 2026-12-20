@@ -23,7 +23,7 @@ Jedno kolo krok za krokem:
 
 **Proč je chyba tajná?** Kdo testy píše, nesmí chyby znát předem. Jinak by připravil hlásič přesně tam, kde se bude kouřit.
 
-**K čemu to je?** Po deseti platných ostrých kolech půjde říct třeba: „Testy chytily 7 z 10 chyb, které předem neznaly.“ (Číslo je jen příklad, ostrá kola ještě nezačala.)
+**K čemu to je?** Po deseti platných ostrých kolech půjde říct třeba: „Testy chytily 7 z 10 chyb, které předem neznaly.“ (Číslo je jen příklad, platných kol zatím deset není.)
 
 Jak vypadá výsledek jednoho kola, ukazuje [kolo nanečisto](docs/rehearsal-result.html) (stránku je potřeba stáhnout a otevřít v prohlížeči).
 
@@ -35,7 +35,7 @@ Cíl: předvést malé softwarové firmě testování, AI a automatizaci jako je
 
 ## Stav
 
-Rozpracováno. Celé kolo s chybou od umělé inteligence běží v GitHub Actions: 20. 12. 2026 proběhla tři kola nanečisto, která se do skóre nepočítají. Ostrá kola ještě nezačala, první se budou spouštět ručně podle [návodu](docs/live-rounds.md). Řízení přes n8n a veřejná stránka s výsledky teprve vzniknou.
+Rozpracováno. Celé kolo s chybou od umělé inteligence běží v GitHub Actions: 20. 12. 2026 proběhla tři kola nanečisto, která se do skóre nepočítají. První ostré kolo běželo tentýž den, prvních pět platných se spouští ručně podle [návodu](docs/live-rounds.md). Řízení přes n8n a veřejná stránka s výsledky teprve vzniknou.
 
 Zadání je v `docs/spec.md`, architektura v `docs/architecture.md`, rozhodnutí v `docs/decisions.md`. Testy: `npm test` (Node 24.16.0).
 

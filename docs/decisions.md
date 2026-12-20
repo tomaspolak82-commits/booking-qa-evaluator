@@ -21,7 +21,7 @@
 ## 2026-12-16 n8n řídí kolo, Claude API volá GitHub Actions
 
 - **Co:** n8n spouští kola (plán jednou za 3 dny a tlačítko), opakuje selhání prostředí a volání API, hlídá, upozorňuje e-mailem a zapisuje skóre. Vyrobení chyby přes Claude API, testy a vyhodnocení běží v Actions soukromého repa; konkrétní chyba nikdy neprojde n8n.
-- **Proč:** Tomáš chce n8n jako hlavní. Claude na PC má klíč k API n8n, takže co projde n8n, není před ním skryté. Zavržená varianta: AI krok přímo v n8n (hezčí v demu, slabší slepota).
+- **Proč:** celé kolo řídí jedno místo, n8n. Claude na PC má klíč k API n8n, takže co projde n8n, není před ním skryté. Zavržená varianta: AI krok přímo v n8n (názornější ukázka, slabší slepota).
 - **Přehodnotit:** kdyby n8n dostalo klíče omezené na jeden projekt a dalo se v něm skrýt téma i chybu.
 
 ## 2026-12-16 Sada na Linux v sadě, evaluator pouští jádro
@@ -111,7 +111,7 @@
 
 ## 2026-12-19 Dva modely generátoru přes OpenRouter (Tomáš)
 
-- **Co:** chyby vyrábějí střídavě Gemini 4 Hydrogen a DeepSeek V4.1 Flash, oba přes jeden klíč OpenRouteru se stropem 5 USD měsíčně; chybu vždy kontroluje ten druhý model. Nahrazuje samostatný klíč Googlu z 2026-12-18 a návrh „skóre po výměně modelu od nuly“ pro tyto dva modely. Tomáš pro tento projekt povolil výjimku z pravidla o datech: pokyn generátoru a zdůvodnění dřívějších chyb smějí přes OpenRouter k poskytovatelům, kteří na nich netrénují; DeepSeek jen u vyjmenovaných amerických poskytovatelů, nikdy u firmy DeepSeek. Výjimka je schválně jen tady, ne v globálních pravidlech (Tomáš 2026-12-19): OpenRouter posuzuje podle situace, v tomto projektu je schválený a znovu se na něj neptat. Spec se upraví v kroku 4 plánu `docs/plans/generator/`.
+- **Co:** chyby vyrábějí střídavě Gemini 4 Hydrogen a DeepSeek V4.1 Flash, oba přes jeden klíč OpenRouteru se stropem 5 USD měsíčně; chybu vždy kontroluje ten druhý model. Nahrazuje samostatný klíč Googlu z 2026-12-18 a návrh „skóre po výměně modelu od nuly“ pro tyto dva modely. Tomáš pro tento projekt povolil výjimku z pravidla o datech: pokyn generátoru a zdůvodnění dřívějších chyb smějí přes OpenRouter k poskytovatelům, kteří na nich netrénují; DeepSeek jen u vyjmenovaných amerických poskytovatelů, nikdy u firmy DeepSeek. Výjimka platí jen pro tento projekt (Tomáš 2026-12-19). Spec se upraví v kroku 4 plánu `docs/plans/generator/`.
 - **Proč:** různé modely dělají různé chyby, měření je pestřejší; střídání od prvního ostrého kola dá jedno společné skóre; jeden klíč má pevný strop u dodavatele.
 - **Co to stojí, když je to špatně:** prostředník navíc, jehož výpadek zastaví oba modely; Google smí text uložit kvůli kontrole zneužití.
 - **Přehodnotit:** když některý model neprojde zkouškou, když OpenRouter změní pravidla o datech, nebo když útrata přesáhne strop.
@@ -260,7 +260,7 @@
 
 ## 2026-12-20 Podle čeho se rozhodne po 5 kolech (Tomáš)
 
-- **Co:** podmínky pro pokračování jsou v `docs/roadmap.md`, „Rozhodnutí po 5 platných ostrých kolech“. Navrhl je Claude po druhém názoru, Tomáš k nim neměl výhrady a výslovně potvrdil, že i špatný výsledek (třeba 0 z 5) platí.
+- **Co:** podmínky pro pokračování jsou v `docs/roadmap.md`, „Rozhodnutí po 5 platných ostrých kolech“. Návrh Claude prošel druhým názorem a schválil ho Tomáš, včetně zásady, že platí i špatný výsledek (třeba 0 z 5).
 - **Proč:** podmínky zapsané předem nejde přizpůsobit tomu, jak výsledek vyjde. Nízký počet chycených chyb není vada měření, ale zpráva o testech: hledá se příčina a testy se upraví.
 - **Mez:** testy se upravují podle oblasti a výběru jádra, ne podle konkrétní chyby. Session, která testy píše, obsah chyb nedostane, jinak další kola nejsou slepá.
 - **Přehodnotit:** když po 8 spuštěných kolech nebude 5 platných.
@@ -271,3 +271,10 @@
 - **Proč:** když `log-check` najde únik, text chyby je právě v logu. Pravidlo nerozliší ostré kolo od zkušebního, proto platí pro všechny běhy.
 - **Co to stojí, když je to špatně:** spadlé kolo se hledá hůř, řádky z logu musí předat Tomáš.
 - **Přehodnotit:** když kvůli tomu některou závadu nepůjde najít.
+
+## 2026-12-20 Stav kola a podklady k posouzení vznikají automaticky
+
+- **Co:** po každém kole samostatné workflow `status.yml` zapíše do soukromého repa `status.json` (stavy, ceny, vadné klíče) a u platných kol `rounds/<id>/review-prompt.txt`, podklady pro AI mimo měření. Session smí číst `status.json`; mění A11. Posouzení chyby a výsledku (P4, P5) navrhne AI, konečné slovo má člověk.
+- **Proč:** hodnoty přenáší skript, takže nevznikne chyba při přepisu, a každé kolo se posuzuje podle stejných otázek. Workflow je oddělené, aby se měření během prvních 5 kol neměnilo: `round.yml` zůstává na pinu `7c8535c`.
+- **Mez:** posouzení vychází z návrhu AI, není na něm nezávislé. Podklady proto žádají i důvod proti a věci k samostatnému ověření. Každé kolo stojí o minutu Actions víc.
+- **Přehodnotit:** po 5 platných kolech.

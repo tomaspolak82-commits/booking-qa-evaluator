@@ -1,0 +1,78 @@
+name: Status
+
+# After every round writes status.json and the texts for the review to the private repository (docs/architecture.md, "Stav po kole").
+# Called only by booking-qa-evaluator-runs. It has no key, runs one script of this repository and prints only counts.
+on:
+  workflow_call:
+    inputs:
+      evaluator_commit:
+        description: Commit of this repository, the same as the pin in `uses:` of the caller
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  status:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The whole history: the day of a price is the day of the commit that stored it.
+      - name: Check out the private repository with the rounds
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: runs
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Check out the evaluator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tomaspolak82-commits/booking-qa-evaluator
+          ref: ${{ inputs.evaluator_commit }}
+          path: evaluator
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+
+      - name: Write the status
+        working-directory: runs
+        env:
+          RUNS_DIR: ${{ github.workspace }}/runs
+          DAYS_FILE: ${{ github.workspace }}/days.txt
+          ERROR_FILE: ${{ github.workspace }}/error/status-error.log
+        run: |
+          code=0
+          git log --format='day %cs' --name-only -- rounds rehearsals model-trials > "$DAYS_FILE"
+          node ../evaluator/runner/status.mjs
+          git add --force -- status.json rounds
+          if git diff --cached --quiet; then echo "nothing to store"; exit "$code"; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --quiet -m "Update the status"
+          # A round may have pushed to main in the meantime.
+          for try in 1 2 3; do
+            git pull --quiet --rebase origin main && git push --quiet origin HEAD:main && exit "$code"
+            sleep 5
+          done
+          echo "the status was not stored"
+          exit 1
+
+      - name: Upload the error
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: status
+          path: error/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7

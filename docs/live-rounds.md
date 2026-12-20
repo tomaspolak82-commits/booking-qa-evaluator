@@ -6,7 +6,7 @@ Pro prvních 5 platných ostrých kol, než je převezme n8n. Všechno se dělá
 
 Další kolo se spouští, až když předchozí celé doběhlo včetně jobu `log-check` (R10).
 
-1. Zkontroluj měsíční součet. Nové kolo nespouštěj, když je útrata za měsíc nad 3 USD nebo minuty nad 760: nejhorší kolo stojí 2 USD a 240 minut, stropy jsou 5 USD a 1 000 minut. Počítají se i kola nanečisto a zkoušky modelů.
+1. Měsíční součet řekne session evaluatoru. Nové kolo nespouštěj, když je útrata za měsíc nad 3 USD nebo minuty nad 760: nejhorší kolo stojí 2 USD a 240 minut, stropy jsou 5 USD a 1 000 minut. Počítají se i kola nanečisto a zkoušky modelů.
 2. V PowerShellu zjisti commit repa QA Suite: `git ls-remote https://github.com/tomaspolak82-commits/booking-qa-suite main`. Potřebuješ 40 znaků na začátku řádku.
 3. Otevři [workflow Round](https://github.com/tomaspolak82-commits/booking-qa-evaluator-runs/actions/workflows/round.yml) a klikni na „Run workflow“.
 4. Vyplň číslo kola N, pokus 1, commit z kroku 2 a režim `live`. Předvolený je `trial`, ten se do skóre nepočítá.
@@ -20,11 +20,11 @@ Nejdřív job `log-check`, až potom výsledek.
 
 **`log-check` je červený:** další kolo nespouštěj a log nikomu neposílej. V jeho kroku je buď `markers=` s číslem větším než 0 (do logu se dostal text chyby, pokynu nebo klíče), nebo `error:` (logy se nepodařilo přečíst). Session evaluatoru napiš jen tento řádek.
 
-Pak v soukromém repu otevři `summaries/N.json`, pole `state`:
+Stav (`state`) přečte session evaluatoru ze `status.json`, který po každém kole sám zapíše workflow Status. Další krok podle něj:
 
 | `state` | Platné kolo | Co dál |
 |---|---|---|
-| `caught`, `not_caught` | ano | Přečti `rounds/N/rationale.md` a zapiš si, jestli je chyba reálná a jestli s výsledkem souhlasíš. U prvního platného kola projdi celý report (P5). Další kolo má číslo N+1. |
+| `caught`, `not_caught` | ano | Posouzení podle oddílu „Po každém kole“. U prvního platného kola projdi celý report (P5). Další kolo má číslo N+1. |
 | `invalid` | ne | Žádná ze tří chyb nevyhověla. Další kolo má číslo N+1. |
 | `infra_fail` | ne | Prostředí selhalo během testů. Další kolo má číslo N+1. |
 | `baseline_test_fail` | ne | Testy padají i bez chyby. Další kolo až po opravě v repu QA Suite, číslo N+1. |
@@ -33,20 +33,29 @@ Pak v soukromém repu otevři `summaries/N.json`, pole `state`:
 | `budget_stop` | ne | Kolo narazilo na svůj strop 2 USD nebo 30 volání. Neopakuj ho, další kolo má číslo N+1. |
 | `config_error` | ne | Nic nespouštěj a napiš session evaluatoru. Po opravě stejné N, pokus o 1 vyšší, stejný commit. |
 
-**Soubor `summaries/N.json` chybí:**
+**`state` je `null` (kolo nemá souhrn):**
 
-- Existuje `rounds/N/verdict.json`: kolo skončilo bez platného výsledku, další má číslo N+1.
-- `verdict.json` také chybí a v logu jobu `measure` je řádek začínající `baseline:`: testy už běžely a nesmí se opakovat (R8), další kolo má číslo N+1.
-- Ani jedno: testy neběžely. Spusť stejné N, pokus o 1 vyšší, stejný commit.
+- `tested` je `true`: kolo skončilo bez platného výsledku, další má číslo N+1.
+- `tested` je `false` a job `record` selhal nebo chybí, přestože `measure` běžel: testy mohly proběhnout a nesmí se opakovat (R8), další kolo má číslo N+1.
+- `tested` je `false` a `record` prošel, nebo `measure` vůbec neběžel: testy neběžely. Spusť stejné N, pokus o 1 vyšší, stejný commit.
 
 Opakovaný pokus se stejným commitem je důležitý: s jiným kolo skončí `config_error`.
 
 ## Po každém kole
 
-- **Útrata:** `costUsd` v `summaries/N.json`, bez souhrnu číslo `cost=` na řádku `prepare:` v logu jobu `start`. Je to součet za celé kolo včetně jeho dřívějších pokusů.
-- **Minuty:** každý job zaokrouhlený nahoru na celou minutu. Spočítá je session evaluatoru, časy jobů číst smí. Pole `minutes` v souhrnu je menší, obsahuje jen čas skriptů.
-- **Vadný klíč:** v logu jobu `start` hledej řádek `skipped` s `config_error`. `model=1` až `3` je klíč OpenRouteru, `4` a `5` klíč Gemini API. Kolo přitom může skončit dobře, protože chybu vyrobila záloha. Klíč Gemini API se bez výpadku nepoužije, jeho vadu ukáže jen workflow Model check.
+Session evaluatoru sama zjistí výsledky jobů, stav, útratu, vadný klíč (`failedKeys`) a spočítá minuty (každý job zaokrouhlený nahoru na celou minutu):
 
-Session evaluatoru napiš: číslo kola a pokusu, `state`, `costUsd`, výsledek `log-check`, jestli byl řádek `skipped`, a u platného kola, jestli je chyba reálná a s výsledkem souhlasíš. Obsah chyby ani názvy testů, které ji chytily, nepiš: session by přestala být slepá.
+```bash
+gh api repos/tomaspolak82-commits/booking-qa-evaluator-runs/contents/status.json -H "Accept: application/vnd.github.raw+json"
+```
+
+Na člověka zbývá posouzení platného kola (`caught`, `not_caught`):
+
+1. V soukromém repu otevři `rounds/N/review-prompt.txt` a zkopíruj ho ikonou „Copy raw file“.
+2. Vlož ho do AI mimo měření, do dočasného chatu bez ukládání. Ne do Claude Code ani do jiného nástroje na PC, text by tam zůstal uložený.
+3. Přečti odpověď a uprav poslední blok se třemi řádky podle svého úsudku. Návrh AI není posouzení, rozhoduje člověk.
+4. Vlož blok session evaluatoru. Obsah chyby, názvy testů ani zbytek odpovědi do ní nepatří: přestala by být slepá.
+
+Klíč Gemini API se bez výpadku nepoužije, jeho vadu ukáže jen workflow Model check.
 
 Do podmínky „nejvýš 8 spuštěných“ ([roadmapa](roadmap.md)) se počítají čísla kol, ne pokusy.

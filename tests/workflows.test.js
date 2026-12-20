@@ -9,7 +9,7 @@ import limits from '../config/limits.json' with { type: 'json' };
 import {
   PUBLIC, PRIVATE, OWNER, checkPermissions, checkCheckouts, PUSH, checkPushes, checkPin, checkMeasureIsolated, checkStart,
   checkKeep, TRIAL, CHECK, SCORE, jobNamed, WITH_SECRETS, checkSecrets, checkTrialGenerate, checkTrialBuild, KEEP_TRIAL,
-  checkTrialRecord, checkModelCheck, checkScore, checkRecord, checkScripts, checkActions, checkTrigger,
+  checkTrialRecord, checkModelCheck, checkScore, STATUS, checkStatus, checkRecord, checkScripts, checkActions, checkTrigger,
 } from './fixtures/workflow-checks.mjs';
 import { linesOf, under, block, jobsOf, stepsOf, valueOf } from './fixtures/workflow-yaml.mjs';
 
@@ -29,6 +29,8 @@ const trial = files.find((f) => f.path === TRIAL);
 const trialCaller = files.find((f) => f.path === `${PRIVATE}model-trial.yml`);
 const check = files.find((f) => f.path === CHECK);
 const score = files.find((f) => f.path === SCORE);
+const status = files.find((f) => f.path === STATUS);
+const statusCaller = files.find((f) => f.path === `${PRIVATE}status.yml`);
 const ci = files.find((f) => f.path === `${PUBLIC}ci.yml`);
 
 test('the round workflows are read the way the checks expect', () => {
@@ -38,6 +40,7 @@ test('the round workflows are read the way the checks expect', () => {
   assert.deepEqual(jobsOf(trialCaller.text).map((j) => j.name), ['trial']);
   assert.deepEqual(jobsOf(check.text).map((j) => [j.name, stepsOf(j).length]), [['check', 5]]);
   assert.deepEqual(jobsOf(score.text).map((j) => [j.name, stepsOf(j).length]), [['score', 5]]);
+  assert.deepEqual(jobsOf(status.text).map((j) => [j.name, stepsOf(j).length]), [['status', 5]]);
 });
 
 test('no-write-access-to-other-repos', () => {
@@ -80,6 +83,13 @@ test('the bugs are built in a job without permissions', () => assert.deepEqual(f
 test('a trial is stored by a job without code of the app and never replaced', () => assert.deepEqual(files.flatMap(checkTrialRecord), []));
 test('the check of the models sees nothing but its script', () => assert.deepEqual(files.flatMap(checkModelCheck), []));
 test('the score reads only one stored trial', () => assert.deepEqual(files.flatMap(checkScore), []));
+test('the status is made by one script and stores only its files', () => assert.deepEqual(files.flatMap(checkStatus), []));
+test('the status is made after every round, also a failed one', () => {
+  const { lines } = block(linesOf(statusCaller.text), 'on');
+  assert.deepEqual(lines.map((line) => line.text), ['workflow_run:', 'workflows: [Round]', 'types: [completed]', 'workflow_dispatch:']);
+  assert.equal(caller.text.match(/^name: (.*)$/m)[1], 'Round');
+  assert.equal(valueOf(jobNamed(statusCaller.text, 'status').lines, 'if'), undefined);
+});
 test('actions are only the known ones at a full commit', () => assert.deepEqual(files.flatMap(checkActions), []));
 test('a round is stored only by store.mjs and its logs are always checked', () => assert.deepEqual(files.flatMap(checkRecord), []));
 test('the check of the logs knows which jobs ran and whether the models were asked', () => {
@@ -198,6 +208,12 @@ const PLANTED = [
   ['all trials for the score', checkScore, score, '/model-trials/${{ inputs.trial_id }}/mutants.json\n          sparse-checkout-cone-mode', '/model-trials/\n          sparse-checkout-cone-mode'],
   ['the trial printed by the score', checkScore, score, 'run: node evaluator/runner/trial-score.mjs', 'run: cat "$MUTANTS_FILE"'],
   ['the score of an old state', checkCheckouts, score, '          ref: main\n', ''],
+  ['the app built in the status', checkStatus, status, 'node ../evaluator/runner/status.mjs', 'npm ci && node ../evaluator/runner/status.mjs'],
+  ['everything stored by the status', checkStatus, status, 'git add --force -- status.json rounds', 'git add --all'],
+  ['the history printed by the status', checkStatus, status, ' > "$DAYS_FILE"', ''],
+  ['a key for the status', checkSecrets, status, 'RUNS_DIR: ${{ github.workspace }}/runs', 'KEY: ${{ secrets.GEMINI_API_KEY }}'],
+  ['another pin of the status', checkPin, statusCaller, /evaluator_commit: \w{40}/, `evaluator_commit: ${'0'.repeat(40)}`],
+  ['manual start of the status in the public repository', checkTrigger, status, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],
   ['manual start of the check in the public repository', checkTrigger, check, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],
   ['manual start of the score in the public repository', checkTrigger, score, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],
   ['manual start of the trial in the public repository', checkTrigger, trial, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],

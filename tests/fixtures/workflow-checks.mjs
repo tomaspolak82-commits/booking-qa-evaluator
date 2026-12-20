@@ -13,9 +13,11 @@ export const WRITERS = {
   [`${PRIVATE}round.yml`]: { round: ['contents: write'] },
   [`${PUBLIC}model-trial.yml`]: { record: ['contents: write'] },
   [`${PRIVATE}model-trial.yml`]: { trial: ['contents: write'] },
+  [`${PUBLIC}status.yml`]: { status: ['contents: write'] },
+  [`${PRIVATE}status.yml`]: { status: ['contents: write'] },
 };
 // Workflows of the public repository that only the private one may start.
-export const CALLED_ONLY = ['round.yml', 'model-trial.yml', 'model-check.yml', 'trial-score.yml', 'critic.yml', 'disputes.yml'].map((name) => PUBLIC + name);
+export const CALLED_ONLY = ['round.yml', 'model-trial.yml', 'model-check.yml', 'trial-score.yml', 'status.yml', 'critic.yml', 'disputes.yml'].map((name) => PUBLIC + name);
 
 export function permissionProblems(where, permissions, allowed) {
   if (permissions.value === '{}') return [];
@@ -156,6 +158,7 @@ export function checkKeep({ path, text }) {
 export const TRIAL = `${PUBLIC}model-trial.yml`;
 export const CHECK = `${PUBLIC}model-check.yml`;
 export const SCORE = `${PUBLIC}trial-score.yml`;
+export const STATUS = `${PUBLIC}status.yml`;
 export const jobNamed = (text, name) => jobsOf(text).find((job) => job.name === name);
 export const privateCheckouts = (job) => stepsOf(job).filter((step) => valueOf(step, 'uses')?.startsWith('actions/checkout@') && isPrivate(step));
 export const scriptsOf = (job) => stepsOf(job).map((step) => valueOf(step, 'run')).filter((value) => value !== undefined);
@@ -247,6 +250,20 @@ export function checkScore({ path, text }) {
     valueOf(own[0], 'sparse-checkout-cone-mode') === 'false';
   const findings = one ? [] : [`${path}: checks out more than one stored trial`];
   if (jobs.flatMap(scriptsOf).join() !== 'node evaluator/runner/trial-score.mjs') findings.push(`${path}: runs something else than its script`);
+  return findings;
+}
+
+// The status sees all rounds and can write: one job, one script, nothing installed, and only its own files are stored.
+export function checkStatus({ path, text }) {
+  if (path !== STATUS) return [];
+  const jobs = jobsOf(text);
+  const lines = jobs.flatMap((job) => job.lines.map((line) => line.text));
+  const findings = [];
+  const programs = lines.filter((line) => /\b(node|npm|npx|bash)\s/.test(line));
+  if (jobs.length !== 1 || programs.join() !== 'node ../evaluator/runner/status.mjs') findings.push(`${path}: runs something else than status.mjs`);
+  if (lines.filter((line) => line.startsWith('git add')).join() !== 'git add --force -- status.json rounds') findings.push(`${path}: stores other files`);
+  // The names of the files are no secret, but the log has only counts (A5).
+  if (lines.some((line) => line.startsWith('git log') && !line.endsWith('> "$DAYS_FILE"'))) findings.push(`${path}: prints the history`);
   return findings;
 }
 
