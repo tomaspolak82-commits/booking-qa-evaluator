@@ -240,8 +240,11 @@ export function checkA9(files) {
 // A letter before the drive letter means an address such as https://.
 const A14_PATHS = [/(?<![a-z])[a-z]:[\\/]/i, /~[\\/]/, /\/(home|Users)\/\w/, /(?<![\w.])\/[a-z]\/(git|Users)\b/i, /%USERPROFILE[%]/i];
 
+// Fonts and pictures are not text, a match in their bytes means nothing.
+const BINARY_EXT = /\.(woff2|webp|png|jpg)$/;
+
 export function checkA14(files) {
-  return files.flatMap(({ path: file, text }) =>
+  return files.filter(({ path: file }) => !BINARY_EXT.test(file)).flatMap(({ path: file, text }) =>
     text.split('\n').flatMap((line, i) =>
       A14_PATHS.some((pattern) => pattern.test(line)) ? [`A14: ${file}:${i + 1} has a path from a PC`] : [],
     ),
@@ -385,5 +388,6 @@ test('A14 catches paths from a PC, not addresses and relative paths', () => {
   // Put together here, so that this file follows the rule too.
   const paths = [['C:', 'git', 'x'].join('\\'), ['d:', 'x'].join('/'), ['~', '.claude'].join('/'), ['', 'home', 'me'].join('/'), ['', 'c', 'git'].join('/')];
   for (const p of paths) assert.equal(checkA14([f('docs/x.md', `text ${p} text`)]).length, 1, p);
+  assert.deepEqual(checkA14([f('site/fonts/a.woff2', `text ${paths[0]} text`)]), []);
   for (const ok of ['https://github.com/a/b', 'node:fs', '../scripts/ci', '/trials/1/verdict.json']) assert.deepEqual(checkA14([f('docs/x.md', ok)]), []);
 });

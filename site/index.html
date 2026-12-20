@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Experiment – měření kvality automatických testů</title>
+  <meta name="description" content="Umělá inteligence schválně rozbije kopii aplikace. Najdou to automatické testy, když o chybě předem nevědí?">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Přeskočit na obsah</a>
+
+  <header class="header">
+    <div class="header__inner">
+      <a class="header__name" href="#main">Experiment <span class="header__sub">měření kvality testů</span></a>
+      <nav class="header__nav" aria-label="Hlavní">
+        <a class="header__link" href="#jak">Jak to funguje</a>
+        <a class="header__link" href="#kola">Kola</a>
+        <a class="header__link" href="https://github.com/tomaspolak82-commits/booking-qa-evaluator">GitHub</a>
+        <button class="theme" id="theme" type="button" aria-label="Přepnout světlý a tmavý vzhled">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="main">
+    <section class="hero">
+      <div class="hero__text">
+        <h1 class="hero__title">Najdou testy chybu, o které předem nevědí?</h1>
+        <p class="hero__lead">Umělá inteligence schválně rozbije kopii aplikace na objednávání termínů. Automatické testy ji pak projdou, jako by se nic nestalo. Tady je vidět, kolikrát si chyby všimly.</p>
+        <div class="hero__actions">
+          <a class="button button--primary" href="#kola">Výsledky kol</a>
+          <a class="button" href="#jak">Jak to funguje</a>
+        </div>
+      </div>
+
+      <section class="card result" aria-labelledby="result-title">
+        <p class="card__label" id="result-label">Výsledek</p>
+        <h2 class="result__title" id="result-title">Načítám výsledky…</h2>
+        <p class="result__note" id="result-note"></p>
+        <ol class="cells" id="cells" aria-label="Platná kola"></ol>
+        <ul class="legend" id="legend" hidden>
+          <li><span class="mark mark--caught" aria-hidden="true"></span>chyba chycená</li>
+          <li><span class="mark mark--missed" aria-hidden="true"></span>chyba unikla</li>
+          <li id="legend-empty"><span class="mark mark--empty" aria-hidden="true"></span>kolo teprve proběhne</li>
+        </ul>
+      </section>
+    </section>
+
+    <dl class="stats" id="stats" hidden>
+      <div class="card stat"><dt class="card__label">Cena jednoho kola</dt><dd class="stat__value" id="stat-cost"></dd><dd class="stat__note">průměr za volání umělé inteligence</dd></div>
+      <div class="card stat"><dt class="card__label">Doba jednoho kola</dt><dd class="stat__value" id="stat-time"></dd><dd class="stat__note">průměr od spuštění po výsledek</dd></div>
+      <div class="card stat"><dt class="card__label">Poslední kolo</dt><dd class="stat__value" id="stat-date"></dd><dd class="stat__note" id="stat-date-note"></dd></div>
+    </dl>
+
+    <section class="section" id="jak">
+      <h2 class="section__title">Jako zkouška hlásičů požáru</h2>
+      <p class="section__lead">Když chcete vědět, jestli hlásiče v budově fungují, v jedné místnosti schválně zakouříte a čekáte, jestli se některý ozve. Budova je tady aplikace, hlásiče jsou testy a kouř je vložená chyba. Všechno se děje na zkušební kopii, skutečných zákazníků se to nedotkne.</p>
+      <ol class="steps">
+        <li class="card step"><h3 class="step__title">Vymyslí se chyba</h3><p>Jedna umělá inteligence navrhne chybu, jaká se může opravdu stát. Druhá zkontroluje, že dává smysl.</p></li>
+        <li class="card step"><h3 class="step__title">Testy běží bez chyby</h3><p>Všechny musí projít. Hlásič, který houká i bez kouře, by nic nedokázal.</p></li>
+        <li class="card step"><h3 class="step__title">Testy běží s chybou</h3><p>Chyba se vloží do kopie aplikace a stejné testy ji projdou znovu.</p></li>
+        <li class="card step"><h3 class="step__title">Porovná se výsledek</h3><p>Když aspoň jeden test nově selže, chyba je chycená. Když projdou všechny, unikla.</p></li>
+      </ol>
+    </section>
+
+    <section class="section" id="kola">
+      <h2 class="section__title">Jednotlivá kola</h2>
+      <p class="section__lead">Jaká chyba to byla, tu schválně není. Kdo testy píše, nesmí ji znát, jinak by připravil hlásič přesně tam, kde se bude kouřit.</p>
+      <div class="card table-card">
+        <table class="table">
+          <thead><tr><th scope="col">Kolo</th><th scope="col">Datum</th><th scope="col">Výsledek</th><th scope="col" class="table__number">Cena</th><th scope="col" class="table__number">Doba</th></tr></thead>
+          <tbody id="rounds"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section__title">Co z toho nejde vyčíst</h2>
+      <div class="card limits">
+        <div><h3 class="limits__title">Jestli testy najdou každou chybu</h3><p>Deset kol je malý vzorek. Proto jsou tu počty, ne procenta.</p></div>
+        <div><h3 class="limits__title">Jak dobrá je celá sada testů</h3><p>V každém kole běží jen vybrané jádro testů. O zbytku výsledek nic neříká.</p></div>
+        <div><h3 class="limits__title">Že je utajení neprůstřelné</h3><p>Stojí na pravidlech pro agenty, kteří testy píšou, ne na oddělených účtech.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Navrhl a výsledky posuzuje Tomáš Polák. Kód píše umělá inteligence.</p>
+    <p><a href="https://github.com/tomaspolak82-commits/booking-qa-evaluator">Kód měření</a> <a href="https://github.com/tomaspolak82-commits/booking-qa-suite">Měřené testy</a></p>
+  </footer>
+</body>
+</html>

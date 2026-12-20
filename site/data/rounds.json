@@ -1,0 +1,9 @@
+{
+  "rounds": [
+    { "round": 1, "date": "2026-12-20", "state": "caught", "costUsd": 0.086124, "minutes": 17 },
+    { "round": 2, "date": "2026-12-20", "state": "not_caught", "costUsd": 0.089281, "minutes": 18 },
+    { "round": 3, "date": "2026-12-20", "state": "caught", "costUsd": 0.088757, "minutes": 19 },
+    { "round": 4, "date": "2026-12-20", "state": "caught", "costUsd": 0.184435, "minutes": 19 },
+    { "round": 5, "date": "2026-12-20", "state": "caught", "costUsd": 0.067446, "minutes": 19 }
+  ]
+}

@@ -1,0 +1,69 @@
+# Veřejná stránka s výsledky: zadání a postup
+
+**Plní:** P10, R3, R4, R6 a A12 (`docs/spec.md`, `docs/architecture.md`). Obsah stránky je v `docs/roadmap.md`, oddíl „Obsah veřejné stránky“. Název stránky: „Experiment – měření kvality automatických testů“ (P11).
+**Větev:** `results-page`. Náhled: `node scripts/serve-site.mjs`, potom http://localhost:4173.
+
+## Co schválil Tomáš (2026-12-20)
+
+- Koncept „rentgen aplikace“: dvě průsvitné vrstvy nad sebou, původní aplikace a její kopie s chybou. Projede jimi paprsek testů a ukáže se, jestli byla chyba chycená, nebo unikla.
+- Stránka má být živá a udělat dojem, a přitom říct všechny informace.
+- Nejdřív jen horní obrazovka, kreslená kódem. Podle ní se rozhodne, jestli má efekt.
+- Moderní technologický vzhled podle hotových návrhů na ui.shadcn.com (vzor je blok `dashboard-01`: karty s čísly, graf, tabulka), ne podle jejich domovské stránky.
+- Sémantické HTML5, správná struktura, mobile-first, responzivní.
+- Příprava na E2E testy kritických toků.
+- Písmo vybrat z: Inter, Geist Sans, Space Grotesk, DM Sans, Aeonik (placené).
+
+## Rozhodnutí k provedení (Claude)
+
+- **Písmo Geist Sans** pro nadpisy i text: je ve vzoru shadcn, má češtinu a licenci OFL. Soubory jsou v `site/fonts/`, nic se nestahuje z cizího serveru.
+- **Žádný framework ani knihovna.** Vrstvy jsou HTML/CSS ve 3D (`transform`, `perspective`) a SVG. Teprve když horní obrazovka nezaujme, zkusí se místo vrstev vygenerovaný obrázek.
+- **Přirovnání na stránce je jen jedno:** vyšetření aplikace. Hlásiče požáru zůstávají v README.
+- Postava mutanta, DNA a „Matrix“ ne: části aplikace nemají s částmi těla žádný vztah a mutant je tady změněná aplikace.
+
+## Horní obrazovka
+
+1. Vlevo (na telefonu nahoře) nadpis, jedna věta o projektu a hlavní číslo. Do 10 platných kol „Zatím N z 10 kol“, potom „Testy chytily X z Y chyb“. Skóre počítá jen `site/lib/score.js`.
+2. Vpravo (na telefonu pod tím) dvě vrstvy zjednodušené obrazovky rezervací. Obsahuje 13 částí aplikace (`config/areas.json`, veřejné názvy).
+3. Po načtení se jednou přehraje poslední platné kolo, asi 5 vteřin: vrstvy se oddělí → popisky „Původní aplikace“ a „Kopie s chybou“ → paprsek → výsledek u obou vrstev → závěr slovy. Pak klid, animace se neopakuje.
+4. Pod obrazem tlačítka skutečných kol s číslem a symbolem výsledku. Kliknutí kolo přehraje. Na počítači se scéna lehce naklání za myší.
+5. U obrazu stojí, že jde o znázornění: paprsek neukazuje skutečnou dobu ani místo chyby.
+
+## Zbytek stránky (až po schválení horní obrazovky)
+
+Stav měření (platná, vyřazená, bez výsledku) → části aplikace s počty chycených a uniklých, „vyzkoušeno X ze 13“ → srovnání podle modelu a podle verze testů → cena, doba, období → tabulka všech kol → detail kola na adrese `#kolo-5` → jak to funguje ve čtyřech krocích → co z výsledků nejde vyčíst.
+
+## Struktura a přístupnost
+
+- `header`, `nav`, `main`, `section` s nadpisem, `footer`; jeden `h1`, úrovně nadpisů bez přeskakování; čísla s popiskem v `dl`, kola v `table` s `caption` a `th scope`.
+- Styly od telefonu (360 px) nahoru, jen `min-width`. Žádný vodorovný posun stránky.
+- Ovládání klávesnicí, viditelný fokus, kontrast aspoň 4,5 : 1, výsledek vždy i slovem a symbolem, ne jen barvou.
+- `prefers-reduced-motion`: rovnou konečný stav bez animace.
+- Výsledek přehraného kola se ohlásí čtečce (`aria-live`).
+
+## Příprava na E2E testy
+
+Scénáře a test casy píše Tomáš, stránka je na ně jen připravená:
+
+- prvky jdou najít podle role a přístupného názvu; `data-testid` jen tam, kde role nestačí (vrstvy, závěr scény)
+- scéna má atribut `data-state` (`playing`, `done`), test tak nečeká pevný čas
+- data se čtou z jediného souboru `data/rounds.json`, test ho může podvrhnout
+- chyba načtení má vlastní viditelný text
+- kandidáti na kritické toky: načtení a hlavní číslo (9 a 10 platných kol), přehrání chyceného a uniklého kola, otevření detailu přímo z adresy, filtr kol, chyba načtení dat, vypnutý pohyb
+
+## Data
+
+- Dnes jen `round`, `date`, `state`, `costUsd`, `minutes` z veřejného stavu kol. Údaje, které chybí (část aplikace, modely, počet testů, verze testů), se na stránce neukazují a nic se nedomýšlí.
+- Doplní je workflow na GitHubu po každém kole. Session je ze soukromého repa číst nesmí (A11). Nová veřejná pole znamenají rozšířit `src/public-summary.js` (A4) a posoudit, jestli počet testů, které chybu zachytily, neprozrazuje moc.
+- Na stránce nikdy není popis chyby, změna kódu ani názvy testů, které ji chytily (R4).
+
+## Kroky
+
+| # | Krok | Hotovo, když | Stav |
+|---|---|---|---|
+| 0 | Základ: `site/`, skóre s testy, písmo, náhled | `npm test` prochází | hotový |
+| 1 | Horní obrazovka podle oddílu výše, nahradí úvod z kroku 0 | Tomáš ji uvidí na počítači i v šířce telefonu a řekne, jestli má efekt | další |
+| 2 | Zbytek stránky z dat, která jsou k dispozici | všechny oddíly na 360, 768 a 1280 px bez přetékání | čeká |
+| 3 | Workflow, které doplní data, a kontrola, že v nich není popis chyby | data se po kole doplní sama | čeká |
+| 4 | Zveřejnění na GitHub Pages | Tomáš stránku schválil a dal pokyn k pushi | čeká |
+
+Rozdělaný základ v `site/` má vzhled podle domovské stránky shadcn. Barvy, písmo, skóre, tabulka kol a přepínač vzhledu se použijí, úvod a přirovnání k hlásičům se nahradí.
