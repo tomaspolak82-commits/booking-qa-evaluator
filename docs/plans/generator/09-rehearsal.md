@@ -7,7 +7,10 @@
 **Předává:** změřené minuty a cenu kola pro rozpočet v části 3.
 
 ## Postup
-(doplnit při uzavření kroku 8)
+- [ ] Session čte logy kola, až když `log-check` skončí bez nálezu; jinak se zastaví a řekne to Tomášovi.
+- [ ] Jednostránková ukázka výsledku bez obsahu chyby: co se měřilo, počet testů, čistý běh, běh s chybou, verdikt, cena a čas. Posoudí Tomáš a ideálně člověk mimo projekt: řekne vlastními slovy, co se změřilo.
+
+(zbytek doplnit při uzavření kroku 8)
 
 ## Hotovo, když
 - [ ] Tomáš spustí kolo v režimu `rehearsal`; všechny joby `success`, stav `caught` nebo `not_caught`, `log-check` 0 nálezů

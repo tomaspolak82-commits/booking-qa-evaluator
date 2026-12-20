@@ -12,6 +12,8 @@
 ## Hotovo, když
 - [ ] test `broken-baseline-is-not-invalid`: nesestavená čistá aplikace a tři neplatné chyby dají `baseline_build_fail`
 - [ ] test: první chyba se nesestaví, použije se druhá; tři nesestavené dají `invalid` a žádný běh s chybou
+- [ ] test: první chyba se sestaví, ale aplikace s ní nenastartuje → použije se druhá (P4)
+- [ ] test: artefakt s výsledky testů bez `verdict.json` i `summary.json` → `record` uloží konečný `infra_fail`, kolo se neopakuje (R8)
 - [ ] test: text chyby podstrčený do logu `log-check` najde a vypíše jen počet
 - [ ] test: `record` odmítne záznam, kde použitá chyba není jedna z připravených
 - [ ] `npm test` → 0 fail

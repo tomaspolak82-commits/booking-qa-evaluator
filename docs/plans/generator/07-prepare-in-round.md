@@ -11,13 +11,15 @@
 - `used` = otisky všech chyb z `ledger.json` ze všech oblastí včetně zkoušek modelů, `earlier` jen z vybrané oblasti (roadmapa, řádek 2).
 - Job `start` má limit 10 minut, ale jedno volání trvá až 3 minuty a pokusy jsou 3. Se zálohami má jeden pokus až 3 volání výroby a 3 kontroly (kontroluje jen jiná řada), tedy nejhůř 18 minut. Spočítat nejdelší cestu a limit zvýšit i s rezervou na zápis.
 - n8n musí poznat `config_error` (zastavit) od `api_unavailable` (opakovat), i když kolo nemá souhrn. Navrhnout bezpečný stav pokusu bez obsahu chyby a doplnit `config_error` do tabulky stavů v architektuře.
-- Rozpočet se kontroluje před voláním podle nejvyšší možné ceny, ne podle dosavadní útraty.
-- `generateMutant` bere `models` v pořadí přednosti (první = výběr `pickModel`, který vrací celou položku z `config/models.json`; historie je `[{ area, family }]`); do historie patří `madeBy.family`, do záznamu i `model`, `version` a `skipped`. Nejhorší cena jednoho pokusu = výroba u všech modelů s rolí `bug` a kontrola u všech s rolí `check`.
+- Rozpočet kola je `limits.roundUsd` z kroku 6c: každému pokusu se předá zbytek po dosavadní útratě kola včetně dřívějších pokusů. `budget_stop` se neopakuje.
+- `onMade` píše jen na disk jobu. Soubor se proto nahrává vždy (`if: always()`) a `keep` běží i po selhání `start`. Když zmizí celý runner, záznam chybí: jde o známou mez, n8n v rozpočtu nechá celou rezervaci. Zápis do soukromého repa přímo z jobu s klíčem nepřidávat (A8).
+- `tests/workflows.test.js`: u každého stažení evaluatoru ve volaných workflow vyžadovat `ref: ${{ inputs.evaluator_commit }}` a přidat podstrčené porušení; dnes projde i `ref: main`. Kolo a zkouška modelů dostanou společnou skupinu souběhu, nebo se test přejmenuje podle skutečnosti.
+- `generateMutant` bere `models` v pořadí přednosti (první = výběr `pickModel`, který vrací celou položku z `config/models.json`; historie je `[{ area, family }]`); do historie patří `madeBy.family`, do záznamu i `model`, `version` a `skipped`. Útratu hlídá strop kola (krok 6c), ne součet nejhorších cen všech modelů.
 - `generateMutant` vrací selhání kontrolora v `problems` jako `api_unavailable` nebo `config_error`: chybu zapsat do `ledger.json`, ale nepočítat ji jako neplatný pokus; první kolo odloží, druhý ho zastaví.
 - Volání odmítnuté dřív, než model začal pracovat (429, 503), se dnes počítá horní mezí ceny. Rozhodnout, jestli je v rozpočtu počítat za nulu; opakovaný výpadek by jinak mohl měření zastavit kvůli útratě, která nevznikla.
 
 ## Postup
-(doplnit při uzavření kroku 6a)
+(doplnit při uzavření kroku 6c)
 
 ## Hotovo, když
 - [ ] testy `every-generated-mutant-is-recorded`, `retry-reuses-prepared-mutant`, `config-error-is-not-retried`, `generator-cost-always-recorded` zelené
