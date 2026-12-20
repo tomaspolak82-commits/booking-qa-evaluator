@@ -18,6 +18,8 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 - Push a nový pin v soukromém repu jen po Tomášově „pushni“.
 
 ## Kroky
+Plán dokončen 2026-12-20.
+
 | # | Krok | Co půjde vidět nebo ověřit | Závisí na | Stav |
 |---|---|---|---|---|
 | 1 | [Zámky slepoty a testy při pushi](01-blind-locks.md) | pokus přečíst zkoušky generátoru je zablokovaný; `ci.yml` pouští `npm test` | – | hotový |
@@ -35,8 +37,8 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 7 | [Příprava chyby v kole](07-prepare-in-round.md) | test: opakované kolo použije stejnou chybu a nezaplatí novou; chyba je zapsaná dřív, než začnou testy | 6c | hotový |
 | 8 | [Měření s vyrobenou chybou](08-measure-generated.md) | test: rozbitá čistá aplikace není „neplatné“; po nesestavené chybě přijde na řadu další | 7 | hotový |
 | 9 | [Kolo nanečisto v Actions](09-rehearsal.md) | celé kolo s vymyšlenou chybou doběhne, log je čistý, útrata zapsaná | 6b, 8, Tomáš: „pushni“ a spuštění | hotový |
-| 9a | [Kolo nanečisto s novou kontrolou](09a-rehearsal-new-check.md) | kolo nanečisto č. 3 doběhne s kontrolorem, který vidí celou oblast | 9, Tomáš: „pushni“ a spuštění | čeká na Tomáše |
-| 10 | [Kontrola celku](10-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 9a | rozdělaný |
+| 9a | [Kolo nanečisto s novou kontrolou](09a-rehearsal-new-check.md) | kolo nanečisto č. 3 doběhne s kontrolorem, který vidí celou oblast | 9, Tomáš: „pushni“ a spuštění | hotový |
+| 10 | [Kontrola celku](10-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 9a | hotový |
 
 ## Předpoklady a otázky
 - **Dva modely přes OpenRouter (Tomáš schválil 2026-12-19).** Oba přes jeden klíč OpenRouteru se stropem 5 USD a měsíčním obnovením. Zálohy (Tomáš 2026-12-19): GPT Terra přes OpenRouter na kontrolu a Gemini API s vlastním klíčem pro výpadek OpenRouteru, krok 4b. Řady `~google/gemini-flash-latest` a `~deepseek/deepseek-flash-latest`, vždy nejnovější verze; v kolech se střídají tak, aby každá oblast dostala oba modely (krok 3); tentýž model proto může přijít i vícekrát za sebou.

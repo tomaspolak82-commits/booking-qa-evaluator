@@ -12,15 +12,17 @@
 - [x] Položky z „Kde to nejspíš selže“ vyzkoušet.
 - [x] Před prvním ostrým kolem ([druhý názor](../../second-opinion-2026-12-20-part-2.md)): dát kontrolnímu modelu všechny soubory oblasti a přepočítat nejvyšší cenu; ověřit, že v oblasti lhůt pro rezervaci jde vyrobit chyba, jinak ji sloučit s volnými časy. Počet chyb vyráběných předem je rozhodnutý v kroku 9: jedna.
 - [x] `/code-review` nad změnami celého plánu.
-- [ ] Nálezy k opravě jako kroky před tento krok, pak ho provést znovu; ostatní vypsat Tomášovi.
+- [x] Nálezy k opravě jako kroky před tento krok, pak ho provést znovu; ostatní vypsat Tomášovi.
 
 ## Hotovo, když
-- [ ] `npm test` → 0 fail, `plan-check` 0 FAIL
-- [ ] žádný nález k opravě a v tabulce žádný otevřený krok
+- [x] `npm test` → 0 fail, `plan-check` 0 FAIL
+- [x] žádný nález k opravě a v tabulce žádný otevřený krok
 
 ## Výsledek
 
-Stav 2026-12-20: kontroly proběhly, krok uzavře výsledek kroku 9a.
+Krok je uzavřený 2026-12-20. `npm test` → 392 pass, 0 fail; `plan-check` → 0 FAIL; kolo nanečisto č. 3 potvrdilo novou kontrolu (krok 9a).
+
+- **Druhý průchod po opravách, `/code-review` nad `d14ec29..b92539d`:** jeden nález, odmítnutý. Pád v `runner/store.mjs` při neznámém čísle chyby nastat nemůže, číslo předtím ověří `bugsProblems` v `src/round-bugs.js`.
 
 - **Před prvním ostrým kolem:** kontrolní model vidí celou oblast (`d14ec29`), nejvyšší cena tří pokusů je 1,93 USD, Lhůty pro rezervaci zůstávají samostatné. Podrobnosti v `docs/decisions.md`, „Kontrolní model vidí celou oblast“.
 - **Kritik:** žádný vysoký nález, 3 střední, 1 nízký. Opraveno: chybělo čitelné zdůvodnění použité chyby (`rationale.md`), dvě pojistky bez testu, nepřesné věty v zadání (`31d006e`). Starý pin a nevyzkoušená nová kontrola = krok 9a. Pořadí ručních kol je v `docs/roadmap.md`, část 6.

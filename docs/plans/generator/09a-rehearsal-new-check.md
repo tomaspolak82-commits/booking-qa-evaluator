@@ -17,7 +17,7 @@
 ## Hotovo, když
 - [x] všechny joby `success`, stav `caught` nebo `not_caught`, `log-check` 0 nálezů
 - [x] v logu `start` chybu vyrobil Gemini Flash a zkontroloval DeepSeek Flash (`made=1 checked=2`, žádný řádek `skipped`); cena a počet pokusů zapsané ve Výsledku
-- [ ] Tomáš otevřel `rehearsals/3/rationale.md` v soukromém repu: je srozumitelný a bez kódu a cest (session ho nečte)
+- [x] Tomáš otevřel `rehearsals/3/rationale.md` v soukromém repu: je srozumitelný a bez kódu a cest (session ho nečte)
 
 Když kontrolor neodpoví nebo odmítne všechny tři chyby, ostré kolo nespouštět a nejdřív zjistit příčinu: tři odmítnutí můžou být oprávněná. Důvody (`checkReason` v `prepared.json`) přečte Tomáš, ne session. Známá mez: kola nanečisto vždy vyrábí Gemini Flash a kontroluje DeepSeek Flash; opačnou dvojici ověří až druhé ostré kolo.
 
@@ -26,4 +26,5 @@ Když kontrolor neodpoví nebo odmítne všechny tři chyby, ostré kolo nespou�
 - **Nová kontrola proběhla:** `bug: ok bug=1 made=1 checked=2`, žádný řádek `skipped`: chybu vyrobil Gemini Flash a DeepSeek Flash ji přijal. Jeden pokus, 2 volání, 0,139 USD.
 - **Běhy:** čistý i s chybou po 148 testech (363 a 344 s), zápis 11 souborů bez odmítnutí.
 - **Minuty:** `start` 1 min 57 s, `keep` 16 s, `measure` 14 min 16 s, `record` 17 s, `log-check` 17 s; po zaokrouhlení každého jobu nahoru 20 účtovaných (výpočet).
-- `not_caught` je platný výsledek a do žádného skóre se nepočítá. Jestli je chyba reálná, ukáže až čtení `rationale.md`.
+- `not_caught` je platný výsledek a do žádného skóre se nepočítá. Tomáš zdůvodnění přečetl 2026-12-20: je srozumitelné, bez kódu a cest, a chybu považuje za reálnou.
+- Krok je uzavřený 2026-12-20.
