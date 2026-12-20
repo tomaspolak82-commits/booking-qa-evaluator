@@ -48,38 +48,58 @@ export const secretsFromEnv = ({ GENERATOR_PROMPT, OPENROUTER_API_KEY, GEMINI_AP
 // A model that does not answer is no used attempt; it is listed in `skipped` as { role, model, reason }. A wrong, empty or
 // exhausted key skips the models of its route with the reason 'config_error', the models of the other route are still asked.
 // Returns { mutant, problems, checked, costUsd, madeBy, checkedBy, skipped }; madeBy and checkedBy are { family, model, version }.
-// The bug may be used only when `problems` is empty. When no model makes a bug, throws ApiError. When nobody checks it,
-// the bug would be lost by throwing (R14): `problems` has the kind of the failure, 'api_unavailable' or 'config_error'.
-export async function generateMutant({ models, area, sources, earlier, prompt, keys, fetch, limits }) {
-  if (!setupWorks({ models, area, sources, prompt })) throw new ApiError('config_error', null, 0);
-  const shared = { skipped: [], closed: new Set(), keys, fetch, limits }; // closed: the routes with a key that does not work
-  const used = earlier.map((bug) => bug.fingerprint);
+// The bug may be used only when `problems` is empty and `checked` is true. When no model makes a bug, throws ApiError with
+// `skipped`. When nobody checks it, the bug would be lost by throwing (R14): `problems` has the kind of the failure,
+// 'api_unavailable' or 'config_error'.
+// earlier: [{ fingerprint, rationale }] of this area, for the model. used: the fingerprints of all the bugs of all areas, only
+// for the check by code; it has no default, so that a used bug cannot pass because the caller forgot the list.
+// onMade: gets the result as it is before the check, also of a bug that is not valid, so that what was paid for can be stored.
+// When it throws, the bug is not checked.
+export async function generateMutant({ models, area, sources, earlier, used, onMade = () => {}, prompt, keys, fetch, limits }) {
+  if (!setupWorks({ models, area, sources, earlier, used, onMade, prompt })) throw new ApiError('config_error', null, 0, []);
+  const closed = new Set(); // the routes with a key that does not work
+  const skipped = [];
   const problemsOf = (mutant) => mutantProblems({ mutant, area, sources, used });
 
   const made = await askInTurn({
-    ...shared, models, role: 'bug', schema: BUG, maxTokens: limits.generateTokens,
+    models, skipped, closed, keys, fetch, limits, role: 'bug', schema: BUG, maxTokens: limits.generateTokens,
     readable: (value) => !problemsOf(value).includes('not_an_object'),
     system: `${prompt}\n${ANSWER_RULES}`,
     user: generatorInput(area, sources, earlier),
   });
   const { file, original, replacement, rationale } = made.value;
   const mutant = { file, original, replacement, rationale };
-  const result = { mutant, checked: false, costUsd: made.costUsd, madeBy: made.by, checkedBy: null, skipped: shared.skipped };
-  const problems = problemsOf(mutant);
-  if (problems.length > 0) return { ...result, problems };
+  const result = { mutant, problems: problemsOf(mutant), checked: false, costUsd: made.costUsd, madeBy: made.by, checkedBy: null, skipped };
+  await onMade(structuredClone(result));
+  if (result.problems.length > 0) return result;
 
+  const check = await askChecker({ models, sources, mutant, madeBy: made.by, closed, keys, fetch, limits });
+  return { ...result, ...check, costUsd: made.costUsd + check.costUsd, skipped: [...skipped, ...check.skipped] };
+}
+
+// Only the check, for a stored bug that nobody has checked yet. Returns { problems, checked, costUsd, checkedBy, skipped }, where
+// costUsd is the price of the check alone. The keys are tried again, they may have been repaired since the bug was made.
+export async function checkMutant({ models, sources, mutant, madeBy, keys, fetch, limits }) {
+  const works = modelsWork(models) && typeof madeBy?.family === 'string' && hasChecker(models, madeBy)
+    && typeof mutant?.file === 'string' && Object.hasOwn(sources, mutant.file);
+  if (!works) throw new ApiError('config_error', null, 0, []);
+  return askChecker({ models, sources, mutant, madeBy, closed: new Set(), keys, fetch, limits });
+}
+
+async function askChecker({ models, sources, mutant, madeBy, closed, keys, fetch, limits }) {
+  const skipped = [];
   try {
-    const check = await askInTurn({
-      ...shared, models: models.filter(({ family }) => family !== made.by.family), role: 'check', schema: CHECK, maxTokens: limits.checkTokens,
-      readable: (value) => typeof value?.causes === 'boolean',
+    const { value, by, costUsd } = await askInTurn({
+      models: models.filter(({ family }) => family !== madeBy.family),
+      skipped, closed, keys, fetch, limits, role: 'check', schema: CHECK, maxTokens: limits.checkTokens,
+      readable: (answer) => typeof answer?.causes === 'boolean',
       system: CHECK_RULES,
-      user: checkerInput(mutant, sources[file]),
+      user: checkerInput(mutant, sources[mutant.file]),
     });
-    const costUsd = made.costUsd + check.costUsd;
-    return { ...result, problems: check.value.causes ? [] : ['not_confirmed'], checked: true, costUsd, checkedBy: check.by };
+    return { problems: value.causes ? [] : ['not_confirmed'], checked: true, costUsd, checkedBy: by, skipped };
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    return { ...result, problems: [error.kind], costUsd: made.costUsd + error.costUsd };
+    return { problems: [error.kind], checked: false, costUsd: error.costUsd, checkedBy: null, skipped };
   }
 }
 
@@ -96,10 +116,9 @@ export function maxCostUsd({ models, area, sources, earlier, prompt, limits }) {
 }
 
 // Checked before the first call, so that a mistake in the setup costs nothing.
-function setupWorks({ models, area, sources, prompt }) {
-  if (new Set(models.map(({ id }) => id)).size !== models.length || models.some(({ route }) => !Object.hasOwn(ROUTES, route))) return false;
-  const checked = (maker) => models.some(({ roles, family }) => roles.includes('check') && family !== maker.family);
-  if (!models.some((model) => model.roles.includes('bug') && checked(model))) return false;
+function setupWorks({ models, area, sources, earlier, used, onMade, prompt }) {
+  if (!modelsWork(models) || !models.some((model) => model.roles.includes('bug') && hasChecker(models, model))) return false;
+  if (!Array.isArray(earlier) || !Array.isArray(used) || typeof onMade !== 'function') return false;
   if (typeof prompt !== 'string' || prompt.trim() === '') return false;
   try {
     for (const { file, names } of area.parts) partRanges(sources[file], names);
@@ -108,6 +127,10 @@ function setupWorks({ models, area, sources, prompt }) {
     return false;
   }
 }
+
+const modelsWork = (models) =>
+  new Set(models.map(({ id }) => id)).size === models.length && models.every(({ route }) => Object.hasOwn(ROUTES, route));
+const hasChecker = (models, maker) => models.some(({ roles, family }) => roles.includes('check') && family !== maker.family);
 
 // Asks the models with the role one after another until one gives a readable answer: { value, by, costUsd }, the price of all
 // the calls. When none does, it is an outage, unless every model failed because of the setup.
@@ -136,7 +159,7 @@ async function askInTurn({ models, skipped, closed, keys, role, readable, ...req
     if (reason !== 'config_error') kind = 'api_unavailable';
     skipped.push({ role, model: id, reason });
   }
-  throw new ApiError(kind, status, costUsd);
+  throw new ApiError(kind, status, costUsd, skipped);
 }
 
 function generatorInput(area, sources, earlier) {

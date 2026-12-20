@@ -13,9 +13,15 @@ function flatten(text, space) {
   return { flat: lines.join(''), starts };
 }
 
-function changedLines(before, after, space) {
-  const old = flatten(before, space);
-  const now = flatten(after, space).flat;
+// The text as it is, only with one kind of line ends and without the empty end of the file, and where its lines start.
+function keep(text) {
+  const flat = text.replaceAll('\r\n', '\n').trimEnd();
+  return { flat, starts: [0, ...[...flat.matchAll(/\n/g)].map(({ index }) => index + 1)] };
+}
+
+function changedLines(before, after, simplify) {
+  const old = simplify(before);
+  const now = simplify(after).flat;
   if (old.flat === now) return null;
   const shorter = Math.min(old.flat.length, now.length);
   let head = 0;
@@ -32,8 +38,9 @@ function changedLines(before, after, space) {
 
 // A file without a change has no fingerprint, that is an error of the caller.
 export function fingerprint(file, before, after) {
-  // The second try is for a change of spaces inside a text ('a b' -> 'ab').
-  const change = changedLines(before, after, '') ?? changedLines(before, after, ' ');
+  // The other tries are for a change of spaces inside a text: 'a b' -> 'ab', then 'a  b' -> 'a b' or a moved line of a template.
+  const change =
+    changedLines(before, after, (text) => flatten(text, '')) ?? changedLines(before, after, (text) => flatten(text, ' ')) ?? changedLines(before, after, keep);
   if (!change) throw new Error('fingerprint: no change');
   return `${file}\n-${change.removed}\n+${change.added}`;
 }

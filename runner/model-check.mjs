@@ -12,6 +12,7 @@ const REQUEST = {
   area: { id: 'watering', name: 'Zalévání', parts: [{ file: FILE, names: ['needsWater'] }], coreScenarios: ['US-01'] },
   sources: { [FILE]: 'export function needsWater(daysWithoutRain: number) {\n  return daysWithoutRain > 3;\n}\n' },
   earlier: [],
+  used: [],
   prompt: 'The code decides when a garden needs water. Make one small bug in it that a gardener would notice.',
 };
 const READY = {

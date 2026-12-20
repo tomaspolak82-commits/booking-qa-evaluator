@@ -42,10 +42,12 @@ export async function runTrial({ areas, models, limits, sources, stored, prompt,
     const area = areas.find(({ id }) => id === areaId);
     // The second model sees the bug of the first one, so the models take turns in being the first.
     for (const tried of i % 2 === 0 ? main : main.toReversed()) {
+      const known = [...stored, ...attempts].filter((bug) => bug.fingerprint !== null);
       const request = {
         models: [tried, ...main.filter((model) => model !== tried), ...checkers],
         area, sources, prompt, limits,
-        earlier: earlierBugs([...stored, ...attempts], areaId),
+        earlier: earlierBugs(known, areaId),
+        used: known.map((bug) => bug.fingerprint),
       };
       if (costUsd + maxCostUsd(request) > limits.budgetUsd) return end('budget_stop');
       const result = await attempt({ ...request, keys, fetch });
@@ -54,7 +56,7 @@ export async function runTrial({ areas, models, limits, sources, stored, prompt,
       save({ costUsd, attempts });
 
       const { madeBy, checkedBy, skipped } = result;
-      for (const { role, model, reason } of skipped ?? []) log(`skipped ${role}`, reason, { attempt: attempts.length, model: numberOf(model) });
+      for (const { role, model, reason } of skipped) log(`skipped ${role}`, reason, { attempt: attempts.length, model: numberOf(model) });
       log(areaId, result.problems.join(' ') || 'ok', {
         attempt: attempts.length,
         tried: numberOf(tried.id),
@@ -74,9 +76,8 @@ async function attempt(request) {
     return { ...result, mutant, fingerprint: fingerprintOf(mutant, request.sources) };
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    // The error does not say which models were asked: skipped is unknown, not empty.
     return {
-      problems: [error.kind], checked: false, costUsd: error.costUsd, madeBy: null, checkedBy: null, skipped: null, mutant: null, fingerprint: null,
+      problems: [error.kind], checked: false, costUsd: error.costUsd, madeBy: null, checkedBy: null, skipped: error.skipped, mutant: null, fingerprint: null,
     };
   }
 }
@@ -94,7 +95,7 @@ function fingerprintOf(mutant, sources) {
 
 const earlierBugs = (attempts, areaId) =>
   attempts
-    .filter(({ area, fingerprint: print }) => area === areaId && print !== null)
+    .filter(({ area }) => area === areaId)
     .map(({ fingerprint: print, mutant }) => ({ fingerprint: print, rationale: mutant.rationale }));
 
 // A missing file is left out; areaProblems reports it.

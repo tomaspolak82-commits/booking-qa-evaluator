@@ -29,7 +29,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 4c | [Ověření záloh a vyhodnocení zkoušky](04c-backup-check-and-score.md) | test: zavolá se každý model v každé roli; výsledek zkoušky se spočítá bez zobrazení chyb | 4a | hotový |
 | 5 | [Zkouška modelů](05-model-trial.md) | Tomáš přečte zdůvodnění bez jmen modelů a rozhodne; známe cenu jedné chyby | 4c, Tomáš: klíč, „pushni“, posouzení | hotový |
 | 6 | [Kontrola souladu](06-conformity-check.md) | nálezy proti zadání a architektuře, nebo žádné | 5 | hotový |
-| 6a | [Rozhraní generátoru pro kolo](06a-generator-interface.md) | test: zaplacená chyba se předá k zápisu před kontrolou; stejná chyba z jiné oblasti neprojde | 6 | čeká |
+| 6a | [Rozhraní generátoru pro kolo](06a-generator-interface.md) | test: zaplacená chyba se předá k zápisu před kontrolou; stejná chyba z jiné oblasti neprojde | 6 | hotový |
 | 6b | [Ukládání dat u OpenAI](06b-data-retention.md) | zadání, architektura a nastavení si neodporují | 6, Tomáš: smí OpenAI text uložit kvůli zneužití | hotový |
 | 6c | [Strop ceny jednoho kola](06c-round-budget.md) | test: kolo nikdy neutratí přes 2 USD; ve všech 13 oblastech se smí spustit | 6a | čeká |
 | 7 | [Příprava chyby v kole](07-prepare-in-round.md) | test: opakované kolo použije stejnou chybu a nezaplatí novou; chyba je zapsaná dřív, než začnou testy | 6c | čeká |

@@ -13,6 +13,7 @@ import { runTrial } from '../runner/model-trial.mjs';
 import { LIMIT_MINUTES, buildAll } from '../runner/trial-build.mjs';
 import { linesToFind } from '../runner/trial-log-check.mjs';
 import { storeTrial, withBuilds } from '../runner/trial-record.mjs';
+import { fingerprint } from '../src/fingerprint.js';
 import { plain, rationalesPage } from '../src/rationales.js';
 import limits from '../config/limits.json' with { type: 'json' };
 import models from '../config/models.json' with { type: 'json' };
@@ -102,7 +103,7 @@ test('when another model answers for the tried one, the attempt says so', async 
 });
 
 test('an outage ends only the attempt, and what was paid for is always saved', async () => {
-  const { code, calls, last, saved } = await trial({ answer: (body, role, number) => (role === 'bug' && number <= 2 ? down() : undefined) });
+  const { code, calls, last, saved, logged } = await trial({ answer: (body, role, number) => (role === 'bug' && number <= 2 ? down() : undefined) });
   assert.equal(code, 0);
   assert.ok(!calls.some(({ role }) => role === 'gemini'), 'no backup makes a bug when no main model answers');
   assert.equal(saved.length, 10);
@@ -110,6 +111,20 @@ test('an outage ends only the attempt, and what was paid for is always saved', a
   assert.deepEqual([lost.mutant, lost.fingerprint, lost.problems], [null, null, ['api_unavailable']]);
   assert.ok(lost.costUsd > 0);
   near(last.costUsd, last.attempts.reduce((sum, a) => sum + a.costUsd, 0));
+  assert.deepEqual(lost.skipped, [first, second].map(({ id }) => ({ role: 'bug', model: id, reason: 'api_unavailable' })));
+  const skipped = logged.filter(([name, , { attempt }]) => name === 'skipped bug' && attempt === 1);
+  assert.deepEqual(skipped.map(([, reason, { model }]) => [reason, model]), [['api_unavailable', 1], ['api_unavailable', 2]]);
+});
+
+test('R5 mutant-fingerprint-never-reused: a bug of another area is refused and its text does not go to a model', async () => {
+  const same = { original: 'days > 3', replacement: 'days > 4' };
+  const stored = Object.entries(sources).map(([file, text]) => ({
+    area: 'elsewhere', mutant: { rationale: { change: 'text-of-another-area' } }, fingerprint: fingerprint(file, text, text.replace(same.original, same.replacement)),
+  }));
+  const { calls, last } = await trial({ stored, answer: (body, role) => (role === 'bug' ? chat({ ...goodBug(body), ...same }, 0.01) : undefined) });
+  assert.equal(last.attempts.length, 10);
+  assert.ok(last.attempts.every(({ problems }) => problems.join() === 'already_used'));
+  assert.ok(calls.every(({ body }) => !JSON.stringify(body).includes('text-of-another-area')));
 });
 
 test('keys that stop working end the trial at once and the attempts stay saved', async () => {

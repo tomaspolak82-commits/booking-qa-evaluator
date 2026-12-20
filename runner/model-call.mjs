@@ -2,13 +2,15 @@
 import { apiFailure } from '../src/api-failure.js';
 
 // Says only what kind of failure it is, its code and the price: the text of the service may contain the prompt or the bug.
+// `skipped` lists the models that did not answer, [{ role, model, reason }]; null when it is not known who was asked.
 export class ApiError extends Error {
-  constructor(kind, status, costUsd) {
+  constructor(kind, status, costUsd, skipped = null) {
     super(`${kind}, status ${status}, cost ${costUsd} USD`);
     this.name = 'ApiError';
     this.kind = kind;
     this.status = status;
     this.costUsd = costUsd;
+    this.skipped = skipped;
   }
 }
 

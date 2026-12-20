@@ -18,14 +18,21 @@
 - **Cena:** samostatná kontrola se do rozpočtu počítá volající (krok 7) funkcí `maxCostUsd` jako celý pokus; `checkMutant` ji sám nevolá. Je to víc, než může stát, a nová funkce není potřeba.
 
 ## Postup
-- [ ] Testy napřed, každý musí nejdřív selhat: (1) otisk z oblasti A a stejná změna v oblasti B → `already_used` a text dřívější chyby z A není v žádném volání; (2) chybějící `used` → `config_error`, žádné volání; (3) `onMade` se zavolá před kontrolou, s cenou výroby, i u neplatné chyby; (4) `onMade`, který vyhodí chybu → kontrolor se nezavolá; (5) `checkMutant` potvrdí, odmítne, při výpadku vrátí `api_unavailable` a nikdy nezavolá řadu výrobce; (6) OpenRouter 401 a Gemini API 503 → `ApiError` druhu `api_unavailable`, jehož `skipped` má u obou hlavních modelů `config_error` a u zálohy na výrobu `gemini-flash-latest` (Gemini API) `api_unavailable`; GPT Terra v něm není, chyby nevyrábí.
-- [ ] Test v `tests/fingerprint.test.js`: změna počtu mezer uvnitř textu má otisk a opačná změna jiný; nejdřív selže. Pak `src/fingerprint.js`.
-- [ ] `runner/model-call.mjs` a `runner/generate.mjs` podle oddílu Rozhodnuto.
-- [ ] `runner/model-trial.mjs`: `used` = otisky všech uložených i nových pokusů ze všech oblastí (bez `null`), `earlier` dál jen z oblasti; při `ApiError` ukládat `error.skipped` místo `null`. `runner/model-check.mjs`: `used: []`.
+- [x] Testy napřed, každý musí nejdřív selhat: (1) otisk z oblasti A a stejná změna v oblasti B → `already_used` a text dřívější chyby z A není v žádném volání; (2) chybějící `used` → `config_error`, žádné volání; (3) `onMade` se zavolá před kontrolou, s cenou výroby, i u neplatné chyby; (4) `onMade`, který vyhodí chybu → kontrolor se nezavolá; (5) `checkMutant` potvrdí, odmítne, při výpadku vrátí `api_unavailable` a nikdy nezavolá řadu výrobce; (6) OpenRouter 401 a Gemini API 503 → `ApiError` druhu `api_unavailable`, jehož `skipped` má u obou hlavních modelů `config_error` a u zálohy na výrobu `gemini-flash-latest` (Gemini API) `api_unavailable`; GPT Terra v něm není, chyby nevyrábí.
+- [x] Test v `tests/fingerprint.test.js`: změna počtu mezer uvnitř textu má otisk a opačná změna jiný; nejdřív selže. Pak `src/fingerprint.js`.
+- [x] `runner/model-call.mjs` a `runner/generate.mjs` podle oddílu Rozhodnuto.
+- [x] `runner/model-trial.mjs`: `used` = otisky všech uložených i nových pokusů ze všech oblastí (bez `null`), `earlier` dál jen z oblasti; při `ApiError` ukládat `error.skipped` místo `null`. `runner/model-check.mjs`: `used: []`.
 
 ## Hotovo, když
-- [ ] šest testů generátoru a test otisku zelené a před změnou kódu selhaly
-- [ ] v logu zkoušky modelů je při výpadku všech modelů řádek `skipped bug` za každý z nich (test v `tests/model-trial.test.js`)
-- [ ] `npm test` → 0 fail
+- [x] šest testů generátoru a test otisku zelené a před změnou kódu selhaly
+- [x] v logu zkoušky modelů je při výpadku všech modelů řádek `skipped bug` za každý z nich (test v `tests/model-trial.test.js`)
+- [x] `npm test` → 0 fail
 
 ## Výsledek
+2026-12-20: `generateMutant` má povinné `used` a nepovinné `onMade`, přibyl `checkMutant` a `ApiError.skipped`; otisk má každá změna textu. Nové testy na starém kódu selhaly (12), po změně `npm test` → 289 pass, 0 fail.
+
+Odchylky:
+- Testy `onMade` a `checkMutant` jsou v novém `tests/check-mutant.test.js` a společné pomůcky v `tests/fixtures/garden.mjs`, protože `tests/generate.test.js` by přesáhl 500 řádků. Bez dopadu na chování.
+- `config_error` před prvním voláním je i chybějící `earlier` a `onMade`, které není funkce: první by se jinak tiše poslalo modelu jako „undefined“, druhé by spadlo až po zaplacení.
+- Třetí porovnání otisku zachovává i konce řádků, takže otisk má i změna odsazení nebo řádků uvnitř šablony textu; jinak by i tam zaplacený pokus spadl. Dřívější otisky se nemění.
+- Když chybu vyrobí jediný model, který by ji mohl kontrolovat, `generateMutant` ji dál vrátí s `config_error` v `problems` (R14); výjimku vyhazuje jen samostatný `checkMutant`.

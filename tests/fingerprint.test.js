@@ -54,6 +54,21 @@ test('a change of spaces inside a text is a change with its own fingerprint', ()
   assert.match(red, /redrose/);
 });
 
+test('a change of the number of spaces or lines inside a text has a fingerprint, the opposite change another one', () => {
+  const pairs = [
+    ["const a = 'red  rose';\n", "const a = 'red rose';\n"],
+    ['const a = `red\n  rose`;\n', 'const a = `red\n    rose`;\n'],
+    ['const a = `red\n\nrose`;\n', 'const a = `red\nrose`;\n'],
+    ['const a = `red\nrose`;\n', 'const a = `redrose`;\n'],
+  ];
+  for (const [before, after] of pairs) {
+    const there = fingerprint(FILE, before, after);
+    assert.notEqual(there, fingerprint(FILE, after, before));
+    const windows = (text) => `// above\n${text}`.replaceAll('\n', '\r\n');
+    assert.equal(fingerprint(FILE, windows(before), windows(after)), there, 'line ends and other lines do not matter');
+  }
+});
+
 test('the same file before and after has no fingerprint', () => {
   assert.throws(() => fingerprint(FILE, BEFORE, BEFORE), /no change/);
   assert.throws(() => fingerprint(FILE, BEFORE, `${BEFORE}\n\n`), /no change/);

@@ -3,65 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inspect } from 'node:util';
-import { ApiError, generateMutant, secretsFromEnv } from '../runner/generate.mjs';
+import { secretsFromEnv } from '../runner/generate.mjs';
 import { fingerprint } from '../src/fingerprint.js';
 import allModels from '../config/models.json' with { type: 'json' };
 import limits from '../config/limits.json' with { type: 'json' };
-
-const FILE = 'src/garden.ts';
-const GARDEN = `export function water(days: number) {
-  return days > 3;
-}
-
-export function prune(age: number) {
-  return age > 2;
-}
-`;
-const sources = { [FILE]: GARDEN, 'src/shed.ts': 'export const shed = 1;\n' };
-const area = { id: 'watering', name: 'Zalévání', parts: [{ file: FILE, names: ['water'] }], coreScenarios: ['US-01'] };
-const rationale = { change: 'a later day', situation: 'a gardener waters', consequence: 'the bed is dry' };
-const bug = { file: FILE, original: 'days > 3', replacement: 'days > 4', rationale };
-const models = allModels.filter(({ backup }) => !backup); // the backups have their own tests at the end and in gemini.test.js
-const [model, second] = models;
-const KEY = 'test-key';
-const KEYS = { openrouter: KEY, gemini: 'test-gemini-key' };
-const PROMPT = 'the prompt of the test';
-
-const chat = (value, { cost = 0.01, finish = 'stop', version = 'google/gemini-9' } = {}) => ({
-  model: version,
-  choices: [{ finish_reason: finish, message: { content: typeof value === 'string' ? value : JSON.stringify(value) } }],
-  usage: { cost },
-});
-const reply = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
-const yes = () => reply(chat({ causes: true }, { cost: 0.002, version: 'deepseek/deepseek-9' }));
-
-// Answers the calls in turn: a function makes the response (or throws). Keeps what was asked.
-function fake(...answers) {
-  const calls = [];
-  const fetch = async (url, options) => {
-    calls.push({ url, options, body: JSON.parse(options.body) });
-    const answer = answers[calls.length - 1];
-    assert.ok(answer, 'a call nobody expected');
-    return answer(options);
-  };
-  return { fetch, calls };
-}
-
-const run = (fetch, change = {}) =>
-  generateMutant({ models, area, sources, earlier: [], prompt: PROMPT, keys: KEYS, fetch, limits, ...change });
-
-async function failure(promise) {
-  try {
-    await promise;
-  } catch (error) {
-    assert.ok(error instanceof ApiError, inspect(error));
-    return error;
-  }
-  return assert.fail('no error was thrown');
-}
-
-const ceiling = (call, { maxPrice }, tokens) => (call.options.body.length / 2 * maxPrice.prompt + tokens * maxPrice.completion) / 1e6;
-const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
+import {
+  FILE, GARDEN, sources, area, rationale, bug, models, model, second, KEY, KEYS, PROMPT, chat, reply, yes, fake, run,
+  failure, ceiling, near, MADE, CHECKED, down, third,
+} from './fixtures/garden.mjs';
 
 // --- What is asked ---------------------------------------------------------
 
@@ -115,11 +64,8 @@ test('the checker gets the change, the rationale and the file, not the prompt of
 
 // --- Answers ---------------------------------------------------------------
 
-const MADE = { family: model.family, model: model.id, version: 'google/gemini-9' };
-const CHECKED = { family: second.family, model: second.id, version: 'deepseek/deepseek-9' };
 const refusal = (status = 403) => () =>
   reply({ error: { code: 403, message: 'x', metadata: { error_type: 'refusal' } }, usage: { cost: 0.01 } }, status);
-const down = (status) => () => reply({ error: { code: status, message: 'x' } }, status);
 
 test('a valid bug that the other model confirmed, with the versions that answered', async () => {
   const { costUsd, ...result } = await run(fake(() => reply(chat(bug)), yes).fetch);
@@ -134,9 +80,11 @@ test('a bug that is not valid is not checked by the other model', async () => {
   }
 });
 
-test('a bug that was already used is refused', async () => {
-  const earlier = [{ fingerprint: fingerprint(FILE, GARDEN, GARDEN.replace('days > 3', 'days > 4')), rationale }];
-  assert.deepEqual((await run(fake(() => reply(chat(bug))).fetch, { earlier })).problems, ['already_used']);
+test('R5 mutant-fingerprint-never-reused: a bug used in any area is refused, and the model does not get the list', async () => {
+  const used = [fingerprint(FILE, GARDEN, GARDEN.replace('days > 3', 'days > 4'))];
+  const { fetch, calls } = fake(() => reply(chat(bug)));
+  assert.deepEqual((await run(fetch, { used })).problems, ['already_used']);
+  assert.ok(!calls[0].options.body.includes('days > 4') && !calls[0].options.body.includes('days>4'));
 });
 
 test('the other model says that the bug does not do what it promises', async () => {
@@ -146,7 +94,6 @@ test('the other model says that the bug does not do what it promises', async () 
 
 // --- A model that does not answer is never a used attempt -----------------------
 
-const third = { id: '~test/third-latest', family: 'third', route: 'openrouter', roles: ['bug', 'check'], backup: false, providers: ['test'], maxPrice: { prompt: 1, completion: 5 } };
 const SILENT = {
   'not JSON': () => reply(chat('no json here')),
   'cut by the limit': () => reply(chat(bug, { finish: 'length' })),
@@ -268,11 +215,16 @@ test('a setup that cannot work is found before the first call and costs nothing'
     'nobody makes bugs': { models: models.map((item) => ({ ...item, roles: ['check'] })) },
     'nobody checks bugs': { models: models.map((item) => ({ ...item, roles: ['bug'] })) },
     'an unknown route': { models: [model, { ...second, route: 'other' }] },
+    'no list of the used bugs': { used: undefined },
+    'used bugs that are not a list': { used: 'a fingerprint' },
+    'no list of the earlier bugs': { earlier: undefined },
+    'onMade that cannot be called': { onMade: 'x' },
   };
   for (const [name, change] of Object.entries(setups)) {
     const { fetch, calls } = fake();
     const error = await failure(run(fetch, change));
     assert.deepEqual([error.kind, error.costUsd, calls.length], ['config_error', 0, 0], name);
+    if (!['too much text', 'no key', 'empty keys', 'keys with a line break'].includes(name)) assert.deepEqual(error.skipped, [], name);
   }
 });
 
@@ -401,7 +353,11 @@ test('R18 config-error-is-not-retried: wrong keys of both services are an error 
   const error = await failure(run(both.fetch, { models: allModels }));
   assert.deepEqual([error.kind, both.calls.length], ['config_error', 2]);
   const mixed = world((id, url) => down(ofGoogle(url) ? 503 : 401)());
-  assert.equal((await failure(run(mixed.fetch, { models: allModels }))).kind, 'api_unavailable');
+  const outage = await failure(run(mixed.fetch, { models: allModels }));
+  assert.equal(outage.kind, 'api_unavailable');
+  // Who was asked and why it failed; GPT Terra makes no bugs, so it is not there.
+  assert.deepEqual(outage.skipped, [[geminiFlash, 'config_error'], [deepseek, 'config_error'], [directFlash, 'api_unavailable']]
+    .map(([id, reason]) => ({ role: 'bug', model: id, reason })));
 });
 
 test('every service gets its own key only', async () => {

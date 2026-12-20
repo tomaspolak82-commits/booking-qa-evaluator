@@ -2,8 +2,8 @@
 
 **Cíl:** kolo má vlastní strop ceny, který se hlídá před každým voláním, takže ho měsíční rozpočet 5 USD nezablokuje předem.
 **Plní:** P12 (útrata); pravidla R7, R19 (nález 12 druhého názoru z 2026-12-20).
-**Soubory:** změnit `config/limits.json`, `runner/generate.mjs`, `runner/model-call.mjs`, `docs/architecture.md` (oddíl n8n, rezervace), `docs/decisions.md`; testy `tests/generate.test.js`, `tests/model-trial.test.js`.
-**Přebírá:** rozhraní z kroku 6a (`generateMutant`, `checkMutant`, `ApiError.skipped`).
+**Soubory:** změnit `config/limits.json`, `runner/generate.mjs`, `runner/model-call.mjs`, `docs/architecture.md` (oddíl n8n, rezervace), `docs/decisions.md`; testy `tests/generate.test.js`, `tests/check-mutant.test.js`, `tests/model-trial.test.js`, `tests/model-check.test.js` a pomůcky `tests/fixtures/garden.mjs` (`run` volá `generateMutant`, tam doplnit `budgetUsd`); `runner/model-trial.mjs` a `runner/model-check.mjs` (předat `budgetUsd`).
+**Přebírá:** rozhraní z kroku 6a (`generateMutant`, `checkMutant`, `ApiError.skipped`). Výrobu i kontrolu volá společná `askInTurn` v `runner/generate.mjs`, tam patří odečítání zbytku; vadné nastavení hlídá `setupWorks` a podmínka na začátku `checkMutant`.
 **Předává:** `limits.roundUsd` = 2; `generateMutant` a `checkMutant` berou povinné `budgetUsd` = kolik smí ještě utratit; důvod `budget_stop` v `skipped` a v `ApiError.kind`.
 
 ## Proč
