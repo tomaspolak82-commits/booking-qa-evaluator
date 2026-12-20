@@ -8,8 +8,8 @@
 
 ## Postup
 - [x] Volající `runs-repo/.github/workflows/round.yml`: nový pin, předání tří tajných údajů jménem (jako v `model-trial.yml`) a volba `rehearsal`; všechno naráz, starý pin klíče nezná. Skupina souběhu `round` už je v obou volajících souborech, do soukromého repa se musí dostat s nimi.
-- [ ] Pořadí: commit volajícího souboru tady → Tomáš „pushni“ veřejné repo → ověřit, že `ci.yml` prošlo → Tomáš uloží `round.yml` a `model-trial.yml` do soukromého repa přes web GitHubu (push tam nejde, viz `05-model-trial.md`) → porovnat blob → Tomáš spustí kolo. Pin je `c70086d`, poslední commit se změnou kódu kola; na GitHub se dostane tímtéž pushem, do té doby soubor do soukromého repa nepatří.
-- [ ] Nejdřív kolo `trial` (volné číslo je 5): bez modelů a bez ceny ověří sestavení a start skutečné aplikace, oba běhy, zápis a `log-check`. Teprve pak `rehearsal`.
+- [x] Pořadí: commit volajícího souboru tady → Tomáš „pushni“ veřejné repo → ověřit, že `ci.yml` prošlo → Tomáš uloží `round.yml` a `model-trial.yml` do soukromého repa přes web GitHubu (push tam nejde, viz `05-model-trial.md`) → porovnat blob → Tomáš spustí kolo. Pin je `c70086d`, poslední commit se změnou kódu kola; na GitHub se dostane tímtéž pushem, do té doby soubor do soukromého repa nepatří.
+- [x] Nejdřív kolo `trial` (volné číslo je 5): bez modelů a bez ceny ověří sestavení a start skutečné aplikace, oba běhy, zápis a `log-check`. Teprve pak `rehearsal`.
 - [ ] První kolo nanečisto musí mít číslo 1: jen v něm smí chybět `ledger.json`.
 - [ ] Session čte logy kola, až když `log-check` skončí bez nálezu; jinak se zastaví a řekne to Tomášovi.
 - [ ] Přerušení: kolo nanečisto č. 2, `attempt` 1, zrušit hned, jak po jobu `keep` začne job `measure`, nejpozději než se v jeho logu objeví `bug start: ok`. Po tomto řádku už běží testy (řádek `baseline` se píše až po nich) a zrušené kolo má konečný `infra_fail`, který se neopakuje. Pak spustit č. 2 znovu s `attempt` 2. V logu `start` má být `prepare: ready` a stejné `calls` i `cost` jako v prvním pokusu. `ledger.json` už chyby má z prvního pokusu, druhý zápis je nezdvojí.
@@ -19,7 +19,10 @@
 ## Hotovo, když
 - [ ] Tomáš spustí kolo v režimu `rehearsal`; všechny joby `success`, stav `caught` nebo `not_caught`, `log-check` 0 nálezů
 - [ ] druhé kolo úmyslně přerušené před testy (zrušení běhu) a spuštěné znovu: v logu je, že se použila zapsaná chyba, a útrata nevzrostla
-- [ ] jiné kolo v režimu `trial` dál končí `caught`
+- [x] jiné kolo v režimu `trial` dál končí `caught`
 - [ ] minuty a cena zapsané ve spec; verdikt kola nanečisto se do žádného skóre nepočítá
 
 ## Výsledek
+- **Soubory v soukromém repu (2026-12-20):** `round.yml` a `model-trial.yml` vložila session přes web GitHubu na Tomášův pokyn, bloby se shodují s `runs-repo/`.
+- **Kolo `trial` č. 5 (běh 50609499448, 2026-12-20): `caught`.** `log-check`: `logs=3 markers=0`. Čistý běh i běh s chybou po 148 testech (383 a 381 s), sestavení po 16 s, zápis 11 souborů bez odmítnutí. Doba jobů: `start` 15 s, `measure` 15 min 11 s, `record` 17 s, `log-check` 14 s, `keep` přeskočený (v režimu `trial` není co uložit). Po zaokrouhlení každého jobu nahoru 19 účtovaných minut; je to výpočet, ne údaj z vyúčtování.
+- Další: kolo `rehearsal` č. 1, `attempt` 1, `suite_commit` `4dea74ea65b11cebfb8d35762223265832e9003a`. Volá placené modely, spustit po Tomášově souhlasu.
