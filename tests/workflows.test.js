@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import limits from '../config/limits.json' with { type: 'json' };
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PUBLIC = '.github/workflows/';
@@ -15,7 +16,7 @@ const EVALUATOR = `${OWNER}/booking-qa-evaluator`;
 
 // The only places allowed to have a write permission: file, job, permissions.
 const WRITERS = {
-  [`${PUBLIC}round.yml`]: { record: ['contents: write'] },
+  [`${PUBLIC}round.yml`]: { keep: ['contents: write'], record: ['contents: write'] },
   [`${PRIVATE}round.yml`]: { round: ['contents: write'] },
   [`${PUBLIC}model-trial.yml`]: { record: ['contents: write'] },
   [`${PRIVATE}model-trial.yml`]: { trial: ['contents: write'] },
@@ -104,6 +105,9 @@ function checkCheckouts({ path, text }) {
       if (CALLED_ONLY.includes(path) && own && valueOf(step, 'ref') !== 'main') {
         findings.push(`${where} must have ref: main, otherwise it misses rounds stored after the dispatch`);
       }
+      if (CALLED_ONLY.includes(path) && evaluator && valueOf(step, 'ref') !== '${{ inputs.evaluator_commit }}') {
+        findings.push(`${where} must be at the commit the caller is pinned to`);
+      }
     }
   }
   return findings;
@@ -139,6 +143,9 @@ function checkPin({ path, text }) {
   return findings;
 }
 
+const MEASURE_IF = "${{ !cancelled() && needs.start.result == 'success' && needs.start.outputs.run_attempt == github.run_attempt && " +
+  "(inputs.mode == 'trial' || needs.keep.result == 'success') }}";
+
 // The measuring job runs the code of the suite and the app: it must not see the private repository at all.
 function checkMeasureIsolated({ path, text }) {
   if (path !== `${PUBLIC}round.yml`) return [];
@@ -147,24 +154,49 @@ function checkMeasureIsolated({ path, text }) {
     .filter((step) => valueOf(step, 'uses')?.startsWith('actions/checkout@') && isPrivate(step))
     .map(() => `${path} measure: checks out the private repository`);
   if (block(measure.lines, 'permissions')?.value !== '{}') findings.push(`${path} measure: permissions must be {}`);
-  if (valueOf(measure.lines, 'if') !== 'needs.start.outputs.run_attempt == github.run_attempt') {
-    findings.push(`${path} measure: may run without the check of an earlier result`);
+  if (valueOf(measure.lines, 'needs') !== '[start, keep]' || valueOf(measure.lines, 'if') !== MEASURE_IF) {
+    findings.push(`${path} measure: may run without the check of an earlier result or before the bugs are stored`);
   }
   return findings;
 }
 
-// The job start may read the private repository: it takes only the verdict of its own round from there, never earlier
-// bugs, and runs no code of the suite, only its own script.
+// What the job start may read in the private repository: its own round, and the earlier bugs, so that none is made again.
+const START_READS = [
+  '/trials/${{ inputs.round_id }}/verdict.json',
+  ...['rehearsals', 'rounds'].flatMap((folder) => ['verdict', 'prepared'].map((name) => `/${folder}/\${{ inputs.round_id }}/${name}.json`)),
+  '/ledger.json',
+  '/model-trials/',
+];
+
+// The job start has the keys: it runs no code of the suite or the app, only its own scripts.
 function checkStart({ path, text }) {
   if (path !== `${PUBLIC}round.yml`) return [];
-  const steps = stepsOf(jobsOf(text).find((job) => job.name === 'start'));
-  const own = steps.filter((step) => valueOf(step, 'uses')?.startsWith('actions/checkout@') && isPrivate(step));
-  const sparse = (step) =>
-    valueOf(step, 'sparse-checkout') === '/trials/${{ inputs.round_id }}/verdict.json' &&
-    valueOf(step, 'sparse-checkout-cone-mode') === 'false';
-  const findings = own.length === 1 && own.every(sparse) ? [] : [`${path} start: checks out more than the verdict of the round`];
-  const scripts = steps.map((step) => valueOf(step, 'run')).filter((value) => value !== undefined);
-  if (scripts.join() !== 'node evaluator/runner/start.mjs') findings.push(`${path} start: runs something else than start.mjs`);
+  const job = jobNamed(text, 'start');
+  const own = privateCheckouts(job);
+  const paths = (step) => {
+    const at = step.findIndex((line) => line.text === 'sparse-checkout: |');
+    return at === -1 ? [] : under(step, at).map((line) => line.text);
+  };
+  const sparse = (step) => paths(step).join() === START_READS.join() && valueOf(step, 'sparse-checkout-cone-mode') === 'false';
+  const findings = own.length === 1 && own.every(sparse) ? [] : [`${path} start: checks out more than its round and the earlier bugs`];
+  const expected = ['node evaluator/runner/start.mjs', 'npm ci --ignore-scripts', WITH_SECRETS[path].start];
+  const install = stepsOf(job).find((step) => valueOf(step, 'run')?.startsWith('npm'));
+  if (scriptsOf(job).join() !== expected.join() || valueOf(install, 'working-directory') !== 'evaluator') {
+    findings.push(`${path} start: runs something else than its scripts`);
+  }
+  return findings;
+}
+
+// The job keep can write: it runs one script of this repository and installs nothing. It must run also after a failed start.
+function checkKeep({ path, text }) {
+  if (path !== `${PUBLIC}round.yml`) return [];
+  const job = jobNamed(text, 'keep');
+  const findings = [];
+  const programs = job.lines.map((line) => line.text).filter((line) => /\b(node|npm|npx|bash)\s/.test(line));
+  if (programs.join() !== 'node ../evaluator/runner/keep.mjs || code=1') findings.push(`${path} keep: runs something else than keep.mjs`);
+  if (valueOf(job.lines, 'if') !== "always() && needs.start.outputs.prepared != ''") findings.push(`${path} keep: may leave out paid bugs`);
+  const upload = stepsOf(jobNamed(text, 'start')).find((step) => valueOf(step, 'path') === 'out/prepared.json');
+  if (valueOf(upload ?? [], 'if') !== 'always()') findings.push(`${path} start: does not upload the bugs after a failure`);
   return findings;
 }
 
@@ -178,6 +210,7 @@ const scriptsOf = (job) => stepsOf(job).map((step) => valueOf(step, 'run')).filt
 // The steps allowed to have the secrets: file, job, script. Each is in a job without code of the app. Anywhere else, also for a whole job,
 // other steps would see them, such as an installation.
 const WITH_SECRETS = {
+  [`${PUBLIC}round.yml`]: { start: 'node evaluator/runner/prepare-bug.mjs' },
   [TRIAL]: { generate: 'node evaluator/runner/model-trial.mjs', 'log-check': 'node evaluator/runner/trial-log-check.mjs' },
   [CHECK]: { check: 'node evaluator/runner/model-check.mjs' },
 };
@@ -319,7 +352,7 @@ const score = files.find((f) => f.path === SCORE);
 const ci = files.find((f) => f.path === `${PUBLIC}ci.yml`);
 
 test('the round workflows are read the way the checks expect', () => {
-  assert.deepEqual(jobsOf(called.text).map((j) => [j.name, stepsOf(j).length]), [['start', 6], ['measure', 6], ['record', 6], ['log-check', 4]]);
+  assert.deepEqual(jobsOf(called.text).map((j) => [j.name, stepsOf(j).length]), [['start', 11], ['keep', 6], ['measure', 6], ['record', 6], ['log-check', 4]]);
   assert.deepEqual(jobsOf(caller.text).map((j) => j.name), ['round']);
   assert.deepEqual(jobsOf(trial.text).map((j) => [j.name, stepsOf(j).length]), [['generate', 10], ['build', 7], ['record', 7], ['log-check', 5]]);
   assert.deepEqual(jobsOf(trialCaller.text).map((j) => j.name), ['trial']);
@@ -333,7 +366,14 @@ test('no-write-access-to-other-repos', () => {
 
 test('the caller passes the commit it is pinned to', () => assert.deepEqual(files.flatMap(checkPin), []));
 test('the measuring job cannot see the private repository', () => assert.deepEqual(files.flatMap(checkMeasureIsolated), []));
-test('the job start sees only the verdict of its round and runs only its script', () => assert.deepEqual(files.flatMap(checkStart), []));
+test('the job start sees only its round and the earlier bugs and runs only its scripts', () => assert.deepEqual(files.flatMap(checkStart), []));
+test('the bugs are stored before the tests by a job without code of the app', () => assert.deepEqual(files.flatMap(checkKeep), []));
+test('the job start has time for the longest attempts of a round', () => {
+  const text = jobNamed(called.text, 'start').lines;
+  const [job, step] = text.filter((line) => line.text.startsWith('timeout-minutes:')).map((line) => Number(line.text.split(': ')[1]));
+  // 3 models can make a bug and at most 3 of another family check it (tests/round-budget.test.js).
+  assert.ok(step * 60_000 > limits.attempts * 6 * limits.timeoutMs && job > step);
+});
 test('the secrets are only in the steps that need them', () => assert.deepEqual(files.flatMap(checkSecrets), []));
 test('the job with the keys runs no code of the app', () => assert.deepEqual(files.flatMap(checkTrialGenerate), []));
 test('the bugs are built in a job without permissions', () => assert.deepEqual(files.flatMap(checkTrialBuild), []));
@@ -353,13 +393,16 @@ test('the tests of this repository run on every push and pull request', () => {
 });
 
 test('rounds and trials never run at the same time and a waiting one is never cancelled', () => {
-  for (const [file, group] of [[caller, 'round'], [trialCaller, 'model-trial']]) {
+  for (const file of [caller, trialCaller]) {
     const { lines } = block(linesOf(file.text), 'concurrency');
-    assert.deepEqual(lines.map((line) => line.text), [`group: ${group}`, 'queue: max', 'cancel-in-progress: false']);
+    assert.deepEqual(lines.map((line) => line.text), ['group: round', 'queue: max', 'cancel-in-progress: false']);
   }
 });
 
 // --- Planted violations ---------------------------------------------------------
+
+// The checkout of the app in the job measure; the job start has one too.
+const MEASURED_APP = `repository: ${OWNER}/massage-booking\n          ref: \${{ needs.start.outputs.app_commit }}`;
 
 // [name, check, file, text to replace, replacement]; each must give at least one finding.
 const PLANTED = [
@@ -369,7 +412,21 @@ const PLANTED = [
   ['write in the job start', checkPermissions, called, 'contents: read', 'contents: write'],
   ['write in the measuring job', checkPermissions, called, 'permissions: {}\n    outputs', 'permissions:\n      contents: write\n    outputs'],
   ['read in the measuring job', checkMeasureIsolated, called, 'permissions: {}\n    outputs', 'permissions:\n      contents: read\n    outputs'],
-  ['measuring without the check of an earlier result', checkMeasureIsolated, called, /^    if: needs\.start.*\n/m, ''],
+  ['measuring without the check of an earlier result', checkMeasureIsolated, called, /^    if: \$\{\{ !cancelled.*\n/m, ''],
+  ['measuring before the bugs are stored', checkMeasureIsolated, called, " && (inputs.mode == 'trial' || needs.keep.result == 'success')", ''],
+  ['measuring after a failed start', checkMeasureIsolated, called, "needs.start.result == 'success' && ", ''],
+  ['the evaluator at a branch', checkCheckouts, called, 'ref: ${{ inputs.evaluator_commit }}', 'ref: main'],
+  ['the evaluator at a branch in a trial', checkCheckouts, trial, 'ref: ${{ inputs.evaluator_commit }}', 'ref: main'],
+  ['all rounds in the job start', checkStart, called, '/rounds/${{ inputs.round_id }}/verdict.json', '/rounds/'],
+  ['the app installed in the job start', checkStart, called, 'working-directory: evaluator', 'working-directory: app'],
+  ['scripts of packages in the job start', checkStart, called, 'npm ci --ignore-scripts', 'npm ci'],
+  ['a key for the installation in a round', checkSecrets, called, '        run: npm ci --ignore-scripts',
+    '        env:\n          KEY: ${{ secrets.GEMINI_API_KEY }}\n        run: npm ci --ignore-scripts'],
+  ['a package installed in the job that keeps the bugs', checkKeep, called,
+    '          node ../evaluator/runner/keep.mjs', '          npm ci\n          node ../evaluator/runner/keep.mjs'],
+  ['paid bugs lost after a failed start', checkKeep, called, "always() && needs.start.outputs.prepared", 'needs.start.outputs.prepared'],
+  ['paid bugs not uploaded after a failure', checkKeep, called, /        id: upload\n        if: always\(\)\n/, '        id: upload\n'],
+  ['push of the bugs to another address', checkPushes, called, PUSH, 'git push https://example.com/x'],
   ['another token for a checkout', checkCheckouts, called, 'ref: ${{ needs.start.outputs.app_commit }}', 'ref: main\n          token: ${{ secrets.PAT }}'],
   ['one more write permission in the storing job', checkPermissions, called, 'contents: write', 'contents: write\n      actions: write'],
   ['permissions in braces', checkPermissions, called, 'permissions:\n      contents: read', 'permissions: { contents: write }'],
@@ -379,15 +436,15 @@ const PLANTED = [
   ['persist-credentials left out', checkCheckouts, called, '          persist-credentials: false\n', ''],
   ['another repository in the storing job', checkCheckouts, called, 'persist-credentials: true', `persist-credentials: false\n          repository: ${OWNER}/booking-qa-suite`],
   ['rounds from the moment of the dispatch', checkCheckouts, called, '          ref: main\n', ''],
-  ['whole private repository in the job start', checkStart, called, /^ *sparse-checkout: .*\n/m, ''],
-  ['private repository by an expression', checkMeasureIsolated, called, `repository: ${OWNER}/massage-booking`, 'repository: ${{ github.repository }}'],
+  ['whole private repository in the job start', checkStart, called, /^ *sparse-checkout: \|\n(?: {12}\/.*\n)+/m, ''],
+  ['private repository by an expression', checkMeasureIsolated, called, MEASURED_APP, MEASURED_APP.replace(`${OWNER}/massage-booking`, '${{ github.repository }}')],
   ['code of the suite in the job start', checkStart, called, 'run: node evaluator/runner/start.mjs', 'run: node suite/scripts/lib/config.mjs'],
-  ['private repository by its name', checkMeasureIsolated, called, `repository: ${OWNER}/massage-booking`, `repository: ${OWNER}/booking-qa-evaluator-runs`],
+  ['private repository by its name', checkMeasureIsolated, called, MEASURED_APP, MEASURED_APP.replace('massage-booking', 'booking-qa-evaluator-runs')],
   ['record without the check of a stored result', checkKeepsResult, called, KEEP_RESULT, 'true'],
   ['push from the measuring job', checkPushes, called, 'run: node evaluator/runner/round.mjs', 'run: git -C suite push'],
   ['push to another address', checkPushes, called, PUSH, `git push https://github.com/${OWNER}/massage-booking`],
   ['writing by curl', checkPushes, called, 'code=0', 'curl -X PUT https://api.github.com/repos/x/y/contents/z'],
-  ['copying the artifact without the check', checkKeepsResult, called, 'code=0', 'cp -R ../out/. "trials/$ROUND_ID/"'],
+  ['copying the artifact without the check', checkKeepsResult, called, 'node ../evaluator/runner/store.mjs', 'cp -R ../out/. "trials/$ROUND_ID/"'],
   ['an action at a tag', checkActions, called, /actions\/checkout@\w{40} # v[\d.]+/, 'actions/checkout@v7'],
   ['another action', checkActions, called, 'uses: actions/setup-node@', 'uses: actions/github-script@'],
   ['another evaluator_commit than the pin', checkPin, caller, /evaluator_commit: \w{40}/, `evaluator_commit: ${'0'.repeat(40)}`],

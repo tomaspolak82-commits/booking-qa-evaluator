@@ -32,7 +32,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 6a | [Rozhraní generátoru pro kolo](06a-generator-interface.md) | test: zaplacená chyba se předá k zápisu před kontrolou; stejná chyba z jiné oblasti neprojde | 6 | hotový |
 | 6b | [Ukládání dat u OpenAI](06b-data-retention.md) | zadání, architektura a nastavení si neodporují | 6, Tomáš: smí OpenAI text uložit kvůli zneužití | hotový |
 | 6c | [Strop ceny a počtu volání kola](06c-round-budget.md) | test: kolo nikdy neutratí přes 2 USD ani nepošle přes 30 volání; ve všech 13 oblastech se smí spustit | 6a | hotový |
-| 7 | [Příprava chyby v kole](07-prepare-in-round.md) | test: opakované kolo použije stejnou chybu a nezaplatí novou; chyba je zapsaná dřív, než začnou testy | 6c | čeká |
+| 7 | [Příprava chyby v kole](07-prepare-in-round.md) | test: opakované kolo použije stejnou chybu a nezaplatí novou; chyba je zapsaná dřív, než začnou testy | 6c | hotový |
 | 8 | [Měření s vyrobenou chybou](08-measure-generated.md) | test: rozbitá čistá aplikace není „neplatné“; po nesestavené chybě přijde na řadu další | 7 | čeká |
 | 9 | [Kolo nanečisto v Actions](09-rehearsal.md) | celé kolo s vymyšlenou chybou doběhne, log je čistý, útrata zapsaná | 6b, 8, Tomáš: „pushni“ a spuštění | čeká |
 | 10 | [Kontrola celku](10-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 9 | čeká |
@@ -61,4 +61,5 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 - Klíče a pokyn jen v jednom kroku jobu, zastavení zkoušky podle nejvyšší možné ceny: `docs/decisions.md`, zápis „Workflow zkoušky modelů“.
 - Volání modelů (změna A3, bez DigitalOceanu, selhání kontroly chybu nezahodí): `docs/decisions.md`, zápis „Volání modelů“.
 - Strop kola 2 USD a 30 volání, hlídaný před každým voláním; n8n rezervuje `roundUsd`: `docs/decisions.md`, zápisy „Strop ceny jednoho kola“ a „Strop 30 volání“.
+- Kolo vyrobí tři chyby předem, `keep` je uloží, odmítnutá volání 429 a 503 stojí nulu: `docs/decisions.md`, zápisy „Příprava chyb v kole“ a „Volání odmítnuté kódem 429 nebo 503“.
 - Modely jsou řady, ne verze; model, který neodpoví, není pokus a zeptá se další: `docs/decisions.md`, zápis „Řady modelů“.

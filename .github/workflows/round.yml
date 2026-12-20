@@ -23,23 +23,31 @@ on:
         required: true
         type: string
       mode:
-        description: Only trial so far
+        description: trial, rehearsal or live; only trial can be measured so far
         required: true
         type: string
+    secrets:
+      GENERATOR_PROMPT:
+        required: true
+      OPENROUTER_API_KEY:
+        required: true
+      GEMINI_API_KEY:
+        required: true
 
 permissions: {}
 
 jobs:
-  # Checks the inputs and ends a round that already has a result. It may read the private repository, so it runs no code
-  # of the suite or the app: from the suite it takes one file and reads it as text.
+  # Checks the inputs, ends a round that already has a result and lets the models make the bugs (not for a trial round). It
+  # may read the private repository and has the keys, so it runs no code of the suite or the app, it only reads their files.
   start:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 65
     permissions:
       contents: read
     outputs:
       run_attempt: ${{ steps.start.outputs.run_attempt }}
       app_commit: ${{ steps.start.outputs.app_commit }}
+      prepared: ${{ steps.upload.outputs.artifact-id }}
     defaults:
       run:
         shell: bash
@@ -53,13 +61,20 @@ jobs:
           persist-credentials: false
 
       # ref: without it checkout takes the commit from the moment of the dispatch, and a round that waited in the queue
-      # would not see the verdict of the one before it.
-      - name: Check out the verdict of this round, if it has one
+      # would not see the verdict and the bugs of the one before it.
+      - name: Check out what is stored about this round and the earlier bugs
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           path: runs
-          sparse-checkout: /trials/${{ inputs.round_id }}/verdict.json
+          sparse-checkout: |
+            /trials/${{ inputs.round_id }}/verdict.json
+            /rehearsals/${{ inputs.round_id }}/verdict.json
+            /rehearsals/${{ inputs.round_id }}/prepared.json
+            /rounds/${{ inputs.round_id }}/verdict.json
+            /rounds/${{ inputs.round_id }}/prepared.json
+            /ledger.json
+            /model-trials/
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -90,6 +105,61 @@ jobs:
           ERROR_FILE: ${{ github.workspace }}/error/start-error.log
         run: node evaluator/runner/start.mjs
 
+      - name: Check out the application
+        if: steps.start.outputs.generate == 'yes'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tomaspolak82-commits/massage-booking
+          ref: ${{ steps.start.outputs.app_commit }}
+          path: app
+          persist-credentials: false
+
+      - name: Install the parser
+        if: steps.start.outputs.generate == 'yes'
+        working-directory: evaluator
+        run: npm ci --ignore-scripts
+
+      # The secrets only here, so that neither the installation nor a checkout sees them. The limit is longer than three
+      # attempts where every model waits its whole time, and shorter than the one of the job, so that the bugs are uploaded.
+      - name: Make the bugs
+        if: steps.start.outputs.generate == 'yes'
+        timeout-minutes: 57
+        env:
+          GENERATOR_PROMPT: ${{ secrets.GENERATOR_PROMPT }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ROUND_ID: ${{ inputs.round_id }}
+          ATTEMPT: ${{ inputs.attempt }}
+          SUITE_COMMIT: ${{ inputs.suite_commit }}
+          MODE: ${{ inputs.mode }}
+          APP_DIR: ${{ github.workspace }}/app
+          RUNS_DIR: ${{ github.workspace }}/runs
+          OUT_DIR: ${{ github.workspace }}/out
+          ERROR_FILE: ${{ github.workspace }}/error/prepare-error.log
+        run: node evaluator/runner/prepare-bug.mjs
+
+      # Also after a failure: what was paid for must be stored.
+      - name: Upload the prepared bugs
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prepared
+          path: out/prepared.json
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+      # For the job measure: only the changes to try, without the reasons and the history.
+      - name: Upload the changes to try
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidates
+          path: out/candidates.json
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
       - name: Upload the error
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -100,11 +170,88 @@ jobs:
           overwrite: true
           retention-days: 7
 
-  # Builds and tests the changed app, therefore its token has no permission: it cannot read the private repository.
-  # The condition is false for a round that start ended, and for "Re-run failed jobs", which would repeat the tests.
-  measure:
+  # Stores the bugs in the private repository before any test begins, also when the job start failed later. Runs only its
+  # own script, without any package. A trial round has nothing to store here.
+  keep:
     needs: start
-    if: needs.start.outputs.run_attempt == github.run_attempt
+    if: always() && needs.start.outputs.prepared != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the private repository with the rounds
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: runs
+          persist-credentials: true
+
+      - name: Check out the evaluator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tomaspolak82-commits/booking-qa-evaluator
+          ref: ${{ inputs.evaluator_commit }}
+          path: evaluator
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+
+      - name: Download the prepared bugs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: prepared
+          path: out
+
+      - name: Keep the bugs
+        working-directory: runs
+        env:
+          ROUND_ID: ${{ inputs.round_id }}
+          ATTEMPT: ${{ inputs.attempt }}
+          SUITE_COMMIT: ${{ inputs.suite_commit }}
+          MODE: ${{ inputs.mode }}
+          PREPARED_FILE: ${{ github.workspace }}/out/prepared.json
+          RUNS_DIR: ${{ github.workspace }}/runs
+          ERROR_FILE: ${{ github.workspace }}/error/keep-error.log
+        run: |
+          # Without the ledger the rest is still stored; the job fails at the end and the tests do not begin.
+          code=0
+          node ../evaluator/runner/keep.mjs || code=1
+          git add --all --force -- .
+          if git diff --cached --quiet; then echo "nothing to store"; exit "$code"; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --quiet -m "Keep the bugs of round $ROUND_ID ($MODE), attempt $ATTEMPT"
+          # Somebody else may have pushed to main in the meantime.
+          for try in 1 2 3; do
+            git pull --quiet --rebase origin main && git push --quiet origin HEAD:main && exit "$code"
+            sleep 5
+          done
+          echo "the bugs were not stored"
+          exit 1
+
+      - name: Upload the error
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: keep
+          path: error/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  # Builds and tests the changed app, therefore its token has no permission: it cannot read the private repository.
+  # The condition is false for a round that start ended, for "Re-run failed jobs", which would repeat the tests, and for a
+  # round whose bugs are not stored. !cancelled() is there because the job keep is skipped in a trial round.
+  measure:
+    needs: [start, keep]
+    if: ${{ !cancelled() && needs.start.result == 'success' && needs.start.outputs.run_attempt == github.run_attempt && (inputs.mode == 'trial' || needs.keep.result == 'success') }}
     runs-on: ubuntu-24.04
     # More than the limits of both runs in runner/round.mjs (LIMIT_MINUTES) and the preparation together.
     timeout-minutes: 115
@@ -167,7 +314,7 @@ jobs:
           overwrite: true
           retention-days: 7
 
-  # The only job that writes, and only to the private repository: stores the record, also of a failed round.
+  # Writes only to the private repository, like the job keep: stores the record, also of a failed round.
   record:
     needs: measure
     if: always() && needs.measure.outputs.artifact != ''

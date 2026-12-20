@@ -51,7 +51,7 @@ test('when no model fits, it is budget_stop without a call, also with a rest bel
 
 test('an outage of one model and no money for the other one is budget_stop, in any order', async () => {
   const [dear, cheap] = await ceilings();
-  const after = fake(down(503));
+  const after = fake(down(500));
   const error = await failure(run(after.fetch, { budgetUsd: dear }));
   assert.deepEqual([error.kind, error.calls, error.skipped.map(({ reason }) => reason)], ['budget_stop', 1, ['api_unavailable', 'budget_stop']]);
   near(error.costUsd, dear);
@@ -69,7 +69,7 @@ test('the price of the bug is taken off before its check, and the bug is kept', 
 });
 
 test('R19 generator-cost-always-recorded: never more than the budget is spent, also when nobody says the price', async () => {
-  for (const answer of [down(503), () => reply('{"choices": [')]) {
+  for (const answer of [down(503), down(500), () => reply('{"choices": [')]) {
     for (let budgetUsd = 0; budgetUsd < 0.7; budgetUsd += 0.01) {
       let bugs = 0;
       const fetch = async (url, { body }) => (body.includes('causes = false') ? answer() : (bugs += 1) < 2 ? answer() : free());
@@ -77,6 +77,18 @@ test('R19 generator-cost-always-recorded: never more than the budget is spent, a
       assert.ok(costUsd <= budgetUsd + 1e-9, `${costUsd} of ${budgetUsd}`);
     }
   }
+});
+
+test('a call that the service refused before the model worked costs nothing, unless the service says a price', async () => {
+  for (const status of [429, 503]) {
+    const error = await failure(run(fake(down(status), down(status)).fetch));
+    assert.deepEqual([error.kind, error.costUsd, error.calls], ['api_unavailable', 0, 2]);
+  }
+  const priced = () => reply({ error: { code: 503, message: 'x' }, usage: { cost: 0.03 } }, 503);
+  near((await failure(run(fake(priced, down(503)).fetch))).costUsd, 0.03);
+  // Inside an answer with the status 200 the model may have worked already.
+  const { fetch, calls } = fake(() => reply({ error: { code: 503, message: 'x' } }), down(503));
+  near((await failure(run(fetch))).costUsd, ceiling(calls[0], model, limits.generateTokens));
 });
 
 // --- The number of calls --------------------------------------------------------

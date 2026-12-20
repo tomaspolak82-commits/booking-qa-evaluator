@@ -2,7 +2,11 @@
 // or has a fixed format, so no text about the bug can get through.
 import { STATES } from './verdict.js';
 
-const SUMMARY_STATES = [...STATES, 'api_unavailable'];
+// A round that ended before the tests because it has no bug. api_unavailable may run again; config_error and budget_stop need a person.
+export const PREPARATION_STATES = ['api_unavailable', 'config_error', 'budget_stop'];
+const SUMMARY_STATES = [...STATES, ...PREPARATION_STATES];
+// What such a round may not know: the area is picked after the check of the setup, the date of the suite is read by the job measure.
+const MAY_BE_MISSING = ['area', 'suiteDate'];
 
 const isDate = (value) => {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -35,6 +39,8 @@ export function summaryProblems(summary, { areas }) {
   const extra = Object.keys(summary).filter((key) => !Object.hasOwn(FIELDS, key));
   if (extra.length > 0) problems.push(`summary has ${extra.length} extra field(s)`);
   for (const [field, { valid, format }] of Object.entries(FIELDS)) {
+    const optional = MAY_BE_MISSING.includes(field) && PREPARATION_STATES.includes(summary.state);
+    if (optional && !Object.hasOwn(summary, field)) continue;
     if (!Object.hasOwn(summary, field)) problems.push(`${field} is missing`);
     else if (!valid(summary[field], { areas })) problems.push(`${field} is not ${format}`);
   }

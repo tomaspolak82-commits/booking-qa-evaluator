@@ -18,9 +18,9 @@ on:
 
 permissions: {}
 
-# At most one trial runs at a time, the next ones wait: each must see the bugs of the one before it.
+# At most one trial or round runs at a time, the next ones wait: each must see the bugs of the one before it.
 concurrency:
-  group: model-trial
+  group: round
   queue: max
   cancel-in-progress: false
 

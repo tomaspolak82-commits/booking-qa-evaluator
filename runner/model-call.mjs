@@ -16,6 +16,11 @@ export class ApiError extends Error {
   }
 }
 
+// The service refused the call before the model worked. Google bills no 4xx or 5xx answer (Gemini API, Billing),
+// OpenRouter no answer that ended with an error (Zero Completion Insurance); both read on 2026-12-20. Only these
+// two codes are counted as free, after the others the model may have worked.
+const NOT_BILLED = [429, 503];
+
 // Returns { value, version, costUsd }, where an unreadable answer has the value null. A failed call throws ApiError.
 // A call that could cost more than `budgetUsd` is not sent and throws the kind 'budget_stop'.
 // `version` is the model behind the name of the family, null when the service does not say it.
@@ -30,7 +35,8 @@ export async function callModel({ url, headers, body, maxTokens, maxPrice, read,
 
   const { status, answer } = await send({ url, headers, body: sent, fetch, timeoutMs: limits.timeoutMs });
   const { text, version: name, costUsd: cost, error, refused } = read(answer);
-  const costUsd = Number.isFinite(cost) && cost >= 0 ? cost : ceiling;
+  const unknown = NOT_BILLED.includes(status) ? 0 : ceiling;
+  const costUsd = Number.isFinite(cost) && cost >= 0 ? cost : unknown;
   const version = typeof name === 'string' && /^[\w~.:/-]{1,100}$/.test(name) ? name : null;
   if (refused) return { value: null, version, costUsd };
   if (error || status !== 200) {

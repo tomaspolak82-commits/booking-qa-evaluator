@@ -7,6 +7,8 @@
 **Předává:** změřené minuty a cenu kola pro rozpočet v části 3.
 
 ## Postup
+- [ ] Volající `runs-repo/.github/workflows/round.yml`: nový pin, předání tří tajných údajů jménem (jako v `model-trial.yml`) a volba `rehearsal`; všechno naráz, starý pin klíče nezná. Skupina souběhu `round` už je v obou volajících souborech, do soukromého repa se musí dostat s nimi.
+- [ ] První kolo nanečisto musí mít číslo 1: jen v něm smí chybět `ledger.json`.
 - [ ] Session čte logy kola, až když `log-check` skončí bez nálezu; jinak se zastaví a řekne to Tomášovi.
 - [ ] Jednostránková ukázka výsledku bez obsahu chyby: co se měřilo, počet testů, čistý běh, běh s chybou, verdikt, cena a čas. Posoudí Tomáš a ideálně člověk mimo projekt: řekne vlastními slovy, co se změřilo.
 

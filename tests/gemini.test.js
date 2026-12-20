@@ -84,7 +84,7 @@ test('a failure is an outage or an error of the setup', async () => {
     const { outcome, calls } = await ask(() => reply({ error: { code: status, message: 'x', status: 'X' } }, status));
     assert.ok(outcome instanceof ApiError);
     assert.deepEqual([outcome.kind, outcome.status], [kind, status]);
-    near(outcome.costUsd, ceiling(calls[0]));
+    near(outcome.costUsd, [429, 503].includes(status) ? 0 : ceiling(calls[0]));
   }
 });
 

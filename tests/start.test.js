@@ -13,12 +13,12 @@ const APP = 'b'.repeat(40);
 const CONFIG = `export const ROOT = 1;\nexport const APP_COMMIT = '${APP}';\nexport const APP_PORT = 3100;\n`;
 
 // inputs: changed inputs of the job.
-function start({ config = CONFIG, verdict, inputs = {} } = {}) {
+function start({ config = CONFIG, verdict, folder = 'trials', inputs = {} } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'evaluator-start-'));
   mkdirSync(join(root, 'suite/scripts/lib'), { recursive: true });
-  mkdirSync(join(root, 'runs/trials/1'), { recursive: true });
+  mkdirSync(join(root, `runs/${folder}/1`), { recursive: true });
   writeFileSync(join(root, 'suite/scripts/lib/config.mjs'), config);
-  if (verdict !== undefined) writeFileSync(join(root, 'runs/trials/1/verdict.json'), verdict);
+  if (verdict !== undefined) writeFileSync(join(root, `runs/${folder}/1/verdict.json`), verdict);
   const result = spawnSync(process.execPath, [script], {
     encoding: 'utf8',
     env: {
@@ -43,6 +43,15 @@ test('a round that already has a result gives no outputs', () => {
   }
 });
 
+test('a round with a generated bug asks for it, and its result is in the folder of its mode', () => {
+  for (const [MODE, folder] of [['rehearsal', 'rehearsals'], ['live', 'rounds']]) {
+    const verdict = JSON.stringify({ state: 'caught', caughtBy: [] });
+    assert.equal(start({ inputs: { MODE } }).output, `run_attempt=2\napp_commit=${APP}\ngenerate=yes\n`);
+    assert.equal(start({ inputs: { MODE }, verdict, folder }).output, null);
+    assert.notEqual(start({ inputs: { MODE }, verdict }).output, null, 'a trial of the same number is another round');
+  }
+});
+
 test('a damaged stored verdict stops the round, it does not count as no result', () => {
   const result = start({ verdict: 'not json' });
   assert.deepEqual([result.code, result.output], [1, null]);
@@ -51,7 +60,7 @@ test('a damaged stored verdict stops the round, it does not count as no result',
 test('invalid inputs stop the round and their value is not in the output', () => {
   const bad = [
     { ROUND_ID: '0' }, { ROUND_ID: '1.5' }, { ROUND_ID: '../1' }, { ROUND_ID: '' }, { ATTEMPT: '0' }, { ATTEMPT: 'x' },
-    { SUITE_COMMIT: 'main' }, { SUITE_COMMIT: 'A'.repeat(40) }, { MODE: 'live' }, { MODE: '' }, { GITHUB_RUN_ATTEMPT: '1\nx=1' },
+    { SUITE_COMMIT: 'main' }, { SUITE_COMMIT: 'A'.repeat(40) }, { MODE: 'other' }, { MODE: 'toString' }, { MODE: '' }, { GITHUB_RUN_ATTEMPT: '1\nx=1' },
   ];
   for (const inputs of bad) {
     const result = start({ inputs });

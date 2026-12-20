@@ -58,7 +58,7 @@ function trial({ answer = () => undefined, ...change } = {}) {
   });
   return done.then((code) => ({ code, calls, logged, saved, last: saved.at(-1) }));
 }
-const down = () => Response.json({ error: { code: 503, message: MARKER } }, { status: 503 });
+const down = () => Response.json({ error: { code: 500, message: MARKER } }, { status: 500 });
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
 
 // --- The bugs ------------------------------------------------------------------

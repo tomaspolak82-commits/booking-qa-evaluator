@@ -103,7 +103,7 @@ Každý bod: návrh Clauda → odpověď Tomáše (ano / jinak: … / je mi jedn
 | R16 | Chyba mění jen tu část aplikace, která patří do vybrané oblasti. Každá oblast má vyjmenované části aplikace a testy jádra, které ji pokrývají; celý soubor nestačí, když ho sdílí víc oblastí. | `mutant-stays-in-area` |
 | R17 | Kolo neskončí jako „neplatné“, dokud se neověří, že se sestaví aplikace bez chyby. Když se nesestaví, je to vždy „nesestavení aplikace“. | `broken-baseline-is-not-invalid` |
 | R18 | Chyba nastavení (bod 16 sekce 5) se neopakuje a zastaví měření; opakuje se jen výpadek (R8). Vadný klíč jedné služby není chyba nastavení kola, dokud funguje jiná cesta: modely té služby se přeskočí a důvod se zapíše. | `config-error-is-not-retried` |
-| R19 | Útrata za generátor se zapíše i u kola, které skončí selháním, a do měsíčního stropu se počítají i zkoušky, zahozené chyby a opakování. Když skutečnou útratu nejde zjistit, počítá se nejvyšší možná. | `generator-cost-always-recorded` |
+| R19 | Útrata za generátor se zapíše i u kola, které skončí selháním, a do měsíčního stropu se počítají i zkoušky, zahozené chyby a opakování. Když skutečnou útratu nejde zjistit, počítá se nejvyšší možná; volání odmítnuté kódem 429 nebo 503 se podle dokumentace služeb neúčtuje a počítá se za nulu. | `generator-cost-always-recorded` |
 | R20 | Z oblastí, které dovolí R10, se vybere ta, která byla použita nejméněkrát; při shodě rozhodne los. | `areas-are-balanced` |
 | R21 | Pro chyby ze zkoušení generátoru platí stejná slepota jako pro ostrá kola: sessions Claude Code je nečtou a v logu nejsou. Jediná výjimka je veřejná zkušební chyba z části 1. | `generator-trials-are-blind` |
 

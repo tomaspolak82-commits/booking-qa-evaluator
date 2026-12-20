@@ -9,7 +9,7 @@ import { CHECKED, KEYS, MADE, bug, ceiling, chat, down, failure, fake, model, mo
 // --- The bug is handed over before its check ---------------------------------
 
 test('R14 every-generated-mutant-is-recorded: onMade gets the paid bug once, before the checker is asked', async () => {
-  const { fetch, calls } = fake(down(503), () => reply(chat(bug)), down(503), yes);
+  const { fetch, calls } = fake(down(500), () => reply(chat(bug)), down(503), yes);
   const seen = [];
   const onMade = (made) => seen.push({ made, callsBefore: calls.length });
   const result = await run(fetch, { models: [model, second, third], onMade });
@@ -58,7 +58,7 @@ test('R15 retry-reuses-prepared-mutant: the check of a stored bug can be finishe
 });
 
 test('an outage or a wrong key is in the problems, and the family of the maker is never asked', async () => {
-  for (const [status, kind] of [[503, 'api_unavailable'], [401, 'config_error']]) {
+  for (const [status, kind] of [[500, 'api_unavailable'], [401, 'config_error']]) {
     const { fetch, calls } = fake(down(status));
     const { costUsd, ...result } = await check(fetch);
     assert.deepEqual(result, { problems: [kind], checked: false, checkedBy: null, skipped: [{ role: 'check', model: second.id, reason: kind }], calls: 1 });

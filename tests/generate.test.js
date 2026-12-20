@@ -104,7 +104,7 @@ const SILENT = {
   'no choices': () => reply({ choices: [], usage: { cost: 0.01 } }),
   'refused': refusal(),
   'refused with the status 200': refusal(200),
-  'down': down(503),
+  'down': down(500),
   'the model is gone': down(404),
   'the model refuses the form of the request': down(400),
 };
@@ -184,7 +184,7 @@ test('R19 generator-cost-always-recorded: a missing or wrong cost is replaced by
 });
 
 test('R14 every-generated-mutant-is-recorded: the bug is not lost when nobody checks it, and it is not usable', async () => {
-  for (const [status, kind] of [[401, 'config_error'], [503, 'api_unavailable']]) {
+  for (const [status, kind] of [[401, 'config_error'], [500, 'api_unavailable']]) {
     const { fetch, calls } = fake(() => reply(chat(bug)), down(status));
     const result = await run(fetch);
     assert.deepEqual([result.mutant, result.problems, result.checked, result.checkedBy], [bug, [kind], false, null]);

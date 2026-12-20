@@ -1,16 +1,16 @@
 // A trial of the models that make bugs: each main model makes one bug in each of five areas (docs/architecture.md, "Zkouška
 // modelů"). The only script of the trial with the keys; it reads the app as text and runs nothing of it.
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import areas from '../config/areas.json' with { type: 'json' };
 import limits from '../config/limits.json' with { type: 'json' };
 import models from '../config/models.json' with { type: 'json' };
-import { applyBug } from '../src/apply-bug.js';
 import { areaProblems } from '../src/areas.js';
-import { fingerprint } from '../src/fingerprint.js';
+import { fingerprintOf } from '../src/fingerprint.js';
 import { pickArea } from '../src/pick.js';
 import { ApiError, generateMutant, maxCostUsd, secretsFromEnv } from './generate.mjs';
 import { guard, logStep, rounded } from './log.mjs';
+import { readSources, readTrials } from './read.mjs';
 
 const AREAS = 5;
 
@@ -83,36 +83,10 @@ async function attempt(request) {
   }
 }
 
-// null for a bug that cannot be put into the app; such a bug has its reason in `problems`.
-function fingerprintOf(mutant, sources) {
-  if (!Object.hasOwn(sources, mutant.file)) return null;
-  const before = sources[mutant.file];
-  try {
-    return fingerprint(mutant.file, before, applyBug(before, mutant));
-  } catch {
-    return null;
-  }
-}
-
 const earlierBugs = (attempts, areaId) =>
   attempts
     .filter(({ area }) => area === areaId)
     .map(({ fingerprint: print, mutant }) => ({ fingerprint: print, rationale: mutant.rationale }));
-
-// A missing file is left out; areaProblems reports it.
-function readSources(app) {
-  const files = new Set(areas.flatMap(({ parts }) => parts.map(({ file }) => file)));
-  return Object.fromEntries([...files].filter((file) => existsSync(join(app, file))).map((file) => [file, readFileSync(join(app, file), 'utf8')]));
-}
-
-// A stored trial that cannot be read ends this one before the first call.
-function readStored(runs) {
-  const folder = join(runs, 'model-trials');
-  if (!existsSync(folder)) return [];
-  return readdirSync(folder, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .flatMap(({ name }) => JSON.parse(readFileSync(join(folder, name, 'mutants.json'), 'utf8')).attempts);
-}
 
 if (import.meta.main) {
   const { APP_DIR, RUNS_DIR, ATTEMPTS_FILE, ERROR_FILE } = process.env;
@@ -121,8 +95,8 @@ if (import.meta.main) {
     () =>
       runTrial({
         areas, models, limits,
-        sources: readSources(APP_DIR),
-        stored: readStored(RUNS_DIR),
+        sources: readSources(APP_DIR, areas),
+        stored: readTrials(RUNS_DIR).flatMap(({ attempts }) => attempts),
         ...secretsFromEnv(process.env),
         fetch: globalThis.fetch,
         random: Math.random,

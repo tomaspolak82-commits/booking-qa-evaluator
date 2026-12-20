@@ -1,7 +1,7 @@
 // The only file of a round that n8n reads (architecture A4, spec R4 and R13).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSummary, summaryProblems } from '../src/public-summary.js';
+import { PREPARATION_STATES, buildSummary, summaryProblems } from '../src/public-summary.js';
 import { STATES } from '../src/verdict.js';
 
 const MARKER = 'QA-TRIAL-MARKER-5c1e if (slot.free)';
@@ -36,8 +36,8 @@ test('buildSummary keeps only the eight public fields', () => {
   assert.deepEqual(buildSummary({ ...input, detail: MARKER, caughtBy: ['a'] }), input);
 });
 
-test('every state of a round and api_unavailable are allowed, others are not', () => {
-  for (const state of [...STATES, 'api_unavailable']) assert.deepEqual(problems({ state }), []);
+test('every state of a round and of its preparation is allowed, others are not', () => {
+  for (const state of [...STATES, ...PREPARATION_STATES]) assert.deepEqual(problems({ state }), []);
   assert.equal(problems({ state: 'running' }).length, 1);
 });
 
@@ -54,6 +54,18 @@ test('values outside the format are reported', () => {
   for (const [field, values] of Object.entries(bad)) {
     for (const value of values) assert.equal(problems({ [field]: value }).length, 1, `${field}: ${value}`);
   }
+});
+
+test('only a round without a bug may miss the area and the date of the suite, a wrong value is refused even there', () => {
+  const { area, suiteDate, ...rest } = input;
+  for (const state of PREPARATION_STATES) {
+    assert.deepEqual(summaryProblems({ ...rest, state }, { areas }), []);
+    assert.equal(summaryProblems({ ...rest, state, area: MARKER }, { areas }).length, 1);
+    assert.equal(summaryProblems({ ...rest, state, suiteDate: null }, { areas }).length, 1);
+    const { costUsd, ...unpaid } = rest;
+    assert.equal(summaryProblems({ ...unpaid, state }, { areas }).length, 1);
+  }
+  for (const state of STATES) assert.equal(summaryProblems({ ...rest, state }, { areas }).length, 2);
 });
 
 test('a missing field and a summary that is not an object are reported', () => {

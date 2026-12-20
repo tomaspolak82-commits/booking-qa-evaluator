@@ -101,7 +101,9 @@ async function measure(context) {
 // inputs: { roundId, attempt, suiteCommit, mode } as texts; paths: { suite, out };
 // exec: run of exec.mjs; now: time in milliseconds. Returns the exit code.
 export async function runRound({ inputs, paths, exec, now }) {
-  const { roundId, attempt, suiteCommit } = checkInputs(inputs);
+  const { roundId, attempt, suiteCommit, mode } = checkInputs(inputs);
+  // The bugs made by the models are not measured yet; with the trial bug such a round would give a false result.
+  if (mode !== 'trial') throw new Error('invalid input: only the mode trial can be measured');
   const { suite, out } = paths;
   const start = now();
 

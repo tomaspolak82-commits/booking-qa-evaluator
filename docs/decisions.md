@@ -198,7 +198,7 @@
 
 - **Co:** vedle stropu ceny 2 USD smí jedno kolo včetně všech opakování poslat nejvýš 30 volání modelů. Po vyčerpání skončí `budget_stop` a neopakuje se. Postaví se v krocích 6c a 7 části 2.
 - **Proč:** výpadek modelů se nepočítá jako pokus (P4), opakování po výpadku proto omezovaly jen peníze a 2 hodiny. Tři pokusy se všemi zálohami mají nejvýš 18 volání, zbytek je rezerva na výpadky.
-- **Co to stojí, když je to špatně:** při výpadku kratším než 2 hodiny může kolo skončit dřív, než se služba vzpamatuje (P7). Kolo, kterému neodpoví žádný výrobce, stojí 3 volání, strop tedy stačí asi na 10 takových spuštění (dnes jen na 3 až 5, protože odmítnutá volání se počítají nejvyšší cenou a dřív dojde strop 2 USD; opraví krok 7); pauzy mezi nimi určí část 3.
+- **Co to stojí, když je to špatně:** při výpadku kratším než 2 hodiny může kolo skončit dřív, než se služba vzpamatuje (P7). Kolo, kterému neodpoví žádný výrobce, stojí 3 volání, strop tedy stačí asi na 10 takových spuštění (od kroku 7 odmítnutá volání nic nestojí, takže strop 2 USD dřív nedojde); pauzy mezi nimi určí část 3.
 - **Přehodnotit:** když na strop narazí kolo, které by jinak doběhlo, nebo když přibude model.
 
 ## 2026-12-20 Strop ceny jednoho kola 2 USD (změna rezervace v architektuře)
@@ -207,3 +207,17 @@
 - **Proč:** součet nejhorších cen všech modelů včetně záloh vyšel pro tři pokusy na 3,88 až 6,31 USD, v 9 ze 13 oblastí by se kolo nikdy nespustilo. Změřeno po stavbě na souborech aplikace (`2566264`): tři nejhorší pokusy s hlavními modely stojí nejvýš 1,69 USD, s 30 dlouhými dřívějšími chybami v oblasti 1,92 USD.
 - **Co to stojí, když je to špatně:** dražší záloha se při výpadku nemusí vejít a kolo skončí bez měření. Se zhruba 40 dlouhými dřívějšími chybami v jedné oblasti se nejhorší případ dostane přesně na strop; běžný pokus stojí 0,03 až 0,11 USD, takže se to projeví jen při výpadcích. Cenu nad horní mez, kterou by služba sama naúčtovala, kód zastaví až u dalšího volání.
 - **Přehodnotit:** když kolo skončí `budget_stop`, při zdražení modelů, nebo když v některé oblasti bude 30 chyb.
+
+## 2026-12-20 Příprava chyb v kole (doplnění A8)
+
+- **Co:** (1) nový job `keep` je druhý, který smí zapisovat do soukromého repa; uloží chyby dřív, než začnou testy. (2) Kolo vyrobí rovnou tři chyby, i když první vyhoví. Když další vyrobit nejde, pokračuje s tou, kterou má. (3) Chyby ze zkoušek modelů doplňuje do `ledger.json` každé kolo samo. (4) Chybějící `ledger.json` je v pořádku jen v kole nanečisto č. 1, jinak `config_error`. (5) Kola a zkoušky modelů mají společnou skupinu souběhu.
+- **Proč:** (1) bez zápisu předem by pád během testů ztratil zaplacenou chybu a jiné kolo by ji mohlo použít (R14). (2) Job, který chybu sestavuje, nesmí mít klíč, o náhradní si proto říct nemůže. (4) Prázdný seznam místo ztraceného by tiše dovolil použít chybu podruhé.
+- **Co to stojí, když je to špatně:** (2) každé kolo platí tři chyby místo jedné (asi 0,10 až 0,34 USD podle zkoušky č. 1) a dvě nepoužité navždy vyřadí; v malých oblastech dojdou nápady dřív. (4) ostré kolo nejde spustit před kolem nanečisto.
+- **Přehodnotit:** po prvních 10 ostrých kolech, kolikrát byla náhradní chyba potřeba; když skoro nikdy, vyrábět jen jednu a další až při opakování kola.
+
+## 2026-12-20 Volání odmítnuté kódem 429 nebo 503 stojí nulu (doplnění R19)
+
+- **Co:** když služba odpoví stavem 429 nebo 503 a cenu neuvede, počítá se 0 USD. Ostatní selhání (500, vypršení času, useknutá odpověď, chyba uvnitř odpovědi se stavem 200) dál stojí nejvyšší možnou cenu.
+- **Proč:** Google žádnou odpověď 4xx ani 5xx neúčtuje (Gemini API, Billing, „Am I charged for failed, blocked, or canceled requests?“), OpenRouter neúčtuje odpověď, která skončila chybou (Zero Completion Insurance). Obojí přečteno 2026-12-20. Dřív výpadek zastavil kolo na stropu 2 USD za útratu, která nevznikla.
+- **Co to stojí, když je to špatně:** součet kola by byl nižší než skutečnost; výpadek omezí strop 30 volání a limity u OpenRouteru a Googlu.
+- **Přehodnotit:** když přehled útraty u služby ukáže cenu u odmítnutého volání.

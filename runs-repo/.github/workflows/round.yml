@@ -29,7 +29,7 @@ on:
 
 permissions: {}
 
-# At most one round runs at a time, the next ones wait. Without queue: max a third one would cancel the waiting one.
+# At most one round or trial of the models runs at a time, the next ones wait. Without queue: max a third one would cancel the waiting one.
 concurrency:
   group: round
   queue: max

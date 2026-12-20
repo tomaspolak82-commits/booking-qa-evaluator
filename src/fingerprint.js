@@ -1,6 +1,8 @@
 // The fingerprint of a bug (rule R5, architecture A13): the file and the changed lines without white space.
 // It comes from the files before and after the bug, so it does not depend on how much text the generator quoted.
 
+import { applyBug } from './apply-bug.js';
+
 // The text as one line without white space (or with single spaces), and where its lines start.
 function flatten(text, space) {
   const lines = text.split(/\r?\n/).map((line) => line.trim().replace(/\s+/g, space)).filter((line) => line !== '');
@@ -43,4 +45,15 @@ export function fingerprint(file, before, after) {
     changedLines(before, after, (text) => flatten(text, '')) ?? changedLines(before, after, (text) => flatten(text, ' ')) ?? changedLines(before, after, keep);
   if (!change) throw new Error('fingerprint: no change');
   return `${file}\n-${change.removed}\n+${change.added}`;
+}
+
+// null for a bug that cannot be put into the app. `sources` is { path: text } of the app.
+export function fingerprintOf(mutant, sources) {
+  if (!Object.hasOwn(sources, mutant.file)) return null;
+  const before = sources[mutant.file];
+  try {
+    return fingerprint(mutant.file, before, applyBug(before, mutant));
+  } catch {
+    return null;
+  }
 }
