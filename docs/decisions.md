@@ -228,3 +228,10 @@
 - **Proč:** (1) testy se nesmí opakovat (R8). Kdyby se vadná chyba ukázala až po čistém běhu, nešlo by kolo s nevyčerpanými pokusy zopakovat. (2) zkušební kolo tak levně ověří celou cestu. (4) do střídání oblastí se počítá jen změřená chyba (R14).
 - **Co to stojí, když je to špatně:** (1) dvě sestavení a dva starty navíc v každém kole, odhad jednotky minut, změří krok 9. (3) databáze spadlá mezi starty vyřadí dobré chyby; kolo pak skončí `invalid`, do skóre se nepočítá. (5) součet limitů jobů `start`, `keep`, `measure` a `record` je 230 minut, hlídač n8n čeká 240; zbývá 10 minut na čekání na stroj.
 - **Přehodnotit:** po kole nanečisto podle skutečných minut.
+
+## 2026-12-20 Ostrá kola před n8n a stránkou
+
+- **Co:** ostrá kola začnou hned po části 2 a po zákazech z části 6, které brání sessions číst výsledky. Spouští je Tomáš ručně na GitHubu. Po prvních 5 platných kolech se rozhodne, jestli pokračovat n8n a stránkou (Tomáš 2026-12-20; počet 5 je předpoklad podle P4, kde Tomáš stejných 5 kol posuzuje).
+- **Proč:** teprve skutečná kola ukážou, jestli měření dává smysluplné výsledky. Když ne, nebude kvůli tomu hotová automatizace a stránka. Zároveň se sbírají kola pro skóre (P10).
+- **Co to stojí, když je to špatně:** ruční spouštění; do n8n nikdo nehlídá rozpočet a nedokončené kolo automaticky, drží je jen strop kola a limit na klíči.
+- **Přehodnotit:** po 5 platných ostrých kolech.

@@ -2,6 +2,8 @@
 
 Plán další části se píše, až je předchozí hotová a prošla kontrolou souladu.
 
+Pořadí od 2026-12-20 (Tomáš): část 2 → část 6 → prvních 5 platných ostrých kol spuštěných ručně na GitHubu → rozhodnutí, jestli pokračovat → části 3, 4 a 5. Důvod je v `docs/decisions.md`, zápis „Ostrá kola před n8n a stránkou“.
+
 | # | Část | Plní (P…) | Plán | Stav |
 |---|---|---|---|---|
 | 1 | Hrubé kolo v Actions: test architektury, soukromé repo, čistý běh jádra, ručně podstrčená zkušební chyba ve zkušební kopii, verdikt po jednotlivých testech a záznam, jedno kolo najednou, spuštění ručně z GitHubu. Hned i základ slepoty: výstup podprocesů do souborů, zkušební značka v chybě se nesmí objevit v logu, kontrola souhrnu, zákazy v `.claude/settings.json` | P2, P5, P6, P9 (část), R1, R2, R4, R9, R13 | [round-skeleton](plans/round-skeleton/plan.md) | hotová |
