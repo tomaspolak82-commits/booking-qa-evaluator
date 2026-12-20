@@ -7,6 +7,7 @@ import allAreas from '../config/areas.json' with { type: 'json' };
 import limits from '../config/limits.json' with { type: 'json' };
 import { roundBugs, withUsed } from '../src/ledger.js';
 import { summaryProblems } from '../src/public-summary.js';
+import { roundRationale } from '../src/rationales.js';
 import { bugsProblems, withFailed } from '../src/round-bugs.js';
 import { COMMIT, FOLDERS, checkInputs } from '../src/round-inputs.js';
 import { UNFINISHED_ROUND, verdictProblems } from '../src/verdict.js';
@@ -110,6 +111,10 @@ export function storeRecord({ inputs, evaluatorCommit, from, runs }) {
     write(join(to, 'round.json'), {
       mode, round: roundId, attempt, suiteCommit, evaluatorCommit, state: final.state, costUsd: prepared?.costUsd ?? null, bug: bugOf({ mode, roundId, prepared, used }),
     });
+    if (mode !== 'trial' && used !== null) {
+      const { rationale } = prepared.candidates.find(({ number }) => number === used).mutant;
+      writeFileSync(join(to, 'rationale.md'), roundRationale({ round: roundId, area: prepared.area, rationale, areas: allAreas }));
+    }
     // n8n reads only the folder summaries; a trial or a rehearsal is not a round of the measurement.
     if (valid) write(mode === 'live' ? join(runs, 'summaries', `${roundId}.json`) : join(to, 'summary.json'), summary);
     write(join(to, 'verdict.json'), final);

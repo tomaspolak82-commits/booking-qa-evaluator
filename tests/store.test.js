@@ -45,10 +45,11 @@ function store(files, { mode = 'trial', stored = {} } = {}) {
   const folder = join(root, 'runs', { trial: 'trials', rehearsal: 'rehearsals', live: 'rounds' }[mode], '1');
   const entries = existsSync(folder) ? readdirSync(folder, { recursive: true, withFileTypes: true }) : [];
   const read = (name) => (existsSync(join(root, 'runs', name)) ? JSON.parse(readFileSync(join(root, 'runs', name), 'utf8')) : null);
+  const text = (name) => (existsSync(join(folder, name)) ? readFileSync(join(folder, name), 'utf8') : null);
   const json = (name) => (existsSync(join(folder, name)) ? JSON.parse(readFileSync(join(folder, name), 'utf8')) : null);
   return {
     code: result.status, output: result.stdout, stored: entries.filter((entry) => entry.isFile()).map((entry) => entry.name).sort(),
-    verdict: json('verdict.json'), summary: json('summary.json'), round: json('round.json'), json, read,
+    verdict: json('verdict.json'), summary: json('summary.json'), round: json('round.json'), json, read, text,
   };
 }
 
@@ -162,6 +163,25 @@ test('a generated round: the used bug is marked in the ledger, the model and the
     const expected = { ...SUMMARY, area, costUsd: 0.25 };
     assert.deepEqual([read('summaries/1.json'), summary], mode === 'live' ? [expected, null] : [null, expected]);
   }
+});
+
+test('P4: a person can read what the used bug does without its code, its model and the other bugs', () => {
+  const told = (number) => ({ ...candidate(number), mutant: { ...candidate(number).mutant, rationale: { ...rationale, change: `reason ${number} in \`water()\`` } } });
+  for (const mode of ['live', 'rehearsal']) {
+    const { text } = store(result('not_caught', { used: 3, failed: [] }), { mode, stored: before(mode, [told(1), candidate(2, 'rejected'), told(3)]) });
+    const page = text('rationale.md');
+    for (const part of [areas[0].name, 'reason 3 in [kód]', '**Kdy na to uživatel narazí:** b', '**Co se mu stane:** c']) assert.ok(page.includes(part), part);
+    for (const part of ['reason 1', 'water', MARKER, 'x/one', 'print 3']) assert.ok(!page.includes(part), part);
+  }
+  assert.equal(store(WHOLE).text('rationale.md'), null);
+  assert.equal(store(result('invalid', NOT_USED), { mode: 'live', stored: before('live', [1, 2, 3].map((n) => candidate(n, 'rejected'))) }).text('rationale.md'), null);
+});
+
+test('a summary with another area than the one of the round is refused', () => {
+  const files = result('caught', USED);
+  const other = { ...files, 'summary.json': { ...files['summary.json'], area: areas[1].id } };
+  const { code, verdict, read } = store(other, { mode: 'live', stored: before('live') });
+  assert.deepEqual([code, verdict, read('summaries/1.json')], [1, UNFINISHED, null]);
 });
 
 test('bugs that did not build are rejected also when the round goes on later, so nobody tries them again', () => {

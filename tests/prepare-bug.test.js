@@ -77,6 +77,12 @@ test('the bugs of the round are among the earlier ones of the next attempt, and 
   assert.deepEqual(again.last.candidates[0].problems, ['already_used']);
 });
 
+test('R5 mutant-fingerprint-never-reused: the same bug twice in one round is refused', async () => {
+  const same = (n, file) => reply(chat({ file, original: 'days > 3', replacement: 'days > 5', rationale }));
+  const { last } = await prepare({ bug: same, check: no });
+  assert.deepEqual(last.candidates.map(({ problems }) => problems), [['not_confirmed'], ['already_used'], ['already_used']]);
+});
+
 test('three bugs that cannot be used end the attempts of the round, the clean app is still measured (R17)', async () => {
   const { code, last, asked } = await prepare({ bug: (n, file) => (n === 1 ? invalid(n, file) : undefined), check: no });
   assert.deepEqual([code, last.state, states(last), last.attemptsUsed], [0, 'exhausted', ['rejected', 'rejected', 'rejected'], 3]);

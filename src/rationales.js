@@ -1,5 +1,5 @@
-// The page a person reads after a trial of the models: what each usable bug does, in a random order, without the name of
-// the model, without code and without paths of files.
+// The pages a person reads, without the name of the model, without code and without paths of files: after a trial of the models
+// what each usable bug does, in a random order, and after a round what the used bug does.
 
 const CODE = '[kód]';
 const HIDDEN = '\u0000'; // stands for CODE until the marks of Markdown are gone
@@ -7,20 +7,25 @@ const HIDDEN = '\u0000'; // stands for CODE until the marks of Markdown are gone
 // `attempts` are the attempts after the build. Returns { text, numbers }, where numbers is { id of the attempt: number on the page }.
 export function rationalesPage({ attempts, areas, random }) {
   const usable = shuffled(attempts.filter(({ problems }) => problems.length === 0), random);
-  const sections = usable.map(({ area, mutant: { rationale } }, i) =>
-    [
-      `## ${i + 1}. ${areas.find(({ id }) => id === area).name}`,
-      `**Co se změnilo:** ${plain(rationale.change)}`,
-      `**Kdy na to uživatel narazí:** ${plain(rationale.situation)}`,
-      `**Co se mu stane:** ${plain(rationale.consequence)}`,
-    ].join('\n\n'),
-  );
+  const sections = usable.map(({ area, mutant: { rationale } }, i) => section(`${i + 1}. ${nameOf(area, areas)}`, rationale));
   const intro = `# Zdůvodnění chyb\n\nPoužitelných chyb: ${usable.length}. Nepoužitelných pokusů: ${attempts.length - usable.length}.`;
   return {
     text: `${[intro, ...sections].join('\n\n')}\n`,
     numbers: Object.fromEntries(usable.map(({ id }, i) => [id, i + 1])),
   };
 }
+
+export const roundRationale = ({ round, area, rationale, areas }) =>
+  `# Zdůvodnění chyby, kolo ${round}\n\n${section(nameOf(area, areas), rationale)}\n`;
+
+const nameOf = (area, areas) => areas.find(({ id }) => id === area).name;
+const section = (title, { change, situation, consequence }) =>
+  [
+    `## ${title}`,
+    `**Co se změnilo:** ${plain(change)}`,
+    `**Kdy na to uživatel narazí:** ${plain(situation)}`,
+    `**Co se mu stane:** ${plain(consequence)}`,
+  ].join('\n\n');
 
 function shuffled(list, random) {
   const result = [...list];

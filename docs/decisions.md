@@ -190,7 +190,7 @@
 ## 2026-12-20 OpenAI smí text uložit kvůli kontrole zneužití (Tomáš)
 
 - **Co:** pro GPT Terra platí stejná výjimka jako pro Gemini: text smí zůstat uložený jen kvůli kontrole zneužití, netrénuje se na něm. Nastavení „Allow Safety Retention“ v guardrailu klíče zůstává, kód se nemění. Doplňuje zápis „Záložní modely“.
-- **Proč:** přímé OpenAI jinou možnost přes OpenRouter nenabízí. Terra dostane jen soubor aplikace, jejíž repo je veřejné, změnu v něm a zdůvodnění; pokyn generátoru ani dřívější chyby ne. Záloha přes OpenRouter má přednost před Gemini API (Tomáš).
+- **Proč:** přímé OpenAI jinou možnost přes OpenRouter nenabízí. Terra dostane jen soubory jedné oblasti aplikace, jejíž repo je veřejné, změnu a zdůvodnění; pokyn generátoru ani dřívější chyby ne. Záloha přes OpenRouter má přednost před Gemini API (Tomáš).
 - **Co to stojí, když je to špatně:** text některých chyb zůstane nějakou dobu u OpenAI nebo OpenRouteru. Slepotu to neporuší, agenti píšící testy se k němu nedostanou.
 - **Přehodnotit:** kdyby aplikace přestala být veřejná, kdyby v souborech byly osobní údaje, nebo kdyby Terra měla dostávat i pokyn. Volba platí pro všechny modely mimo Google, takže i kdyby Together nebo Fireworks (DeepSeek) začaly ukládat texty kvůli zneužití; dnes to nedělají.
 
