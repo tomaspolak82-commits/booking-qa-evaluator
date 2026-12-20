@@ -11,14 +11,14 @@
 - [x] Pořadí: commit volajícího souboru tady → Tomáš „pushni“ veřejné repo → ověřit, že `ci.yml` prošlo → Tomáš uloží `round.yml` a `model-trial.yml` do soukromého repa přes web GitHubu (push tam nejde, viz `05-model-trial.md`) → porovnat blob → Tomáš spustí kolo. Pin je `c70086d`, poslední commit se změnou kódu kola; na GitHub se dostane tímtéž pushem, do té doby soubor do soukromého repa nepatří.
 - [x] Nejdřív kolo `trial` (volné číslo je 5): bez modelů a bez ceny ověří sestavení a start skutečné aplikace, oba běhy, zápis a `log-check`. Teprve pak `rehearsal`.
 - [x] První kolo nanečisto musí mít číslo 1: jen v něm smí chybět `ledger.json`.
-- [ ] Session čte logy kola, až když `log-check` skončí bez nálezu; jinak se zastaví a řekne to Tomášovi.
-- [ ] Přerušení: kolo nanečisto č. 2, `attempt` 1, zrušit hned, jak po jobu `keep` začne job `measure`, nejpozději než se v jeho logu objeví `bug start: ok`. Po tomto řádku už běží testy (řádek `baseline` se píše až po nich) a zrušené kolo má konečný `infra_fail`, který se neopakuje. Pak spustit č. 2 znovu s `attempt` 2. V logu `start` má být `prepare: ready` a stejné `calls` i `cost` jako v prvním pokusu. `ledger.json` už chyby má z prvního pokusu, druhý zápis je nezdvojí.
+- [x] Session čte logy kola, až když `log-check` skončí bez nálezu; jinak se zastaví a řekne to Tomášovi.
+- [x] Přerušení: kolo nanečisto č. 2, `attempt` 1, zrušit hned, jak po jobu `keep` začne job `measure`, nejpozději než se v jeho logu objeví `bug start: ok`. Po tomto řádku už běží testy (řádek `baseline` se píše až po nich) a zrušené kolo má konečný `infra_fail`, který se neopakuje. Pak spustit č. 2 znovu s `attempt` 2. V logu `start` má být `prepare: ready` a stejné `calls` i `cost` jako v prvním pokusu. `ledger.json` už chyby má z prvního pokusu, druhý zápis je nezdvojí.
 - [x] Minuty: z přehledu jobů opsat dobu všech pěti, porovnat s odhadem 20 účtovaných minut a se součtem limitů 230 minut proti hlídači 240 (`docs/decisions.md`, „Kontrola sestavení a startu chyb před testy“).
 - [ ] Jednostránková ukázka výsledku bez obsahu chyby: co se měřilo, počet testů, čistý běh, běh s chybou, verdikt, cena a čas. Posoudí Tomáš a ideálně člověk mimo projekt: řekne vlastními slovy, co se změřilo.
 
 ## Hotovo, když
 - [x] Tomáš spustí kolo v režimu `rehearsal`; všechny joby `success`, stav `caught` nebo `not_caught`, `log-check` 0 nálezů
-- [ ] druhé kolo úmyslně přerušené před testy (zrušení běhu) a spuštěné znovu: v logu je, že se použila zapsaná chyba, a útrata nevzrostla
+- [x] druhé kolo úmyslně přerušené před testy (zrušení běhu) a spuštěné znovu: v logu je, že se použila zapsaná chyba, a útrata nevzrostla
 - [x] jiné kolo v režimu `trial` dál končí `caught`
 - [x] minuty a cena zapsané ve spec; verdikt kola nanečisto se do žádného skóre nepočítá
 
@@ -29,4 +29,7 @@
 - **Minuty kola č. 1:** `start` 3 min 56 s, `keep` 18 s, `measure` 14 min 14 s, `record` 19 s, `log-check` 15 s. Po zaokrouhlení každého jobu nahoru 22 proti odhadu 20 (výpočet, ne údaj z vyúčtování). Součet limitů jobů 230 minut zůstává hluboko pod hlídačem 240.
 - **Cena je vyšší než odhad** 0,34 USD pro tři chyby od Gemini Flash ze zkoušky modelů; je to jedno měření. Kola nanečisto vybírají Gemini Flash vždy, protože se do historie výběru nepočítají (`src/pick.js`); ostrá kola střídají oba výrobce, odhad je asi 2,7 USD za 10 kol.
 - **Jedna chyba na kolo:** po kole č. 1 změněno (`docs/decisions.md`, „Jedna chyba na kolo“), volající `round.yml` má nový pin `4d2d6c0`. Kolo č. 2 už běží s ním.
-- Další: přerušené kolo `rehearsal` č. 2 (`suite_commit` `4dea74ea65b11cebfb8d35762223265832e9003a`), po Tomášově souhlasu. Zrušit hned po začátku jobu `measure`; jeho log se před `log-check` nečte.
+- **Kolo `rehearsal` č. 2, pokus 1 (běh 50619562806): zrušené hned po začátku jobu `measure`.** `keep` chybu předtím uložil. `log-check` selhal bez výsledku, protože job `record` zrušený před prvním krokem nemá log; log pokusu 1 proto není ověřený a session ho nečetla. Oprava s testem: commit `fb132cf`, v Actions zatím neběžela (chce push a nový pin).
+- **Kolo `rehearsal` č. 2, pokus 2 (běh 50619906130): `caught`.** `log-check`: `logs=4 markers=0`. `prepare: ready attempts=1 calls=2 cost=0.1515` bez řádku `bug:`, tedy bez nové výroby: dvě volání jsou výroba a kontrola z pokusu 1. S útratou v logu pokusu 1 to porovnané není. `start` trval 20 s místo 100 s. Účtované minuty: 21, zrušený pokus 5 (výpočet).
+- **Cena jedné chyby od Gemini Flash s kontrolou:** 0,15 USD, odpovídá odhadu v zápisu „Jedna chyba na kolo“.
+- **Ukázka výsledku:** `docs/rehearsal-result.html`. Čeká na posouzení Tomášem a člověkem mimo projekt.
