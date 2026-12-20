@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import { checkMutant } from '../runner/generate.mjs';
 import allModels from '../config/models.json' with { type: 'json' };
 import limits from '../config/limits.json' with { type: 'json' };
-import { KEYS, MADE, bug, ceiling, chat, down, failure, fake, model, models, near, reply, run, second, sources, third, yes } from './fixtures/garden.mjs';
+import { KEYS, MADE, area, bug, ceiling, chat, down, failure, fake, model, models, near, reply, run, second, sources, third, yes } from './fixtures/garden.mjs';
 
 const free = () => reply({ ...chat(bug), usage: {} }); // the service does not say the price
 const made = () => reply(chat(bug));
 const check = (fetch, change = {}) =>
-  checkMutant({ models, sources, mutant: bug, madeBy: MADE, keys: KEYS, fetch, limits, budgetUsd: limits.roundUsd, callsLeft: limits.roundCalls, ...change });
+  checkMutant({ models, area, sources, mutant: bug, madeBy: MADE, keys: KEYS, fetch, limits, budgetUsd: limits.roundUsd, callsLeft: limits.roundCalls, ...change });
 const stopped = (role, ...asked) => asked.map(({ id }) => ({ role, model: id, reason: 'budget_stop' }));
 
 // The highest prices of the calls of one usual attempt.

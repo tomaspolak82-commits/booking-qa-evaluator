@@ -76,7 +76,7 @@ export async function prepareRound({ round, areas, models, limits, sources, prep
   };
 
   for (const candidate of state.candidates.filter((item) => item.state === 'unchecked')) {
-    const result = await answerOf(checkMutant({ ...request(), mutant: candidate.mutant, madeBy: candidate.madeBy }));
+    const result = await answerOf(checkMutant({ ...request(), area, mutant: candidate.mutant, madeBy: candidate.madeBy }));
     state.costUsd += result.costUsd;
     state.calls += result.calls;
     const failure = judge(candidate, { checked: false, checkedBy: null, ...result, skipped: [...candidate.skipped, ...result.skipped] });

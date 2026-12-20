@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkMutant } from '../runner/generate.mjs';
 import limits from '../config/limits.json' with { type: 'json' };
-import { CHECKED, KEYS, MADE, bug, ceiling, chat, down, failure, fake, model, models, near, reply, run, second, sources, third, yes } from './fixtures/garden.mjs';
+import { CHECKED, GATE, GATE_TEXT, KEYS, MADE, area, bug, ceiling, chat, down, failure, fake, model, models, near, reply, run, second, sources, third, wide, yes } from './fixtures/garden.mjs';
 
 // --- The bug is handed over before its check ---------------------------------
 
@@ -47,7 +47,7 @@ test('a bug made by the only model that could check it is kept, not lost', async
 
 // --- The check alone ---------------------------------------------------------
 
-const check = (fetch, change = {}) => checkMutant({ models, sources, mutant: bug, madeBy: MADE, keys: KEYS, fetch, limits, budgetUsd: limits.roundUsd, callsLeft: limits.roundCalls, ...change });
+const check = (fetch, change = {}) => checkMutant({ models, area, sources, mutant: bug, madeBy: MADE, keys: KEYS, fetch, limits, budgetUsd: limits.roundUsd, callsLeft: limits.roundCalls, ...change });
 
 test('R15 retry-reuses-prepared-mutant: the check of a stored bug can be finished, with the price of the check only', async () => {
   for (const [causes, problems] of [[true, []], [false, ['not_confirmed']]]) {
@@ -55,6 +55,15 @@ test('R15 retry-reuses-prepared-mutant: the check of a stored bug can be finishe
     assert.deepEqual(await check(fetch), { problems, checked: true, costUsd: 0.002, checkedBy: CHECKED, skipped: [], calls: 1 });
     assert.deepEqual(calls.map(({ body }) => body.model), [second.id]);
   }
+});
+
+test('the check of a stored bug sees the same as the check of a new one', async () => {
+  const fresh = fake(() => reply(chat(bug)), yes);
+  await run(fresh.fetch, wide);
+  const stored = fake(yes);
+  await check(stored.fetch, wide);
+  assert.deepEqual(stored.calls[0].body, fresh.calls[1].body);
+  assert.ok(stored.calls[0].options.body.includes(GATE) && stored.calls[0].body.messages[1].content.includes(GATE_TEXT));
 });
 
 test('an outage or a wrong key is in the problems, and the family of the maker is never asked', async () => {
@@ -72,6 +81,9 @@ test('a check that cannot work is found before the first call and costs nothing'
     'one family only': { models: [model] },
     'an unknown route': { models: [model, { ...second, route: 'other' }] },
     'a missing file': { sources: {} },
+    'a missing file that the bug does not change': { area: wide.area },
+    'no area': { area: undefined },
+    'a bug outside the area': { area: { ...area, parts: [{ file: 'src/shed.ts', names: ['shed'] }] } },
     'an unknown maker': { madeBy: null },
     'no bug': { mutant: null },
     'no budget': { budgetUsd: undefined },

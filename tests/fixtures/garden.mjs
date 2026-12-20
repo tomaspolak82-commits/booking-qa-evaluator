@@ -16,6 +16,13 @@ export function prune(age: number) {
 `;
 export const sources = { [FILE]: GARDEN, 'src/shed.ts': 'export const shed = 1;\n' };
 export const area = { id: 'watering', name: 'Zalévání', parts: [{ file: FILE, names: ['water'] }], coreScenarios: ['US-01'] };
+// The same area with one more file, which takes part in the same behaviour.
+export const GATE = 'src/gate.ts';
+export const GATE_TEXT = 'export const gate = (days: number) => days < 30;\n';
+export const wide = {
+  area: { ...area, parts: [...area.parts, { file: GATE, names: ['gate'] }] },
+  sources: { ...sources, [GATE]: GATE_TEXT },
+};
 export const rationale = { change: 'a later day', situation: 'a gardener waters', consequence: 'the bed is dry' };
 export const bug = { file: FILE, original: 'days > 3', replacement: 'days > 4', rationale };
 export const models = allModels.filter(({ backup }) => !backup); // the backups have their own tests at the end and in gemini.test.js

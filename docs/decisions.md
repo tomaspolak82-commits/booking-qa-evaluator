@@ -242,3 +242,11 @@
 - **Proč:** kolo nanečisto č. 1 zaplatilo tři chyby (0,435 USD) a použilo jednu, zbylé dvě se už použít nesmí. Ve zkoušce modelů se s aplikací sestavilo všech 10 z 10 chyb, náhrada bude tedy potřeba zřídka. Odhad ceny modelů klesne asi na třetinu, z 2,7 na 0,9 USD za 10 ostrých kol. Rozhodnuto před koly, ve kterých se to mělo přehodnotit, aby kolo nanečisto č. 2 vyzkoušelo konečnou podobu.
 - **Co to stojí, když je to špatně:** kolo, kterému se chyba nesestaví, se musí spustit znovu a zaplatí znovu přípravu prostředí. Do n8n ho spouští člověk.
 - **Přehodnotit:** když se v prvních 10 ostrých kolech bude kvůli nesestavené chybě opakovat víc než jedno.
+
+## 2026-12-20 Kontrolní model vidí celou oblast, Lhůty pro rezervaci zůstávají samostatné
+
+- **Co:** (1) model, který chybu kontroluje, dostane všechny soubory oblasti, ne jen ten změněný, a má odmítnout i chybu, jejíž důsledek zastaví jiná část kódu. (2) Oblast Lhůty pro rezervaci se neslučuje s Volnými časy.
+- **Proč:** (1) chyba, kterou aplikace sama zachytí jinde, by se počítala jako nechycená a neprávem snížila skóre. (2) Jednorázový skript naslepo zkusil v oblasti 41 drobných změn: 38 prošlo kontrolou kódu a dalo 32 různých chování aplikace, z toho 20 se projeví nejvýš v pětině zkoušených situací. Skript vypsal jen počty. Že v oblasti chybu vyrobí i modely, ověří až první kolo, které ji vylosuje; když ne, kolo skončí bez verdiktu a skóre nezmění.
+- **Cena:** strop 2 USD se nemění. Přepočteno na souborech aplikace (`2566264`), pokyn 10 000 znaků, služba nikdy neřekne cenu: tři nejhorší pokusy s hlavními modely stojí nejvýš 1,93 USD (dřív 1,61), s 10 dřívějšími chybami v oblasti 1,97, s 30 už 2,04.
+- **Co to stojí, když je to špatně:** (1) kontrolor může odmítat i dobré chyby a kolo pak spotřebuje víc pokusů. Omezení databáze a soubory jiných oblastí dál nevidí. (2) několik kol bez výsledku.
+- **Přehodnotit:** (1) když přibude odmítnutých chyb, nebo při 15 dřívějších chybách v jedné oblasti. (2) když kolo v této oblasti skončí `invalid`.

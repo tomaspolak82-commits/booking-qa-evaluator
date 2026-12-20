@@ -8,8 +8,8 @@ import { fingerprint } from '../src/fingerprint.js';
 import allModels from '../config/models.json' with { type: 'json' };
 import limits from '../config/limits.json' with { type: 'json' };
 import {
-  FILE, GARDEN, sources, area, rationale, bug, models, model, second, KEY, KEYS, PROMPT, chat, reply, yes, fake, run,
-  failure, ceiling, near, MADE, CHECKED, down, third,
+  FILE, GARDEN, GATE, GATE_TEXT, sources, area, rationale, bug, models, model, second, KEY, KEYS, PROMPT, chat, reply, yes, fake, run,
+  failure, ceiling, near, MADE, CHECKED, down, third, wide,
 } from './fixtures/garden.mjs';
 
 // --- What is asked ---------------------------------------------------------
@@ -60,6 +60,16 @@ test('the checker gets the change, the rationale and the file, not the prompt of
   const text = calls[1].body.messages.map(({ content }) => content).join('\n');
   for (const part of [FILE, bug.original, bug.replacement, GARDEN, ...Object.values(rationale)]) assert.ok(text.includes(part), part);
   assert.ok(!calls[1].options.body.includes(PROMPT));
+});
+
+test('the checker sees all the files of the area once, because another one may stop the consequence, and no file of another area', async () => {
+  const { fetch, calls } = fake(() => reply(chat(bug)), yes);
+  await run(fetch, wide);
+  const [system, user] = calls[1].body.messages.map(({ content }) => content);
+  for (const part of [FILE, GATE, GARDEN, GATE_TEXT]) assert.ok(user.includes(part), part);
+  assert.equal(user.split(GARDEN).length, 2);
+  assert.ok(!user.includes('src/shed.ts'));
+  assert.match(system, /another part of the code/);
 });
 
 // --- Answers ---------------------------------------------------------------

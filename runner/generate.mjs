@@ -24,9 +24,10 @@ Answer with one bug as a replacement of one piece of text in one file:
 The bug must differ from all the earlier bugs, also in its idea.`;
 
 const CHECK_RULES = `You check one change of a web application for bookings.
-You get a file, a change in it and a description: what was changed, in which situation a user runs into it, and the consequence.
+You get the files of one area of the application, a change in one of them and a description: what was changed, in which situation a user runs into it, and the consequence.
 Decide from the code whether the change really causes the described consequence in the described situation.
-Answer causes = false when the behaviour stays the same, when the situation cannot happen, or when the consequence is different from the described one.`;
+Follow the changed value through all the files.
+Answer causes = false when the behaviour stays the same, when the situation cannot happen, when another part of the code prevents the consequence, or when the consequence is different from the described one.`;
 
 const text = { type: 'string' };
 const object = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
@@ -81,20 +82,21 @@ export async function generateMutant({
   if (result.problems.length > 0) return result;
 
   const rest = { budgetUsd: budgetUsd - costUsd, callsLeft: callsLeft - calls };
-  const check = await askChecker({ models, sources, mutant, madeBy, closed, keys, fetch, limits, ...rest });
+  const check = await askChecker({ models, area, sources, mutant, madeBy, closed, keys, fetch, limits, ...rest });
   return { ...result, ...check, costUsd: costUsd + check.costUsd, calls: calls + check.calls, skipped: [...skipped, ...check.skipped] };
 }
 
 // Only the check, for a stored bug that nobody has checked yet. Returns { problems, checked, costUsd, calls, checkedBy, skipped },
 // where costUsd and calls are of the check alone. The keys are tried again, they may have been repaired since the bug was made.
-export async function checkMutant({ models, sources, mutant, madeBy, keys, fetch, limits, budgetUsd, callsLeft }) {
+export async function checkMutant({ models, area, sources, mutant, madeBy, keys, fetch, limits, budgetUsd, callsLeft }) {
   const works = modelsWork(models) && restWorks(budgetUsd, callsLeft) && typeof madeBy?.family === 'string' && hasChecker(models, madeBy)
-    && typeof mutant?.file === 'string' && Object.hasOwn(sources, mutant.file);
+    && Array.isArray(area?.parts) && area.parts.every(({ file }) => Object.hasOwn(sources, file))
+    && area.parts.some(({ file }) => file === mutant?.file);
   if (!works) throw new ApiError('config_error', null, 0, []);
-  return askChecker({ models, sources, mutant, madeBy, closed: new Set(), keys, fetch, limits, budgetUsd, callsLeft });
+  return askChecker({ models, area, sources, mutant, madeBy, closed: new Set(), keys, fetch, limits, budgetUsd, callsLeft });
 }
 
-async function askChecker({ models, sources, mutant, madeBy, ...request }) {
+async function askChecker({ models, area, sources, mutant, madeBy, ...request }) {
   const skipped = [];
   try {
     const { value, by, costUsd, calls } = await askInTurn({
@@ -102,7 +104,7 @@ async function askChecker({ models, sources, mutant, madeBy, ...request }) {
       ...request, skipped, role: 'check', schema: CHECK, maxTokens: request.limits.checkTokens,
       readable: (answer) => typeof answer?.causes === 'boolean',
       system: CHECK_RULES,
-      user: checkerInput(mutant, sources[mutant.file]),
+      user: checkerInput(mutant, area, sources),
     });
     return { problems: value.causes ? [] : ['not_confirmed'], checked: true, costUsd, calls, checkedBy: by, skipped };
   } catch (error) {
@@ -112,7 +114,7 @@ async function askChecker({ models, sources, mutant, madeBy, ...request }) {
 }
 
 // The most one generateMutant can cost, when every model is asked and none says its price. The instructions and the schema
-// have under 10 000 characters. The checker gets one of the files and the bug, counted as four characters for a token.
+// have under 10 000 characters. The checker gets the files and the bug, counted as four characters for a token.
 export function maxCostUsd({ models, area, sources, earlier, prompt, limits }) {
   const files = area.parts.map(({ file }) => sources[file]);
   const given = JSON.stringify([prompt, area, files, JSON.stringify(earlier)]).length + 10_000;
@@ -189,9 +191,11 @@ function generatorInput(area, sources, earlier) {
   return [`Area of the application: ${area.name}`, ...files, `=== Earlier bugs ===\n${JSON.stringify(earlier)}`].join('\n\n');
 }
 
-function checkerInput({ file, original, replacement, rationale }, fileText) {
+// All the files of the area: a change in one layer may be stopped by another one, and then it is no bug.
+function checkerInput({ file, original, replacement, rationale }, area, sources) {
   return [
-    `=== File ${file} before the change ===\n${fileText}`,
+    ...area.parts.map((part) => `=== File ${part.file}${part.file === file ? ' before the change' : ''} ===\n${sources[part.file]}`),
+    `=== Changed file ===\n${file}`,
     `=== Replaced text ===\n${original}`,
     `=== New text ===\n${replacement}`,
     `=== Description ===\nWhat was changed: ${rationale.change}\nSituation: ${rationale.situation}\nConsequence: ${rationale.consequence}`,
