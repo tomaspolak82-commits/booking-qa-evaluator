@@ -71,6 +71,18 @@ test('a skipped job record has no log and is left out', async () => {
   assert.equal(code, 0);
 });
 
+test('when the round is cancelled, the job that did not start is left out and the others are still checked', async () => {
+  const waiting = { ...job(3, 'round / record', 'cancelled'), steps: [] };
+  const stopped = { ...job(2, 'round / measure', 'cancelled'), steps: [{ name: 'Set up job' }] };
+  const jobs = [job(1, 'round / start'), stopped, waiting];
+  const results = { measure: 'cancelled', record: 'cancelled' };
+  assert.equal((await check(jobs, { 1: 'start: ok', 2: 'x' }, results)).code, 0);
+  assert.equal((await check(jobs, { 1: 'start: ok', 2: MARKER }, results)).code, 1);
+  // A cancelled job that ran has a log, and so has a job whose steps are not known.
+  await assert.rejects(check(jobs, { 1: 'start: ok' }, results), /nothing to read/);
+  await assert.rejects(check([job(1, 'round / start'), stopped, job(3, 'round / record', 'cancelled')], { 1: 'x', 2: 'x' }, results), /nothing to read/);
+});
+
 test('a log that is ready later is read again', async () => {
   assert.equal((await check([job(1, 'measure'), job(2, 'start')], { 1: [null, '', 'text'], 2: 'x' })).code, 0);
 });

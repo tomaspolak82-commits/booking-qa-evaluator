@@ -52,11 +52,13 @@ export async function checkRun({ api, repo, runId, token, fetch, wait, names, re
   const { jobs } = await response.json();
   // A job of a called workflow is named "<job of the caller> / <job>".
   const nameOf = (job) => job.name.split(' / ').at(-1);
-  // A skipped job has no log.
-  const checked = jobs.filter((job) => names.includes(nameOf(job)) && job.conclusion !== 'skipped');
-  const missing = required.find((name) => !checked.some((job) => nameOf(job) === name));
+  const listed = jobs.filter((job) => names.includes(nameOf(job)));
+  const missing = required.find((name) => !listed.some((job) => nameOf(job) === name && job.conclusion !== 'skipped'));
   if (missing) throw new Error(`the job ${missing} is not in the run`);
 
+  // A skipped job has no log, nor has one that was cancelled before its first step.
+  const ran = ({ conclusion, steps }) => conclusion !== 'skipped' && !(conclusion === 'cancelled' && steps?.length === 0);
+  const checked = listed.filter(ran);
   let markers = 0;
   for (const job of checked) {
     const log = await readLog(() => get(`jobs/${job.id}/logs`), wait);
