@@ -1,12 +1,41 @@
 # booking-qa-evaluator
 
+Projekt zjišťuje, jestli automatické testy opravdu najdou chybu, o které předem nevědí.
+
+## Jak to funguje
+
+Představte si, že chcete vědět, jestli hlásiče požáru v budově opravdu fungují. Schválně tedy v jedné místnosti zakouříte a díváte se, jestli se některý ozve.
+
+Tady je **budova** webová aplikace na objednávání termínů, **hlásiče** jsou automatické testy, které ji samy proklikávají, a **kouř** je chyba, kterou do ní program schválně dá. Všechno se děje na zkušební kopii, skutečných zákazníků se to nedotkne.
+
+Jedno kolo krok za krokem:
+
+1. **Start.** Kolo se spustí a na počítači u GitHubu se připraví čerstvá kopie aplikace.
+2. **Výběr místa.** Program vybere část aplikace, třeba rušení termínu. Části střídá, aby se nezkoušela pořád stejná.
+3. **Vymyšlení chyby.** Umělá inteligence vymyslí jednu chybu, jaká se může opravdu stát. Třeba: „zrušený termín zůstane obsazený“ (jen příklad).
+4. **Kontrola chyby.** Jiná umělá inteligence posoudí, jestli by chyba opravdu způsobila to, co první tvrdí. Když ne, vymyslí se jiná.
+5. **Uložení do trezoru.** Chyba se zapíše do soukromého úložiště. Když se kolo přeruší, použije se znovu a neplatí se dvakrát.
+6. **Zkouška, že aplikace běží.** Ověří se, že se aplikace spustí bez chyby i s ní. Kdyby s chybou vůbec nenaběhla, nebylo by co měřit.
+7. **Testy bez chyby.** Všechny musí projít. Hlásič, který houká i bez kouře, by nic nedokázal.
+8. **Testy s chybou.** Chyba se vloží do kopie a stejné testy běží znovu.
+9. **Výsledek.** Když aspoň jeden test, který předtím prošel, teď selže, chyba je **chycená**. Když projdou všechny, **unikla** a testy mají slabé místo.
+10. **Zápis a kontrola tajemství.** Výsledek se uloží a program ověří, že popis chyby neunikl do záznamu o průběhu.
+
+**Proč je chyba tajná?** Kdo testy píše, nesmí chyby znát předem. Jinak by připravil hlásič přesně tam, kde se bude kouřit.
+
+**K čemu to je?** Po deseti platných ostrých kolech půjde říct třeba: „Testy chytily 7 z 10 chyb, které předem neznaly.“ (Číslo je jen příklad, ostrá kola ještě nezačala.)
+
+Jak vypadá výsledek jednoho kola, ukazuje [kolo nanečisto](docs/rehearsal-result.html) (stránku je potřeba stáhnout a otevřít v prohlížeči).
+
+## Technicky
+
 Slepé mutační měření sady testů [booking-qa-suite](https://github.com/tomaspolak82-commits/booking-qa-suite): do kopie rezervačního systému massage-booking se vloží chyba, kterou vymyslí jiný model AI než ten, který píše testy (střídavě Gemini a DeepSeek přes OpenRouter, při výpadku záložní modely), pustí se na ni sada testů a změří se, jestli ji testy chytí. Celé kolo bude řídit automatizace v n8n (spuštění, opakování při selhání prostředí, upozornění s odkazem na report).
 
 Cíl: předvést malé softwarové firmě testování, AI a automatizaci jako jeden funkční výrobek.
 
 ## Stav
 
-Rozpracováno. Hotový je skript zkušebního kola a jeho workflow pro GitHub Actions: čistý běh testů, pevná zkušební chyba, druhý běh a verdikt. Generátor chyb je napsaný a otestovaný, první celé kolo s vyrobenou chybou v GitHub Actions ho teprve čeká. Řízení přes n8n a veřejná stránka s výsledky teprve vzniknou.
+Rozpracováno. Celé kolo s chybou od umělé inteligence běží v GitHub Actions: 20. 12. 2026 proběhla dvě kola nanečisto, která se do skóre nepočítají. Ostrá kola ještě nezačala, první se budou spouštět ručně. Řízení přes n8n a veřejná stránka s výsledky teprve vzniknou.
 
 Zadání je v `docs/spec.md`, architektura v `docs/architecture.md`, rozhodnutí v `docs/decisions.md`. Testy: `npm test` (Node 24.16.0).
 

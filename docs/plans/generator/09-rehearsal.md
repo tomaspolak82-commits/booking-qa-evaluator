@@ -14,7 +14,7 @@
 - [x] Session čte logy kola, až když `log-check` skončí bez nálezu; jinak se zastaví a řekne to Tomášovi.
 - [x] Přerušení: kolo nanečisto č. 2, `attempt` 1, zrušit hned, jak po jobu `keep` začne job `measure`, nejpozději než se v jeho logu objeví `bug start: ok`. Po tomto řádku už běží testy (řádek `baseline` se píše až po nich) a zrušené kolo má konečný `infra_fail`, který se neopakuje. Pak spustit č. 2 znovu s `attempt` 2. V logu `start` má být `prepare: ready` a stejné `calls` i `cost` jako v prvním pokusu. `ledger.json` už chyby má z prvního pokusu, druhý zápis je nezdvojí.
 - [x] Minuty: z přehledu jobů opsat dobu všech pěti, porovnat s odhadem 20 účtovaných minut a se součtem limitů 230 minut proti hlídači 240 (`docs/decisions.md`, „Kontrola sestavení a startu chyb před testy“).
-- [ ] Jednostránková ukázka výsledku bez obsahu chyby: co se měřilo, počet testů, čistý běh, běh s chybou, verdikt, cena a čas. Posoudí Tomáš a ideálně člověk mimo projekt: řekne vlastními slovy, co se změřilo.
+- [x] Jednostránková ukázka výsledku bez obsahu chyby: co se měřilo, počet testů, čistý běh, běh s chybou, verdikt, cena a čas. Posoudí Tomáš a ideálně člověk mimo projekt: řekne vlastními slovy, co se změřilo.
 
 ## Hotovo, když
 - [x] Tomáš spustí kolo v režimu `rehearsal`; všechny joby `success`, stav `caught` nebo `not_caught`, `log-check` 0 nálezů
@@ -32,4 +32,4 @@
 - **Kolo `rehearsal` č. 2, pokus 1 (běh 50619562806): zrušené hned po začátku jobu `measure`.** `keep` chybu předtím uložil. `log-check` selhal bez výsledku, protože job `record` zrušený před prvním krokem nemá log; log pokusu 1 proto není ověřený a session ho nečetla. Oprava s testem: commit `fb132cf`, v Actions zatím neběžela (chce push a nový pin).
 - **Kolo `rehearsal` č. 2, pokus 2 (běh 50619906130): `caught`.** `log-check`: `logs=4 markers=0`. `prepare: ready attempts=1 calls=2 cost=0.1515` bez řádku `bug:`, tedy bez nové výroby: dvě volání jsou výroba a kontrola z pokusu 1. S útratou v logu pokusu 1 to porovnané není. `start` trval 20 s místo 100 s. Účtované minuty: 21, zrušený pokus 5 (výpočet).
 - **Cena jedné chyby od Gemini Flash s kontrolou:** 0,15 USD, odpovídá odhadu v zápisu „Jedna chyba na kolo“.
-- **Ukázka výsledku:** `docs/rehearsal-result.html`. Čeká na posouzení Tomášem a člověkem mimo projekt.
+- **Ukázka výsledku:** `docs/rehearsal-result.html`. Tomáš ji 2026-12-20 označil za srozumitelnou; člověk mimo projekt ji neviděl.
