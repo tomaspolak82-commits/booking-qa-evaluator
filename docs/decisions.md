@@ -306,3 +306,10 @@
 - **Proč:** detail opakoval výsledek, datum, cenu a dobu z tabulky a k tomu jen větu, která výsledek říkala slovy. Podrobnosti o chybě na stránku nepatří (R4) a oblast také ne (rozhodnutí výše), takže by v detailu nic nového nepřibylo. Odkaz na jedno kolo zůstává díky adrese `#kolo-N`. Stránka má o oddíl, jeho kód a styly méně.
 - **Co to stojí, když je to špatně:** údaje kola, které se do řádku tabulky nevejdou (např. názvy modelů na telefonu), potřebují jiné místo: posun tabulky do strany nebo řádek jako kartu.
 - **Přehodnotit:** až přibude údaj o kole, který je veřejný a do tabulky se nevejde.
+
+## 2026-12-21 Stránka zveřejněná přes GitHub Actions (Tomáš schválil)
+
+- **Co:** Tomáš stránku schválil a rozhodl, že odkaz na ni má být v README hodně vidět; je hned pod úvodní větou. Stránku zveřejňuje `.github/workflows/pages.yml` ze složky `site/` při každé změně `site/` na `main`, nejdřív ale pustí `npm test`.
+- **Proč:** GitHub Pages umí z větve zveřejnit jen kořen nebo složku `docs/`, stránka je v `site/`. Testy před zveřejněním zastaví data s polem, které na stránku nepatří (R4). Workflow má jen oprávnění ke zveřejnění, do žádného repa nezapisuje (A8).
+- **Co to stojí, když je to špatně:** jeden workflow navíc; když selžou testy, stránka zůstane na poslední dobré verzi.
+- **Přehodnotit:** s n8n, které bude data stránky doplňovat samo.
