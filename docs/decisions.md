@@ -193,3 +193,10 @@
 - **Proč:** přímé OpenAI jinou možnost přes OpenRouter nenabízí. Terra dostane jen soubor aplikace, jejíž repo je veřejné, změnu v něm a zdůvodnění; pokyn generátoru ani dřívější chyby ne. Záloha přes OpenRouter má přednost před Gemini API (Tomáš).
 - **Co to stojí, když je to špatně:** text některých chyb zůstane nějakou dobu u OpenAI nebo OpenRouteru. Slepotu to neporuší, agenti píšící testy se k němu nedostanou.
 - **Přehodnotit:** kdyby aplikace přestala být veřejná, kdyby v souborech byly osobní údaje, nebo kdyby Terra měla dostávat i pokyn. Volba platí pro všechny modely mimo Google, takže i kdyby Together nebo Fireworks (DeepSeek) začaly ukládat texty kvůli zneužití; dnes to nedělají.
+
+## 2026-12-20 Strop 30 volání modelů na jedno kolo (Tomáš)
+
+- **Co:** vedle stropu ceny 2 USD smí jedno kolo včetně všech opakování poslat nejvýš 30 volání modelů. Po vyčerpání skončí `budget_stop` a neopakuje se. Postaví se v krocích 6c a 7 části 2.
+- **Proč:** výpadek modelů se nepočítá jako pokus (P4), opakování po výpadku proto omezovaly jen peníze a 2 hodiny. Tři pokusy se všemi zálohami mají nejvýš 18 volání, zbytek je rezerva na výpadky.
+- **Co to stojí, když je to špatně:** při výpadku kratším než 2 hodiny může kolo skončit dřív, než se služba vzpamatuje (P7). Kolo, kterému neodpoví žádný výrobce, stojí 3 volání, strop tedy stačí asi na 10 takových spuštění; pauzy mezi nimi určí část 3.
+- **Přehodnotit:** když na strop narazí kolo, které by jinak doběhlo, nebo když přibude model.

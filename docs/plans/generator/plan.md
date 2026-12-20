@@ -12,7 +12,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 - Konkrétní chyba, téma chyby ani pokyn generátoru nesmí do tohoto repa, logu, hlášení Tomášovi ani do konverzace. Testy používají jen vymyšlený kód, který není z aplikace.
 - Výstupy generátoru v soukromém repu: `model-trials/<id>/` (zkouška modelů), `rehearsals/<id>/` (kolo nanečisto), `rounds/<id>/` (ostré). Session je nečte; ladí se jen podle kódů a čísel v logu.
 - Režimy kola: `trial` (veřejná zkušební chyba, beze změny), `rehearsal` (celá cesta s generátorem), `live`. Ostré kolo se v části 2 nespouští.
-- Nejvýš 3 chyby na celé kolo včetně opakování. Volání modelu má horní mez tokenů a časový limit v `config/limits.json`.
+- Nejvýš 3 chyby na celé kolo včetně opakování. Nejvýš 30 volání modelů na celé kolo včetně opakování (`limits.roundCalls`, Tomáš 2026-12-20). Volání modelu má horní mez tokenů a časový limit v `config/limits.json`.
 - Job s klíčem nebo s přístupem k soukromému repu nespouští kód sady ani aplikace. `npm ci` v něm jen s `--ignore-scripts`.
 - Klíče `OPENROUTER_API_KEY` a `GEMINI_API_KEY` a pokyn `GENERATOR_PROMPT` jsou jen v GitHub Secrets soukromého repa. Každý klíč vzniká podle skillu `novy-klic`, až po Tomášově OK.
 - Push a nový pin v soukromém repu jen po Tomášově „pushni“.
@@ -31,7 +31,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 6 | [Kontrola souladu](06-conformity-check.md) | nálezy proti zadání a architektuře, nebo žádné | 5 | hotový |
 | 6a | [Rozhraní generátoru pro kolo](06a-generator-interface.md) | test: zaplacená chyba se předá k zápisu před kontrolou; stejná chyba z jiné oblasti neprojde | 6 | hotový |
 | 6b | [Ukládání dat u OpenAI](06b-data-retention.md) | zadání, architektura a nastavení si neodporují | 6, Tomáš: smí OpenAI text uložit kvůli zneužití | hotový |
-| 6c | [Strop ceny jednoho kola](06c-round-budget.md) | test: kolo nikdy neutratí přes 2 USD; ve všech 13 oblastech se smí spustit | 6a | čeká |
+| 6c | [Strop ceny a počtu volání kola](06c-round-budget.md) | test: kolo nikdy neutratí přes 2 USD ani nepošle přes 30 volání; ve všech 13 oblastech se smí spustit | 6a | čeká |
 | 7 | [Příprava chyby v kole](07-prepare-in-round.md) | test: opakované kolo použije stejnou chybu a nezaplatí novou; chyba je zapsaná dřív, než začnou testy | 6c | čeká |
 | 8 | [Měření s vyrobenou chybou](08-measure-generated.md) | test: rozbitá čistá aplikace není „neplatné“; po nesestavené chybě přijde na řadu další | 7 | čeká |
 | 9 | [Kolo nanečisto v Actions](09-rehearsal.md) | celé kolo s vymyšlenou chybou doběhne, log je čistý, útrata zapsaná | 6b, 8, Tomáš: „pushni“ a spuštění | čeká |
