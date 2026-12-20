@@ -60,10 +60,10 @@ test('the name of a run says its round, mode and attempt, so that rounds of two 
   const name = caller.text.match(/^run-name: (.*)$/m)[1];
   for (const input of ['round_id', 'mode', 'attempt']) assert.ok(name.includes(`\${{ inputs.${input} }}`), input);
 });
-test('a live round cannot be started yet', () => {
+test('a round can be started in all three modes and the default one counts nowhere', () => {
   const lines = linesOf(caller.text);
   const options = under(lines, lines.findIndex((line) => line.text === 'options:'));
-  assert.deepEqual(options.map((line) => line.text), ['trial', 'rehearsal']);
+  assert.deepEqual(options.map((line) => line.text), ['trial', 'rehearsal', 'live']);
 });
 test('the measuring job cannot see the private repository', () => assert.deepEqual(files.flatMap(checkMeasureIsolated), []));
 test('the job start sees only its round and the earlier bugs and runs only its scripts', () => assert.deepEqual(files.flatMap(checkStart), []));

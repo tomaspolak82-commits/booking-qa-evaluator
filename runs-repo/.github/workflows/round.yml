@@ -22,12 +22,13 @@ on:
         required: true
         type: string
       mode:
-        description: trial = the public trial bug, rehearsal = a made bug that counts nowhere
+        description: trial = the public trial bug, rehearsal = a made bug that counts nowhere, live = counts in the score
         required: true
         type: choice
         options:
           - trial
           - rehearsal
+          - live
 
 permissions: {}
 
@@ -44,13 +45,13 @@ jobs:
     permissions:
       contents: write
       actions: read
-    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/round.yml@da27298fc2ff2cc51a70f42d9abc08a2270ed6be
+    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/round.yml@7c8535ce2a015c20e032c5ecc1fa045586ea638b
     with:
       # fromJSON: the called workflow takes numbers, whatever type the dispatch delivers.
       round_id: ${{ fromJSON(inputs.round_id) }}
       attempt: ${{ fromJSON(inputs.attempt) }}
       suite_commit: ${{ inputs.suite_commit }}
-      evaluator_commit: da27298fc2ff2cc51a70f42d9abc08a2270ed6be
+      evaluator_commit: 7c8535ce2a015c20e032c5ecc1fa045586ea638b
       mode: ${{ inputs.mode }}
     # One by one, never all of them.
     secrets:

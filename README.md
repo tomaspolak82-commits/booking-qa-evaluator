@@ -35,10 +35,15 @@ Cíl: předvést malé softwarové firmě testování, AI a automatizaci jako je
 
 ## Stav
 
-Rozpracováno. Celé kolo s chybou od umělé inteligence běží v GitHub Actions: 20. 12. 2026 proběhla dvě kola nanečisto, která se do skóre nepočítají. Ostrá kola ještě nezačala, první se budou spouštět ručně. Řízení přes n8n a veřejná stránka s výsledky teprve vzniknou.
+Rozpracováno. Celé kolo s chybou od umělé inteligence běží v GitHub Actions: 20. 12. 2026 proběhla tři kola nanečisto, která se do skóre nepočítají. Ostrá kola ještě nezačala, první se budou spouštět ručně podle [návodu](docs/live-rounds.md). Řízení přes n8n a veřejná stránka s výsledky teprve vzniknou.
 
 Zadání je v `docs/spec.md`, architektura v `docs/architecture.md`, rozhodnutí v `docs/decisions.md`. Testy: `npm test` (Node 24.16.0).
 
 ## Slepota
 
 Agenti, kteří píšou testy v booking-qa-suite, nesmí vědět, jaké chyby se vkládají. Konkrétní chyby proto vznikají až v GitHub Actions a na disk se neukládají (výjimkou je veřejná zkušební chyba `config/trial-bug.json`, kterou ostré kolo nikdy nepoužije); prompty generátoru nepatří do repozitáře.
+
+## Co měření neříká
+
+- **Měří jen jádro testů,** tedy vybrané testy, které běží v každém kole. O zbytku sady výsledek nic neříká.
+- **Slepota stojí na pravidlech pro agenty, ne na oddělených účtech.** Nastavení Claude Code blokuje agentům známé cesty k chybám a k záznamům kol. Úplná ochrana to není, příkaz napsaný jinak by projít mohl.
