@@ -43,8 +43,6 @@ export async function prepareRound({ round, areas, models, limits, sources, prep
     log('prepare', result, { attempts: state.attemptsUsed, calls: state.calls, cost: rounded(state.costUsd) });
     return PREPARATION_STATES.includes(result) ? 1 : 0;
   };
-  // Why no other bug can be made now. A round that has a bug goes on with it.
-  const stop = (kind) => end(usable() ? 'ready' : kind);
 
   const known = startingLedger({ ledger, trials, round, prepared });
   const otherSuite = prepared !== null && prepared.suiteCommit !== round.suiteCommit;
@@ -82,10 +80,11 @@ export async function prepareRound({ round, areas, models, limits, sources, prep
     state.costUsd += result.costUsd;
     state.calls += result.calls;
     const failure = judge(candidate, { checked: false, checkedBy: null, ...result, skipped: [...candidate.skipped, ...result.skipped] });
-    if (failure !== null) return stop(failure);
+    if (failure !== null) return end(failure);
   }
 
-  while (state.attemptsUsed < limits.attempts) {
+  // One usable bug is enough. When the app does not build with it, the next attempt of the round makes another one.
+  while (!usable() && state.attemptsUsed < limits.attempts) {
     const made = withBugs(known, roundBugs(state));
     const { costUsd, calls } = state;
     const add = (paid) => Object.assign(state, { costUsd: costUsd + paid.costUsd, calls: calls + paid.calls });
@@ -105,10 +104,10 @@ export async function prepareRound({ round, areas, models, limits, sources, prep
       const [kind] = result.problems;
       state.failures.push({ kind, skipped: result.skipped });
       for (const { role, model: id, reason } of result.skipped) log(`skipped ${role}`, reason, { model: numberOf(id) });
-      return stop(kind);
+      return end(kind);
     }
     const failure = judge(candidate, result);
-    if (failure !== null) return stop(failure);
+    if (failure !== null) return end(failure);
   }
   return end(usable() ? 'ready' : 'exhausted');
 }

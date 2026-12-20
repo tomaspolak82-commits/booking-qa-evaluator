@@ -41,7 +41,7 @@ Návrh z konce kroku 6c, ověřený jen čtením kódu; kde nesedí, platí Pozo
 
 ## Výsledek
 - Vznikly `src/ledger.js`, `runner/prepare-bug.mjs`, `runner/keep.mjs`, `runner/read.mjs` (společné čtení, i pro zkoušku modelů) a job `keep`; `npm test` → 349 pass, 0 fail. V Actions to ještě neběželo, ověří krok 9.
-- Kolo vyrobí tři chyby hned; opakované kolo s potvrzenou chybou nevolá nikoho. Když další chyba vyrobit nejde, pokračuje s tou, kterou má.
+- Kolo vyrobí tři chyby hned (od kroku 9 jen jednu, `docs/decisions.md`, „Jedna chyba na kolo“); opakované kolo s potvrzenou chybou nevolá nikoho. Když další chyba vyrobit nejde, pokračuje s tou, kterou má.
 - Cena 429 a 503 je 0 (ověřeno v dokumentaci obou služeb); při trvalém 503 kolo skončí po 10 spuštěních na 30 voláních s útratou 0.
 - Odchylka: `runner/round.mjs` režimy `rehearsal` a `live` odmítne, jinak by měřil zkušební chybu pod cizím jménem. Odblokuje krok 8.
 - Odchylka: `runs-repo/.github/workflows/round.yml` klíče zatím nepředává a nabízí jen `trial`, protože je připnutý na starý commit, který je nezná. Doplní krok 9 spolu s novým pinem.

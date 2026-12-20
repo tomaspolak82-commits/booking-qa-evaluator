@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { logStep } from '../runner/log.mjs';
 import { buildable, prepareRound } from '../runner/prepare-bug.mjs';
 import { roundBugs, withBugs } from '../src/ledger.js';
+import { withFailed } from '../src/round-bugs.js';
 import limits from '../config/limits.json' with { type: 'json' };
 import models from '../config/models.json' with { type: 'json' };
 import { GARDEN, FILE, KEYS, MADE, chat, down, near, rationale, reply } from './fixtures/garden.mjs';
@@ -30,12 +31,14 @@ async function prepare({ bug = () => undefined, check = () => undefined, ...chan
   const bodies = [];
   const saved = [];
   const logged = [];
+  // Another bug every time, also when the round runs again; a repeated one would be refused.
+  const first = 10 + 20 * (change.prepared?.candidates.length ?? 0);
   const fetch = async (url, { body }) => {
     bodies.push(body);
     if (isCheck(body)) return check((asked.check += 1)) ?? reply(chat({ causes: true }, { cost: 0.002 }));
     const n = (asked.bug += 1);
     const file = /=== File (\S+) \(allowed/.exec(body)[1];
-    return bug(n, file) ?? reply(chat({ file, original: 'days > 3', replacement: `days > ${10 + saved.length}`, rationale }));
+    return bug(n, file) ?? reply(chat({ file, original: 'days > 3', replacement: `days > ${first + saved.length}`, rationale }));
   };
   let clock = 0;
   const code = await prepareRound({
@@ -48,20 +51,25 @@ const states = ({ candidates }) => candidates.map(({ state }) => state);
 const no = () => reply(chat({ causes: false }, { cost: 0.002 }));
 const invalid = (n, file) => reply(chat({ file, original: 'not there', replacement: 'x', rationale }));
 
-test('a round makes its three bugs, each checked by another family', async () => {
+test('a round makes one bug, checked by another family, and no other once it has a confirmed one', async () => {
   const { code, asked, last } = await prepare();
-  assert.deepEqual([code, asked, last.state, states(last), last.attemptsUsed, last.calls], [0, { bug: 3, check: 3 }, 'ready', ['confirmed', 'confirmed', 'confirmed'], 3, 6]);
-  near(last.costUsd, 3 * 0.012);
-  assert.equal(new Set(last.candidates.map(({ fingerprint }) => fingerprint)).size, 3);
-  assert.deepEqual(last.candidates.map(({ number }) => number), [1, 2, 3]);
+  assert.deepEqual([code, asked, last.state, states(last), last.attemptsUsed, last.calls], [0, { bug: 1, check: 1 }, 'ready', ['confirmed'], 1, 2]);
+  near(last.costUsd, 0.012);
+  assert.deepEqual(last.candidates.map(({ number }) => number), [1]);
   assert.notEqual(last.area, 'bed-1', 'R10: the area of the last bug is not repeated');
   assert.deepEqual([last.mode, last.roundId, last.suiteCommit], ['live', 7, COMMIT]);
   assert.ok(last.minutes > 0);
   for (const { madeBy, checkedBy } of last.candidates) assert.notEqual(madeBy.family, checkedBy.family);
 });
 
+test('a bug that cannot be used is replaced by another one', async () => {
+  const { code, asked, last } = await prepare({ bug: (n, file) => (n === 1 ? invalid(n, file) : undefined), check: (n) => (n === 1 ? no() : undefined) });
+  assert.deepEqual([code, asked, last.state, states(last), last.attemptsUsed], [0, { bug: 3, check: 2 }, 'ready', ['rejected', 'rejected', 'confirmed'], 3]);
+  assert.deepEqual(last.candidates.map(({ number }) => number), [1, 2, 3]);
+});
+
 test('the bugs of the round are among the earlier ones of the next attempt, and one of another area is refused by the code', async () => {
-  const { bodies } = await prepare();
+  const { bodies } = await prepare({ check: no });
   const makers = bodies.filter((body) => !isCheck(body));
   assert.deepEqual(makers.map((body) => (body.match(/\+[^+]*days>1\d/g) ?? []).length), [0, 1, 2]);
   const used = (await prepare()).last.candidates[0].fingerprint;
@@ -81,12 +89,22 @@ test('three bugs that cannot be used end the attempts of the round, the clean ap
 
 test('R15 retry-reuses-prepared-mutant: a stored confirmed bug is used without any call', async () => {
   const { last } = await prepare();
-  for (const keep of [1, 3]) {
-    const prepared = { ...last, state: 'unfinished', candidates: last.candidates.slice(0, keep) };
-    const again = await prepare({ prepared });
-    assert.deepEqual([again.code, again.bodies.length, again.last.state, again.last.candidates], [0, 0, 'ready', prepared.candidates]);
-    assert.deepEqual([again.last.costUsd, again.last.calls, again.last.area, again.last.model], [last.costUsd, last.calls, last.area, last.model]);
+  const again = await prepare({ prepared: { ...last, state: 'unfinished' } });
+  assert.deepEqual([again.code, again.bodies.length, again.last.state, again.last.candidates], [0, 0, 'ready', last.candidates]);
+  assert.deepEqual([again.last.costUsd, again.last.calls, again.last.area, again.last.model], [last.costUsd, last.calls, last.area, last.model]);
+});
+
+test('a bug with which the app did not build is replaced by one other when the round runs again', async () => {
+  let { last } = await prepare();
+  for (const made of [2, 3]) {
+    const again = await prepare({ prepared: withFailed(last, [{ number: made - 1, problem: 'build_failed' }]), random: () => 0.99 });
+    assert.deepEqual([again.code, again.asked, again.last.state], [0, { bug: 1, check: 1 }, 'ready']);
+    assert.deepEqual([again.last.area, again.last.model, again.last.attemptsUsed], [last.area, last.model, made]);
+    assert.deepEqual(buildable(again.last).candidates.map(({ number }) => number), [made]);
+    ({ last } = again);
   }
+  const none = await prepare({ prepared: withFailed(last, [{ number: 3, problem: 'start_failed' }]) });
+  assert.deepEqual([none.code, none.bodies.length, none.last.state], [0, 0, 'exhausted']);
 });
 
 test('R15: of a stored bug that nobody checked only the check is finished', async () => {
@@ -95,11 +113,11 @@ test('R15: of a stored bug that nobody checked only the check is finished', asyn
   const { last, bodies } = await prepare({ prepared: first.last });
   assert.ok(isCheck(bodies[0]));
   assert.deepEqual(last.candidates[0].mutant, first.last.candidates[0].mutant);
-  assert.deepEqual([states(last), last.attemptsUsed], [['confirmed', 'confirmed', 'confirmed'], 3]);
+  assert.deepEqual([states(last), last.attemptsUsed], [['confirmed'], 1]);
   assert.equal(last.calls, first.last.calls + bodies.length);
-  near(last.costUsd, first.last.costUsd + 0.002 + 2 * 0.012);
+  near(last.costUsd, first.last.costUsd + 0.002);
   const refused = await prepare({ prepared: first.last, check: (n) => (n === 1 ? no() : undefined) });
-  assert.deepEqual(states(refused.last), ['rejected', 'confirmed', 'confirmed']);
+  assert.deepEqual(states(refused.last), ['rejected', 'confirmed']);
 });
 
 test('R15: a round that used up two attempts has only one more, in the same area and with the same model', async () => {
@@ -113,7 +131,7 @@ test('R15: a round that used up two attempts has only one more, in the same area
 });
 
 test('R14 every-generated-mutant-is-recorded: the bug is saved before its check, and every saved state can go on', async () => {
-  const { saved } = await prepare();
+  const { saved } = await prepare({ check: (n) => (n === 1 ? no() : undefined) });
   assert.ok(saved.some((state) => states(state).join() === 'unchecked' && state.calls === 1 && state.costUsd === 0.01));
   for (const [i, prepared] of saved.entries()) {
     const { last } = await prepare({ prepared });
@@ -137,10 +155,12 @@ test('a crash after a paid bug leaves it saved', async () => {
 
 // --- A round without a bug -----------------------------------------------------
 
-test('a round with a usable bug goes on when the next one cannot be made', async () => {
-  for (const [status, calls] of [[503, 5], [401, 4]]) {
-    const { code, last } = await prepare({ bug: (n) => (n > 1 ? down(status)() : undefined) });
-    assert.deepEqual([code, last.state, states(last), last.calls], [0, 'ready', ['confirmed'], calls], status);
+test('when nobody can replace a rejected bug, the round ends without one and its next attempt makes it', async () => {
+  for (const [status, state] of [[503, 'api_unavailable'], [401, 'config_error']]) {
+    const { code, last } = await prepare({ bug: (n) => (n > 1 ? down(status)() : undefined), check: no });
+    assert.deepEqual([code, last.state, states(last), last.attemptsUsed], [1, state, ['rejected'], 1], status);
+    const again = await prepare({ prepared: last });
+    assert.deepEqual([again.code, again.last.state, states(again.last)], [0, 'ready', ['rejected', 'confirmed']], status);
   }
 });
 
@@ -178,8 +198,8 @@ test('R19 generator-cost-always-recorded: a round that runs again adds its price
   const first = await prepare({ bug: () => down(500)() });
   assert.ok(first.last.costUsd > 0 && first.last.candidates.length === 0);
   const second = await prepare({ prepared: first.last });
-  near(second.last.costUsd, first.last.costUsd + 3 * 0.012);
-  assert.equal(second.last.calls, first.last.calls + 6);
+  near(second.last.costUsd, first.last.costUsd + 0.012);
+  assert.equal(second.last.calls, first.last.calls + 2);
 });
 
 test('a lasting outage (503) ends at the limit of the calls, not of the price, and then nobody is asked', async () => {
@@ -205,9 +225,9 @@ test('the price of the earlier attempts is taken off the limit of the round', as
 test('the measuring job gets only the confirmed changes, without the reasons and the history', async () => {
   const { last } = await prepare({ check: (n) => (n === 1 ? no() : undefined) });
   const given = buildable(last);
-  assert.deepEqual(given.candidates.map(({ number }) => number), [2, 3]);
+  assert.deepEqual(given.candidates.map(({ number }) => number), [2]);
   assert.deepEqual(Object.keys(given), ['area', 'attemptsUsed', 'costUsd', 'minutes', 'candidates']);
-  assert.deepEqual([given.attemptsUsed, given.costUsd, given.minutes], [3, last.costUsd, last.minutes]);
+  assert.deepEqual([given.attemptsUsed, given.costUsd, given.minutes], [2, last.costUsd, last.minutes]);
   for (const candidate of given.candidates) assert.deepEqual(Object.keys(candidate), ['number', 'file', 'original', 'replacement']);
 });
 

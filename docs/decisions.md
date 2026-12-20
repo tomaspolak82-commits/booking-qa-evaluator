@@ -235,3 +235,10 @@
 - **Proč:** teprve skutečná kola ukážou, jestli měření dává smysluplné výsledky. Když ne, nebude kvůli tomu hotová automatizace a stránka. Zároveň se sbírají kola pro skóre (P10).
 - **Co to stojí, když je to špatně:** ruční spouštění; do n8n nikdo nehlídá rozpočet a nedokončené kolo automaticky, drží je jen strop kola a limit na klíči.
 - **Přehodnotit:** po 5 platných ostrých kolech.
+
+## 2026-12-20 Jedna chyba na kolo (Tomáš, mění bod 2 zápisu „Příprava chyb v kole“)
+
+- **Co:** kolo vyrobí jednu potvrzenou chybu a další už ne. Odmítnutou chybu nahradí hned další. Když se s potvrzenou chybou aplikace nesestaví nebo nenastartuje, kolo skončí bez výsledku a jeho opakování vyrobí jednu další; nejvýš tři chyby na celé kolo platí dál.
+- **Proč:** kolo nanečisto č. 1 zaplatilo tři chyby (0,435 USD) a použilo jednu, zbylé dvě se už použít nesmí. Ve zkoušce modelů se s aplikací sestavilo všech 10 z 10 chyb, náhrada bude tedy potřeba zřídka. Odhad ceny modelů klesne asi na třetinu, z 2,7 na 0,9 USD za 10 ostrých kol. Rozhodnuto před koly, ve kterých se to mělo přehodnotit, aby kolo nanečisto č. 2 vyzkoušelo konečnou podobu.
+- **Co to stojí, když je to špatně:** kolo, kterému se chyba nesestaví, se musí spustit znovu a zaplatí znovu přípravu prostředí. Do n8n ho spouští člověk.
+- **Přehodnotit:** když se v prvních 10 ostrých kolech bude kvůli nesestavené chybě opakovat víc než jedno.

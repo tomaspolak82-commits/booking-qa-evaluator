@@ -30,11 +30,11 @@ Všechny podprocesy (příprava, sestavení, Playwright, skripty sady) běží s
 
 Režim `rehearsal` projde celou cestu s vyrobenou chybou a píše do `rehearsals/<id>/` (souhrn také, n8n ho nevidí), režim `live` je ostré kolo a píše do `rounds/<id>/`.
 
-`runner/prepare-bug.mjs` vyrobí v jedné oblasti a jedním modelem tři chyby (`attempts`), aby `measure` měl náhradní, když se některá nesestaví. Po každé změně přepíše `prepared.json` = `{ mode, roundId, suiteCommit, state, area, model, attemptsUsed, costUsd, calls, minutes, candidates, failures }`. Chyba má stav `unchecked`, `confirmed` nebo `rejected`; nezkontrolovaná není vyčerpaný pokus. Opakované kolo zachová oblast, model, chyby, útratu i počet volání: potvrzenou chybu použije bez volání, u nezkontrolované dokončí jen kontrolu, odmítnutou přeskočí (R15).
+`runner/prepare-bug.mjs` vyrobí v jedné oblasti a jedním modelem jednu potvrzenou chybu, nejvýš na tři pokusy za celé kolo (`attempts`). Když se s ní aplikace nesestaví nebo nenastartuje, kolo skončí bez výsledku a jeho opakování vyrobí jednu další. Po každé změně přepíše `prepared.json` = `{ mode, roundId, suiteCommit, state, area, model, attemptsUsed, costUsd, calls, minutes, candidates, failures }`. Chyba má stav `unchecked`, `confirmed` nebo `rejected`; nezkontrolovaná není vyčerpaný pokus. Opakované kolo zachová oblast, model, chyby, útratu i počet volání: potvrzenou chybu použije bez volání, u nezkontrolované dokončí jen kontrolu, odmítnutou přeskočí (R15).
 
 | `state` | Co znamená | Co následuje |
 |---|---|---|
-| `ready` | je aspoň jedna potvrzená chyba, i když další už vyrobit nešla | `measure` |
+| `ready` | je potvrzená chyba | `measure` |
 | `exhausted` | tři pokusy a žádná potvrzená chyba | `measure` (nejdřív musí ověřit čistou aplikaci, R17) |
 | `api_unavailable`, `config_error`, `budget_stop` | není chyba, důvod v tabulce Stavy kola | souhrn bez oblasti nebo data sady, když nejsou známé; běh skončí chybou |
 | `unfinished` | skript spadl | žádný souhrn, kolo se smí opakovat |

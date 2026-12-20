@@ -61,6 +61,6 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 - Klíče a pokyn jen v jednom kroku jobu, zastavení zkoušky podle nejvyšší možné ceny: `docs/decisions.md`, zápis „Workflow zkoušky modelů“.
 - Volání modelů (změna A3, bez DigitalOceanu, selhání kontroly chybu nezahodí): `docs/decisions.md`, zápis „Volání modelů“.
 - Strop kola 2 USD a 30 volání, hlídaný před každým voláním; n8n rezervuje `roundUsd`: `docs/decisions.md`, zápisy „Strop ceny jednoho kola“ a „Strop 30 volání“.
-- Kolo vyrobí tři chyby předem, `keep` je uloží, odmítnutá volání 429 a 503 stojí nulu: `docs/decisions.md`, zápisy „Příprava chyb v kole“ a „Volání odmítnuté kódem 429 nebo 503“.
+- Kolo vyrobí jednu chybu předem, `keep` ji uloží, odmítnutá volání 429 a 503 stojí nulu: `docs/decisions.md`, zápisy „Příprava chyb v kole“, „Jedna chyba na kolo“ a „Volání odmítnuté kódem 429 nebo 503“.
 - Chyby se sestaví a spustí před testy, zkušební kolo jde stejnou cestou: `docs/decisions.md`, zápis „Kontrola sestavení a startu chyb před testy“.
 - Modely jsou řady, ne verze; model, který neodpoví, není pokus a zeptá se další: `docs/decisions.md`, zápis „Řady modelů“.
