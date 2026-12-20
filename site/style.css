@@ -107,7 +107,45 @@ body::before {
 .score__value { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .score__note { max-width: 30rem; margin-top: 0.375rem; font-size: 0.95rem; color: var(--muted-foreground); }
 
-.card { padding: 1.5rem; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+/* Cards share the look of the x-ray at the top (xray.css): a cool blue tint, a faint grid and a line of the beam's colour
+   along the top edge. Text stays in the page colours, so contrast does not change. */
+:root {
+  --card-tint: oklch(0.975 0.015 225);
+  --card-edge: oklch(0.6 0.08 225 / 28%);
+  --card-grid: oklch(0.55 0.08 225 / 6%);
+  --accent: oklch(0.52 0.12 220);
+  --accent-soft: oklch(0.93 0.04 215);
+}
+:root[data-theme='dark'] {
+  --card-tint: oklch(0.215 0.035 255);
+  --card-edge: oklch(0.85 0.06 225 / 20%);
+  --card-grid: oklch(1 0 0 / 3.5%);
+  --accent: oklch(0.9 0.14 200);
+  --accent-soft: oklch(0.9 0.14 200 / 13%);
+}
+.card {
+  position: relative;
+  padding: 1.5rem;
+  border: 1px solid var(--card-edge);
+  border-radius: var(--radius-card);
+  background: linear-gradient(165deg, var(--card-tint), var(--card) 75%);
+  overflow: hidden;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0 12% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.stat, .step, .limits, .detail__card {
+  background:
+    linear-gradient(var(--card-grid) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, var(--card-grid) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(165deg, var(--card-tint), var(--card) 75%);
+}
 .card__label { font-size: 0.9rem; color: var(--muted-foreground); }
 
 .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-top: 1.5rem; }
@@ -121,7 +159,22 @@ body::before {
 
 .steps { display: grid; gap: 1rem; margin-top: 2rem; counter-reset: step; }
 .step { counter-increment: step; }
-.step::before { content: counter(step); display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 999px; background: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.step::after {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 0 12px var(--accent-soft);
+}
+.step { display: flex; flex-direction: column; }
+.step::after { order: -1; }
 .step__title, .limits__title { font-size: 1.05rem; font-weight: 600; line-height: 1.35; }
 .step__title { margin-top: 1.25rem; }
 .step p, .limits p { margin-top: 0.375rem; font-size: 0.95rem; color: var(--muted-foreground); }
@@ -182,6 +235,7 @@ body::before {
 .badge--none { padding-left: 0.7rem; background: var(--muted); }
 
 .limits { display: grid; gap: 1.5rem; margin-top: 2rem; }
+.limits > div { padding-left: 0.875rem; border-left: 2px solid var(--accent); }
 
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; margin-top: 5rem; padding-block: 2rem 3rem; border-top: 1px solid var(--border); font-size: 0.9rem; color: var(--muted-foreground); }
 .footer a { margin-right: 1rem; }
