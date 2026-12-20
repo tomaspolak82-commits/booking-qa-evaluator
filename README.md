@@ -2,6 +2,8 @@
 
 Projekt zjišťuje, jestli automatické testy opravdu najdou chybu, o které předem nevědí.
 
+Zatím proběhlo pět ostrých kol a testy chytily 4 z 5 chyb. Podrobnosti a meze jsou v oddílu [Stav](#stav).
+
 ## Jak to funguje
 
 Představte si, že chcete vědět, jestli hlásiče požáru v budově opravdu fungují. Schválně tedy v jedné místnosti zakouříte a díváte se, jestli se některý ozve.
@@ -35,7 +37,7 @@ Cíl: předvést malé softwarové firmě testování, AI a automatizaci jako je
 
 ## Stav
 
-**Průběžný výsledek: jádro sady testů chytilo 4 z 5 chyb, které předem neznalo** (ostrá kola 1 až 5, 20. 12. 2026). Každou chybu i výsledek posoudil člověk nad podklady, které připravila AI: všech pět chyb uznal jako reálné a se všemi výsledky souhlasil ([tabulka](docs/live-rounds.md#posouzení-platných-kol)). Pět kol je málo na závěr o kvalitě testů, skóre se bude uvádět až od deseti. Jedno kolo trvalo asi 20 minut a volání AI v něm stálo průměrně 0,10 USD.
+**Průběžný výsledek: jádro sady testů chytilo 4 z 5 chyb, které předem neznalo** (ostrá kola 1 až 5, 20. 12. 2026). Posudek každého kola navrhla AI mimo měření a rozhodl o něm člověk: všech pět chyb uznal jako reálné a se všemi výsledky souhlasil ([tabulka](docs/live-rounds.md#posouzení-platných-kol)). Pět kol je málo na závěr o kvalitě testů, skóre se bude uvádět až od deseti. Jedno kolo trvalo asi 20 minut a volání AI v něm stálo průměrně 0,10 USD.
 
 Celé kolo běží v GitHub Actions a zatím se spouští bez plánovače, podle [návodu](docs/live-rounds.md). Další plán je řízení přes n8n a veřejná stránka s výsledky.
 
