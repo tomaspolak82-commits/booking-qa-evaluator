@@ -1,0 +1,25 @@
+name: Status
+
+# Runs by itself after every round, also a failed one, and may be started by hand. It writes status.json, which says only states and
+# prices, and the texts for the review of valid rounds. All code is in the public repository booking-qa-evaluator, pinned to one
+# commit; evaluator_commit must be the same commit as the pin in `uses:` (tests/workflows.test.js there).
+on:
+  workflow_run:
+    workflows: [Round]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+# Not in the group of the rounds: the status would wait for the next round. Every run makes the whole status again.
+concurrency:
+  group: status
+  cancel-in-progress: false
+
+jobs:
+  status:
+    permissions:
+      contents: write
+    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/status.yml@1cf125e685b8602ca08e2abb215bc22e6f11d35e
+    with:
+      evaluator_commit: 1cf125e685b8602ca08e2abb215bc22e6f11d35e
