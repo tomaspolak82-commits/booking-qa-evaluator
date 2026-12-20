@@ -31,7 +31,7 @@
 
 ## Zbytek stránky (až po schválení horní obrazovky)
 
-Stav měření (platná, vyřazená, bez výsledku) → části aplikace s počty chycených a uniklých, „vyzkoušeno X ze 13“ → srovnání podle modelu a podle verze testů → cena, doba, období → tabulka všech kol → detail kola na adrese `#kolo-5` → jak to funguje ve čtyřech krocích → co z výsledků nejde vyčíst.
+Stav měření (platná, vyřazená, bez výsledku) → (části aplikace ne, `docs/decisions.md`, „Oblast kola na stránce není“) → srovnání podle modelu a podle verze testů → cena, doba, období → tabulka všech kol → detail kola na adrese `#kolo-5` → jak to funguje ve čtyřech krocích → co z výsledků nejde vyčíst.
 
 Později (Tomáš 2026-12-20): při desítkách kol jiné rozdělení tabulky kol a dlaždic pod rentgenem (třeba stránkování nebo jen posledních N kol), dnes se nemění.
 
@@ -64,7 +64,7 @@ Scénáře a test casy píše Tomáš, stránka je na ně jen připravená:
 | # | Krok | Hotovo, když | Stav |
 |---|---|---|---|
 | 0 | Základ: `site/`, skóre s testy, písmo, náhled | `npm test` prochází | hotový |
-| 1 | Horní obrazovka podle oddílu výše, nahradí úvod z kroku 0 | Tomáš ji uvidí na počítači i v šířce telefonu a řekne, jestli má efekt | postavená 2026-12-20, čeká na Tomášův verdikt |
+| 1 | Horní obrazovka podle oddílu výše, nahradí úvod z kroku 0 | Tomáš ji uvidí na počítači i v šířce telefonu a řekne, jestli má efekt | hotový, Tomáš ji schválil 2026-12-20 |
 | 2 | Zbytek stránky z dat, která jsou k dispozici | všechny oddíly na 360, 768 a 1280 px bez přetékání | hotový 2026-12-20: stav měření, cena a doba, tabulka s filtrem, detail `#kolo-N`; oddíly podle částí aplikace, modelů a verzí testů přibudou s daty v kroku 3 |
 | 3 | Workflow, které doplní data, a kontrola, že v nich není popis chyby | data se po kole doplní sama | čeká |
 | 4 | Zveřejnění na GitHub Pages | Tomáš stránku schválil a dal pokyn k pushi | čeká |
