@@ -1,7 +1,7 @@
 # Veřejná stránka s výsledky: zadání a postup
 
 **Plní:** P10, R3, R4, R6 a A12 (`docs/spec.md`, `docs/architecture.md`). Obsah stránky je v `docs/roadmap.md`, oddíl „Obsah veřejné stránky“. Název stránky: „Experiment – měření kvality automatických testů“ (P11).
-**Větev:** `results-page`. Náhled: `node scripts/serve-site.mjs`, potom http://localhost:4173. Snímky pro Tomáše: Chromium z Playwrightu bez okna, `--headless=new --window-size=1280,900 --screenshot=<soubor> http://localhost:4173`, pro telefon `--window-size=390,844`; cestu k chrome.exe najdi ve složce ms-playwright v AppData\Local. Data stránky (`site/data/rounds.json`) zatím obsahují jen kola 1 až 5; další kola doplní až krok 3, ručně je nepřepisuj.
+**Větev:** `results-page`. Náhled: `node scripts/serve-site.mjs`, potom http://localhost:4173. Snímky pro Tomáše: Chromium z Playwrightu bez okna, `--headless=new --window-size=1280,900 --screenshot=<soubor> http://localhost:4173`, cestu k chrome.exe najdi ve složce ms-playwright v AppData\Local. Šířku telefonu tak nasimulovat nejde: okno bez obrazovky je i při `--window-size=390,844` širší a snímek je oříznutý. Telefon proto přes DevTools protokol (`Emulation.setDeviceMetricsOverride`, šířka 390, `mobile: true`). Konec animace zachytí `--virtual-time-budget=7000` nebo čekání asi 6 s. Data stránky (`site/data/rounds.json`) zatím obsahují jen kola 1 až 5; další kola doplní až krok 3, ručně je nepřepisuj.
 
 ## Co schválil Tomáš (2026-12-20)
 
@@ -61,7 +61,7 @@ Scénáře a test casy píše Tomáš, stránka je na ně jen připravená:
 | # | Krok | Hotovo, když | Stav |
 |---|---|---|---|
 | 0 | Základ: `site/`, skóre s testy, písmo, náhled | `npm test` prochází | hotový |
-| 1 | Horní obrazovka podle oddílu výše, nahradí úvod z kroku 0 | Tomáš ji uvidí na počítači i v šířce telefonu a řekne, jestli má efekt | další |
+| 1 | Horní obrazovka podle oddílu výše, nahradí úvod z kroku 0 | Tomáš ji uvidí na počítači i v šířce telefonu a řekne, jestli má efekt | postavená 2026-12-20, čeká na Tomášův verdikt |
 | 2 | Zbytek stránky z dat, která jsou k dispozici | všechny oddíly na 360, 768 a 1280 px bez přetékání | čeká |
 | 3 | Workflow, které doplní data, a kontrola, že v nich není popis chyby | data se po kole doplní sama | čeká |
 | 4 | Zveřejnění na GitHub Pages | Tomáš stránku schválil a dal pokyn k pushi | čeká |

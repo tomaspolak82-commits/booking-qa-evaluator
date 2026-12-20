@@ -8,6 +8,7 @@
   <meta name="color-scheme" content="dark light">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="xray.css">
   <script src="theme.js"></script>
   <script src="app.js" type="module"></script>
 </head>
@@ -29,27 +30,64 @@
   </header>
 
   <main id="main" class="main">
-    <section class="hero">
+    <section class="hero" aria-labelledby="hero-title">
       <div class="hero__text">
-        <h1 class="hero__title">Najdou testy chybu, o které předem nevědí?</h1>
-        <p class="hero__lead">Umělá inteligence schválně rozbije kopii aplikace na objednávání termínů. Automatické testy ji pak projdou, jako by se nic nestalo. Tady je vidět, kolikrát si chyby všimly.</p>
-        <div class="hero__actions">
-          <a class="button button--primary" href="#kola">Výsledky kol</a>
-          <a class="button" href="#jak">Jak to funguje</a>
+        <h1 class="hero__title" id="hero-title">Najdou testy chybu, o které předem nevědí?</h1>
+        <p class="hero__lead">Umělá inteligence schválně vloží chybu do kopie aplikace na objednávání termínů a automatické testy pak vyšetří původní aplikaci i kopii, aniž by o chybě věděly.</p>
+        <div class="score">
+          <p class="score__label">Výsledek</p>
+          <p class="score__value" id="score-value" data-testid="score">Načítám výsledky…</p>
+          <p class="score__note" id="score-note"></p>
         </div>
       </div>
 
-      <section class="card result" aria-labelledby="result-title">
-        <p class="card__label" id="result-label">Výsledek</p>
-        <h2 class="result__title" id="result-title">Načítám výsledky…</h2>
-        <p class="result__note" id="result-note"></p>
-        <ol class="cells" id="cells" aria-label="Platná kola"></ol>
-        <ul class="legend" id="legend" hidden>
-          <li><span class="mark mark--caught" aria-hidden="true"></span>chyba chycená</li>
-          <li><span class="mark mark--missed" aria-hidden="true"></span>chyba unikla</li>
-          <li id="legend-empty"><span class="mark mark--empty" aria-hidden="true"></span>kolo teprve proběhne</li>
-        </ul>
-      </section>
+      <figure class="xray" aria-labelledby="xray-caption">
+        <div class="scene" id="scene" data-testid="scene" data-state="idle" data-step="idle">
+          <div class="scene__tilt" id="scene-tilt">
+            <div class="stack">
+              <div class="layer layer--original" data-testid="layer-original" aria-hidden="true">
+                <div class="app">
+                  <div class="app__bar"><span></span><span></span><span></span></div>
+                  <div class="app__public">
+                    <div class="part part--field">Výběr služby a místa</div>
+                    <div class="part part--times">Volné časy a pauzy<i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    <div class="part part--field">Lhůty pro rezervaci</div>
+                    <div class="part part--button">Odeslání rezervace a limit na telefon</div>
+                  </div>
+                  <div class="app__admin">
+                    <div class="part">Přihlášení a oprávnění</div>
+                    <div class="part">Přehled a potvrzování rezervací</div>
+                    <div class="part">Hromadné rušení dnů</div>
+                    <div class="part">Ruční zápis</div>
+                    <div class="part">Blokování hodin a dnů</div>
+                    <div class="part">Správa služeb</div>
+                    <div class="part">Rozvrh a nastavení</div>
+                    <div class="part">Klienti a poznámky</div>
+                    <div class="part">Záznam změn</div>
+                  </div>
+                </div>
+                <div class="layer__scan"></div>
+                <div class="tag">
+                  <span class="tag__name">Původní aplikace</span>
+                  <span class="tag__result">testy prošly</span>
+                </div>
+              </div>
+              <div class="layer layer--copy" data-testid="layer-copy" aria-hidden="true">
+                <div class="app"></div>
+                <div class="layer__scan"></div>
+                <div class="tag">
+                  <span class="tag__name">Kopie s chybou</span>
+                  <span class="tag__result" id="copy-result"></span>
+                </div>
+              </div>
+              <div class="beam" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+        <p class="verdict" id="verdict" data-testid="verdict" aria-live="polite"></p>
+        <ol class="rounds" id="round-buttons" aria-label="Přehrát kolo"></ol>
+        <figcaption class="xray__caption" id="xray-caption">Znázornění jednoho kola: paprsek neukazuje skutečnou dobu testů ani místo chyby.</figcaption>
+      </figure>
     </section>
 
     <dl class="stats" id="stats" hidden>
@@ -59,11 +97,11 @@
     </dl>
 
     <section class="section" id="jak">
-      <h2 class="section__title">Jako zkouška hlásičů požáru</h2>
-      <p class="section__lead">Když chcete vědět, jestli hlásiče v budově fungují, v jedné místnosti schválně zakouříte a čekáte, jestli se některý ozve. Budova je tady aplikace, hlásiče jsou testy a kouř je vložená chyba. Všechno se děje na zkušební kopii, skutečných zákazníků se to nedotkne.</p>
+      <h2 class="section__title">Jak to funguje</h2>
+      <p class="section__lead">Všechno se děje na zkušební kopii aplikace, skutečných zákazníků se to nedotkne.</p>
       <ol class="steps">
         <li class="card step"><h3 class="step__title">Vymyslí se chyba</h3><p>Jedna umělá inteligence navrhne chybu, jaká se může opravdu stát. Druhá zkontroluje, že dává smysl.</p></li>
-        <li class="card step"><h3 class="step__title">Testy běží bez chyby</h3><p>Všechny musí projít. Hlásič, který houká i bez kouře, by nic nedokázal.</p></li>
+        <li class="card step"><h3 class="step__title">Testy běží bez chyby</h3><p>Všechny musí projít. Test, který selhává i na zdravé aplikaci, by o chybě nic neřekl.</p></li>
         <li class="card step"><h3 class="step__title">Testy běží s chybou</h3><p>Chyba se vloží do kopie aplikace a stejné testy ji projdou znovu.</p></li>
         <li class="card step"><h3 class="step__title">Porovná se výsledek</h3><p>Když aspoň jeden test nově selže, chyba je chycená. Když projdou všechny, unikla.</p></li>
       </ol>
@@ -71,7 +109,7 @@
 
     <section class="section" id="kola">
       <h2 class="section__title">Jednotlivá kola</h2>
-      <p class="section__lead">Jaká chyba to byla, tu schválně není. Kdo testy píše, nesmí ji znát, jinak by připravil hlásič přesně tam, kde se bude kouřit.</p>
+      <p class="section__lead">Jaká chyba to byla, tu schválně není. Kdo testy píše, nesmí ji znát, jinak by test napsal přesně na ni.</p>
       <div class="card table-card">
         <table class="table">
           <thead><tr><th scope="col">Kolo</th><th scope="col">Datum</th><th scope="col">Výsledek</th><th scope="col" class="table__number">Cena</th><th scope="col" class="table__number">Doba</th></tr></thead>

@@ -1,0 +1,174 @@
+/* The x-ray of one round at the top of the page (docs/plans/results-page/plan.md, "Horní obrazovka"). */
+/* The scene is always dark, like a light box, in both themes.
+   Sizes are in cqw of .xray, so the whole picture scales as one. */
+.xray {
+  --xr-bg: oklch(0.19 0.03 255);
+  --xr-grid: oklch(1 0 0 / 5%);
+  --xr-line: oklch(0.85 0.06 225 / 60%);
+  --xr-faint: oklch(0.85 0.05 225 / 30%);
+  --xr-fill: oklch(0.75 0.09 225 / 10%);
+  --xr-text: oklch(0.94 0.02 225);
+  --xr-beam: oklch(0.9 0.14 200);
+  --xr-caught: oklch(0.8 0.15 155);
+  --xr-missed: oklch(0.82 0.14 75);
+  --tilt: 55deg;
+  --turn: -36deg;
+  --gap: 14cqw;
+  --w: 50cqw;
+  --h: 35cqw;
+  --shift: 10cqw;
+  container-type: inline-size;
+  margin: 0;
+}
+.scene {
+  position: relative;
+  aspect-ratio: 1 / 0.86;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(ellipse at 50% 45%, oklch(0.3 0.06 240 / 70%), transparent 70%),
+    linear-gradient(var(--xr-grid) 1px, transparent 1px) 0 0 / 5cqw 5cqw,
+    linear-gradient(90deg, var(--xr-grid) 1px, transparent 1px) 0 0 / 5cqw 5cqw,
+    var(--xr-bg);
+  perspective: 170cqw;
+  color: var(--xr-text);
+}
+.scene__tilt { position: absolute; inset: 0; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d; transition: transform 0.4s ease-out; }
+.stack {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--w);
+  height: var(--h);
+  margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2 - var(--shift));
+  transform: rotateX(var(--tilt)) rotateZ(var(--turn));
+  transform-style: preserve-3d;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--xr-line);
+  border-radius: 1.6cqw;
+  background: var(--xr-fill);
+  box-shadow: 0 0 4cqw oklch(0.7 0.1 225 / 12%);
+  transform-style: preserve-3d;
+  transition: transform 1s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.5s, box-shadow 0.5s;
+}
+.layer--copy { border-style: dashed; }
+.layer--copy .part { text-shadow: 0.3cqw 0 oklch(0.7 0.2 25 / 70%), -0.3cqw 0 oklch(0.8 0.13 200 / 70%); }
+
+.app { position: absolute; inset: 0; display: grid; grid-template: auto 1fr / 1fr 1.4fr; gap: 1.4cqw; padding: 1.8cqw; font-size: 1.45cqw; line-height: 1.2; color: var(--xr-text); }
+.app__bar { grid-column: 1 / -1; display: flex; gap: 0.7cqw; }
+.app__bar span { width: 1.2cqw; height: 1.2cqw; border: 1px solid var(--xr-faint); border-radius: 50%; }
+.app__public { display: flex; flex-direction: column; gap: 1.1cqw; }
+.app__admin { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1cqw; }
+.part { overflow: hidden; padding: 0.8cqw; border: 1px solid var(--xr-faint); border-radius: 0.8cqw; opacity: 0.85; }
+.part--times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6cqw; flex: 1; align-content: start; }
+.part--times i { height: 1.8cqw; border: 1px solid var(--xr-faint); border-radius: 0.4cqw; }
+.part--times::first-line { line-height: 1.6; }
+.part--button { background: oklch(0.85 0.06 225 / 14%); text-align: center; }
+
+.layer__scan {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: 1.6cqw 0 0 1.6cqw;
+  background: linear-gradient(90deg, transparent, oklch(0.9 0.14 200 / 14%));
+  border-right: 0.35cqw solid transparent;
+}
+
+.beam {
+  position: absolute;
+  top: -3cqw;
+  left: 0;
+  width: calc(var(--gap) * 2 + 8cqw);
+  height: calc(var(--h) + 6cqw);
+  transform-origin: 0 50%;
+  transform: translateX(-2cqw) translateZ(calc(var(--gap) * -1 - 4cqw)) rotateY(-90deg);
+  background: linear-gradient(90deg, transparent, oklch(0.9 0.14 200 / 28%) 25%, oklch(0.9 0.14 200 / 28%) 75%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The name and result of a layer face the viewer: the inverse turn of .stack. */
+.tag {
+  position: absolute;
+  top: 100%;
+  left: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6cqw;
+  padding: 1.2cqw 1.8cqw;
+  border: 1px solid var(--xr-line);
+  border-radius: 1.4cqw;
+  background: oklch(0.19 0.03 255 / 88%);
+  white-space: nowrap;
+  transform-origin: 0 0;
+  transform: rotateZ(calc(var(--turn) * -1)) rotateX(calc(var(--tilt) * -1)) translate(1cqw, -50%);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.tag__name { font-size: max(0.75rem, 2.6cqw); font-weight: 600; line-height: 1.2; }
+.tag__result { display: none; align-items: center; gap: 0.8cqw; font-size: max(0.75rem, 2.3cqw); line-height: 1.2; }
+.tag__result svg { width: 1.1em; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Steps of one replay, set by app.js in data-step; each step keeps what the earlier ones showed. */
+.scene:not([data-step='idle']) .layer--original { transform: translateZ(calc(var(--gap) * -1)); }
+.scene:not([data-step='idle']) .layer--copy { transform: translateZ(var(--gap)); }
+.scene:is([data-step='named'], [data-step='scanning'], [data-step='scanned'], [data-step='done']) .tag { opacity: 1; }
+.scene:is([data-step='scanning'], [data-step='scanned'], [data-step='done']) .beam {
+  opacity: 1;
+  transform: translateX(calc(var(--w) + 2cqw)) translateZ(calc(var(--gap) * -1 - 4cqw)) rotateY(-90deg);
+  transition: transform 2s linear, opacity 0.3s;
+}
+.scene:is([data-step='scanning'], [data-step='scanned'], [data-step='done']) .layer__scan { width: 100%; border-right-color: var(--xr-beam); transition: width 2s linear; }
+.scene:is([data-step='scanned'], [data-step='done']) .beam { opacity: 0; transition: transform 2s linear, opacity 0.6s; }
+.scene:is([data-step='scanned'], [data-step='done']) .layer__scan { border-right-color: transparent; border-radius: 1.6cqw; transition: border-color 0.4s; }
+.scene:is([data-step='scanned'], [data-step='done']) .tag__result { display: inline-flex; animation: appear 0.5s both; }
+@keyframes appear { from { opacity: 0; } }
+.scene:is([data-step='scanned'], [data-step='done']) .layer--original .tag__result { color: var(--xr-text); }
+.scene:is([data-step='scanned'], [data-step='done'])[data-result='caught'] .layer--copy { border-color: var(--xr-caught); box-shadow: 0 0 5cqw oklch(0.8 0.15 155 / 35%); }
+.scene:is([data-step='scanned'], [data-step='done'])[data-result='caught'] .layer--copy .tag { border-color: var(--xr-caught); }
+.scene[data-result='caught'] .layer--copy .tag__result { color: var(--xr-caught); }
+.scene:is([data-step='scanned'], [data-step='done'])[data-result='not_caught'] .layer--copy { border-color: var(--xr-missed); box-shadow: 0 0 5cqw oklch(0.82 0.14 75 / 30%); }
+.scene:is([data-step='scanned'], [data-step='done'])[data-result='not_caught'] .layer--copy .tag { border-color: var(--xr-missed); }
+.scene[data-result='not_caught'] .layer--copy .tag__result { color: var(--xr-missed); }
+.scene[data-instant] *, .scene[data-instant] { transition: none !important; }
+
+.verdict { min-height: 3.2em; margin-top: 1rem; font-weight: 500; }
+.rounds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; margin-top: 0.75rem; }
+.round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: 0.25rem;
+  height: 2.75rem;
+  padding: 0 0.625rem;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius) * 1.2);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.round svg { width: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.round--caught { background: var(--caught-soft); color: var(--caught); }
+.round--missed { background: var(--missed-soft); color: var(--missed); }
+.round--empty { border: 1.5px dashed var(--dash); cursor: default; }
+.round[aria-pressed='true'] { border-color: currentColor; box-shadow: 0 0 0 1px currentColor; }
+.round:not(.round--empty):hover { filter: brightness(1.08); }
+@container (max-width: 34rem) {
+  .scene { --w: 44cqw; --h: 31cqw; --shift: 15cqw; --gap: 13cqw; aspect-ratio: 1 / 0.9; }
+  .tag { padding: 1.5cqw 2.2cqw; }
+}
+.xray__caption { margin-top: 0.75rem; font-size: 0.85rem; color: var(--muted-foreground); }
+
+@media (min-width: 48rem) {
+  .rounds { grid-template-columns: repeat(10, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene, .scene * { transition: none !important; animation: none !important; }
+}

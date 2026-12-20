@@ -52,7 +52,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 5rem; }
 body {
   margin: 0;
   background: var(--background);
@@ -87,31 +87,13 @@ a { color: inherit; }
 .hero { display: grid; gap: 2.5rem; padding-block: 3.5rem 1.5rem; }
 .hero__title { max-width: 14ch; font-size: clamp(2.25rem, 1.4rem + 3.6vw, 3.75rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.04em; }
 .hero__lead { max-width: 34rem; margin-top: 1.25rem; font-size: 1.125rem; color: var(--muted-foreground); }
-.hero__actions { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 1.75rem; }
-
-.button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.125rem; border-radius: 999px; background: var(--muted); font-size: 0.95rem; font-weight: 500; text-decoration: none; }
-.button:hover { opacity: 0.85; }
-.button--primary { background: var(--primary); color: var(--primary-foreground); }
+.score { margin-top: 2rem; padding-left: 1rem; border-left: 3px solid var(--foreground); }
+.score__label { font-size: 0.9rem; color: var(--muted-foreground); }
+.score__value { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.score__note { max-width: 30rem; margin-top: 0.375rem; font-size: 0.95rem; color: var(--muted-foreground); }
 
 .card { padding: 1.5rem; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .card__label { font-size: 0.9rem; color: var(--muted-foreground); }
-
-.result { align-self: center; }
-.result__title { margin-top: 0.25rem; font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.03em; }
-.result__note { margin-top: 0.5rem; color: var(--muted-foreground); }
-.cells { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; margin-top: 1.5rem; }
-.cell { display: grid; place-content: center; justify-items: center; aspect-ratio: 1; border-radius: calc(var(--radius) * 1.4); font-size: 0.85rem; font-weight: 500; }
-.cell svg, .badge svg { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.cell svg { width: 1.5rem; }
-.cell--caught { background: var(--caught-soft); color: var(--caught); }
-.cell--missed { background: var(--missed-soft); color: var(--missed); }
-.cell--empty { border: 1.5px dashed var(--dash); }
-.legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-top: 1rem; font-size: 0.875rem; color: var(--muted-foreground); }
-.legend li { display: flex; align-items: center; gap: 0.5rem; }
-.mark { width: 0.75rem; height: 0.75rem; border-radius: 0.25rem; }
-.mark--caught { background: var(--caught); }
-.mark--missed { background: var(--missed); }
-.mark--empty { border: 1.5px dashed var(--muted-foreground); }
 
 .stats { display: grid; gap: 1rem; margin-top: 1rem; }
 .stat__value { margin-top: 0.25rem; font-size: 1.75rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
@@ -141,7 +123,7 @@ a { color: inherit; }
 .table__date { grid-column: 1 / -1; }
 
 .badge { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.2rem 0.7rem 0.2rem 0.5rem; border-radius: 999px; font-size: 0.85rem; font-weight: 500; white-space: nowrap; }
-.badge svg { width: 0.95rem; }
+.badge svg { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; width: 0.95rem; }
 .badge--caught { background: var(--caught-soft); color: var(--caught); }
 .badge--missed { background: var(--missed-soft); color: var(--missed); }
 .badge--none { padding-left: 0.7rem; background: var(--muted); }
@@ -166,7 +148,9 @@ a { color: inherit; }
   .table .table__number { text-align: right; }
 }
 @media (min-width: 64rem) {
-  .hero { grid-template-columns: 1.15fr 1fr; align-items: center; gap: 4rem; padding-block: 5rem 2.5rem; }
+  .hero { grid-template-columns: 0.9fr 1.1fr; align-items: center; gap: 3.5rem; padding-block: 4rem 2.5rem; }
   .steps { grid-template-columns: repeat(4, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
