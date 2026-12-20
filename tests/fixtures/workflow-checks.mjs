@@ -15,6 +15,8 @@ export const WRITERS = {
   [`${PRIVATE}model-trial.yml`]: { trial: ['contents: write'] },
   [`${PUBLIC}status.yml`]: { status: ['contents: write'] },
   [`${PRIVATE}status.yml`]: { status: ['contents: write'] },
+  // Publishing the results page needs these two; it writes no repository.
+  [`${PUBLIC}pages.yml`]: { deploy: ['pages: write', 'id-token: write'] },
 };
 // Workflows of the public repository that only the private one may start.
 export const CALLED_ONLY = ['round.yml', 'model-trial.yml', 'model-check.yml', 'trial-score.yml', 'status.yml', 'critic.yml', 'disputes.yml'].map((name) => PUBLIC + name);
@@ -297,7 +299,7 @@ export function checkScripts({ path, text }) {
 }
 
 // Only these actions, each at a full commit: a tag can be moved to another code. The comment names the version.
-export const ACTIONS = ['checkout', 'setup-node', 'upload-artifact', 'download-artifact'];
+export const ACTIONS = ['checkout', 'setup-node', 'upload-artifact', 'download-artifact', 'configure-pages', 'upload-pages-artifact', 'deploy-pages'];
 
 export function checkActions({ path, text }) {
   const used = text.split('\n').filter((line) => /^\s*(- )?uses:/.test(line) && !line.includes(`${EVALUATOR}/`));
