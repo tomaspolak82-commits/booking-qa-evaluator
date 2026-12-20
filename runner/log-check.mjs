@@ -1,4 +1,4 @@
-// Looks for the bugs of the round with their rationales, the prompt, the keys and the marker of the trial bug in the logs of the
+// Looks for the bugs of the round with their rationales and the reasons of the checker, the prompt, the keys and the marker of the trial bug in the logs of the
 // round's jobs (docs/architecture.md, A5) and logs only a count. Runs as the last job of round.yml, in the private repository.
 // The trial of models looks for its own texts (trial-log-check.mjs). A log that cannot be read is an error, never zero.
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ export function roundCheck({ prepared, generated, results, hidden }) {
   return {
     names: ROUND_JOBS,
     required: ROUND_JOBS.filter((name) => name === 'start' || results[name] !== 'skipped'),
-    texts: [MARKER, ...linesToFind([hidden, (prepared?.candidates ?? []).map(({ mutant }) => mutant)])],
+    texts: [MARKER, ...linesToFind([hidden, (prepared?.candidates ?? []).map(({ mutant, checkReason }) => [mutant, checkReason])])],
   };
 }
 

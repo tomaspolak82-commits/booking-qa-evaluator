@@ -26,7 +26,7 @@ const READY = {
       consequence: 'Dozví se, že zalévat nemusí, a záhon uschne.',
     },
   },
-  check: { causes: true },
+  check: { reason: 'Podmínka se změnila z 3 na 30 dní, záhon se proto zalévá pozdě.', causes: true },
 };
 const OTHER = { bug: 'check', check: 'bug' };
 const STAND_IN = 'stand-in';

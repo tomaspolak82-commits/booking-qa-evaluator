@@ -77,6 +77,17 @@ test('the bugs of the round are among the earlier ones of the next attempt, and 
   assert.deepEqual(again.last.candidates[0].problems, ['already_used']);
 });
 
+test('the reason of the checker is stored with the bug, but neither logged nor given to the job measure', async () => {
+  const reason = 'the planted reason of the checker';
+  for (const causes of [true, false]) {
+    const { last, logged } = await prepare({ check: () => reply(chat({ reason, causes }, { cost: 0.002 })) });
+    assert.ok(last.candidates.every(({ checkReason }) => checkReason === reason));
+    assert.ok(!JSON.stringify([logged, buildable(last)]).includes(reason));
+  }
+  const { last } = await prepare({ bug: invalid });
+  assert.ok(last.candidates.every(({ checkReason }) => checkReason === null), 'nobody checked them');
+});
+
 test('R5 mutant-fingerprint-never-reused: the same bug twice in one round is refused', async () => {
   const same = (n, file) => reply(chat({ file, original: 'days > 3', replacement: 'days > 5', rationale }));
   const { last } = await prepare({ bug: same, check: no });

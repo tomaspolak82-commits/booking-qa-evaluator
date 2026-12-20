@@ -8,7 +8,7 @@ import { fingerprint } from '../src/fingerprint.js';
 import allModels from '../config/models.json' with { type: 'json' };
 import limits from '../config/limits.json' with { type: 'json' };
 import {
-  FILE, GARDEN, GATE, GATE_TEXT, sources, area, rationale, bug, models, model, second, KEY, KEYS, PROMPT, chat, reply, yes, fake, run,
+  FILE, GARDEN, GATE, GATE_TEXT, sources, area, rationale, bug, models, model, second, KEY, KEYS, PROMPT, chat, reply, yes, fake, run, REASON,
   failure, ceiling, near, MADE, CHECKED, down, third, wide,
 } from './fixtures/garden.mjs';
 
@@ -72,6 +72,20 @@ test('the checker sees all the files of the area once, because another one may s
   assert.match(system, /another part of the code/);
 });
 
+test('the checker gives its reason before the answer and it is kept with the bug', async () => {
+  const { fetch, calls } = fake(() => reply(chat(bug)), yes);
+  assert.equal((await run(fetch)).checkReason, REASON);
+  const { schema } = calls[1].body.response_format.json_schema;
+  assert.deepEqual([Object.keys(schema.properties), schema.required], [['reason', 'causes'], ['reason', 'causes']]);
+  const refused = await run(fake(() => reply(chat(bug)), () => reply(chat({ reason: 'another layer stops it', causes: false }))).fetch);
+  assert.deepEqual([refused.problems, refused.checkReason], [['not_confirmed'], 'another layer stops it']);
+  // A "no" without a reason is still a "no"; the missing reason is visible as null.
+  for (const reason of [undefined, '', 5]) {
+    const result = await run(fake(() => reply(chat(bug)), () => reply(chat({ reason, causes: false }))).fetch);
+    assert.deepEqual([result.problems, result.checked, result.checkReason], [['not_confirmed'], true, null]);
+  }
+});
+
 // --- Answers ---------------------------------------------------------------
 
 const refusal = (status = 403) => () =>
@@ -79,7 +93,7 @@ const refusal = (status = 403) => () =>
 
 test('a valid bug that the other model confirmed, with the versions that answered', async () => {
   const { costUsd, ...result } = await run(fake(() => reply(chat(bug)), yes).fetch);
-  assert.deepEqual(result, { mutant: bug, problems: [], checked: true, madeBy: MADE, checkedBy: CHECKED, skipped: [], calls: 2 });
+  assert.deepEqual(result, { mutant: bug, problems: [], checked: true, checkReason: REASON, madeBy: MADE, checkedBy: CHECKED, skipped: [], calls: 2 });
   near(costUsd, 0.012);
 });
 

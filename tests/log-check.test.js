@@ -42,13 +42,13 @@ test('R4: a text of a bug, its rationale, the prompt or a key in a log fails the
   const rationale = { change: 'the planted change', situation: 'the planted situation', consequence: 'the planted consequence' };
   const mutant = { file: 'src/garden.ts', original: 'return days > 3;', replacement: '{\n  return days > "planted";\n}', rationale };
   // Also a bug that was rejected: it was made and stays secret.
-  const options = { prepared: { candidates: [{ state: 'rejected', mutant }] }, hidden: ['the planted prompt', 'planted-key-1', undefined] };
+  const options = { prepared: { candidates: [{ state: 'rejected', mutant, checkReason: 'the planted reason' }] }, hidden: ['the planted prompt', 'planted-key-1', undefined] };
   const jobs = [job(1, 'round / start'), job(2, 'round / measure')];
   const printed = [];
   t.mock.method(process.stdout, 'write', (text) => printed.push(text));
   const codes = [];
   const planted = [
-    ...Object.values(rationale), '2026-12-20T09:00:00Z   return days > "planted";', JSON.stringify(mutant.replacement), 'the planted prompt', 'planted-key-1',
+    ...Object.values(rationale), '2026-12-20T09:00:00Z   return days > "planted";', JSON.stringify(mutant.replacement), 'the planted prompt', 'planted-key-1', 'the planted reason',
   ];
   for (const text of planted) codes.push((await check(jobs, { 1: 'start: ok', 2: `a line\n${text}\n` }, options)).code);
   const clean = (await check(jobs, { 1: 'start: ok', 2: 'round: caught {' }, options)).code;

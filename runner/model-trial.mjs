@@ -16,8 +16,8 @@ const AREAS = 5;
 
 // sources: { path: text } of the app. stored: the attempts of earlier trials. save: gets { costUsd, attempts } after every
 // attempt, so that what was paid for is kept also after a crash. fetch, random and log are replaced in tests.
-// An attempt is { id, area, model, madeBy, checkedBy, skipped, mutant, fingerprint, problems, checked, costUsd, calls }, where model
-// is the tried one; another one may have made the bug (madeBy). Returns the exit code: 1 when the trial ended early.
+// An attempt is { id, area, model, madeBy, checkedBy, skipped, mutant, fingerprint, problems, checked, checkReason, costUsd, calls },
+// where model is the tried one; another one may have made the bug (madeBy). Returns the exit code: 1 when the trial ended early.
 export async function runTrial({ areas, models, limits, sources, stored, prompt, keys, fetch, random, save, log }) {
   const problems = areaProblems(areas, sources);
   if (problems.length > 0) {
@@ -77,7 +77,7 @@ async function attempt(request) {
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     return {
-      problems: [error.kind], checked: false, costUsd: error.costUsd, calls: error.calls, madeBy: null, checkedBy: null,
+      problems: [error.kind], checked: false, checkReason: null, costUsd: error.costUsd, calls: error.calls, madeBy: null, checkedBy: null,
       skipped: error.skipped, mutant: null, fingerprint: null,
     };
   }

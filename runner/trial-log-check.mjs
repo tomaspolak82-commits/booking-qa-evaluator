@@ -11,7 +11,7 @@ if (import.meta.main) {
   process.exitCode = await guard(() => {
     // No file when the trial ended before its first attempt.
     const attempts = existsSync(ATTEMPTS_FILE) ? JSON.parse(readFileSync(ATTEMPTS_FILE, 'utf8')).attempts : [];
-    const texts = linesToFind([HIDDEN_1, HIDDEN_2, HIDDEN_3, attempts.map(({ mutant }) => mutant)]);
+    const texts = linesToFind([HIDDEN_1, HIDDEN_2, HIDDEN_3, attempts.map(({ mutant, checkReason }) => [mutant, checkReason])]);
     return checkRun({ ...thisRun(process.env), names: ['generate', 'build', 'record'], required: ['generate'], texts });
   }, ERROR_FILE);
 }

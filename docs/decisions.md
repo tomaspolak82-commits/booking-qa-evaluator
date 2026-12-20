@@ -250,3 +250,17 @@
 - **Cena:** strop 2 USD se nemění. Přepočteno na souborech aplikace (`2566264`), pokyn 10 000 znaků, služba nikdy neřekne cenu: tři nejhorší pokusy s hlavními modely stojí nejvýš 1,93 USD (dřív 1,61), s 10 dřívějšími chybami v oblasti 1,97, s 30 už 2,04.
 - **Co to stojí, když je to špatně:** (1) kontrolor může odmítat i dobré chyby a kolo pak spotřebuje víc pokusů. Omezení databáze a soubory jiných oblastí dál nevidí. (2) několik kol bez výsledku.
 - **Přehodnotit:** (1) když přibude odmítnutých chyb, nebo při 15 dřívějších chybách v jedné oblasti. (2) když kolo v této oblasti skončí `invalid`.
+
+## 2026-12-20 Kontrolor píše důvod, název běhu obsahuje režim
+
+- **Co:** (1) model, který chybu kontroluje, napíše nejdřív krátký důvod a pak ano nebo ne. Důvod se uloží k chybě v `prepared.json` jako `checkReason`. (2) Název běhu kola na GitHubu má tvar `Round 3 (rehearsal), attempt 1`.
+- **Proč:** (1) bez důvodu by po třech odmítnutých chybách nikdo nezjistil, jestli je špatná kontrola, nebo chyby. (2) zkušební, nanečisto i ostré kolo mají vlastní číslování a n8n má podle názvu poznat, co už běželo.
+- **Co to stojí, když je to špatně:** (1) o pár tokenů dražší kontrola a další tajný text; `log-check` ho hledá v logech a `measure` ho nedostane. Jestli zlepší přesnost kontroly, ověřené není.
+- **Přehodnotit:** když budou odpovědi kontrolora useknuté.
+
+## 2026-12-20 Podle čeho se rozhodne po 5 kolech (Tomáš)
+
+- **Co:** podmínky pro pokračování jsou v `docs/roadmap.md`, „Rozhodnutí po 5 platných ostrých kolech“. Navrhl je Claude po druhém názoru, Tomáš k nim neměl výhrady a výslovně potvrdil, že i špatný výsledek (třeba 0 z 5) platí.
+- **Proč:** podmínky zapsané předem nejde přizpůsobit tomu, jak výsledek vyjde. Nízký počet chycených chyb není vada měření, ale zpráva o testech: hledá se příčina a testy se upraví.
+- **Mez:** testy se upravují podle oblasti a výběru jádra, ne podle konkrétní chyby. Session, která testy píše, obsah chyb nedostane, jinak další kola nejsou slepá.
+- **Přehodnotit:** když po 8 spuštěných kolech nebude 5 platných.

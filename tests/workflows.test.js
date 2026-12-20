@@ -56,6 +56,10 @@ test('each caller passes exactly the inputs and the secrets the called workflow 
     }
   }
 });
+test('the name of a run says its round, mode and attempt, so that rounds of two modes are not mixed up', () => {
+  const name = caller.text.match(/^run-name: (.*)$/m)[1];
+  for (const input of ['round_id', 'mode', 'attempt']) assert.ok(name.includes(`\${{ inputs.${input} }}`), input);
+});
 test('a live round cannot be started yet', () => {
   const lines = linesOf(caller.text);
   const options = under(lines, lines.findIndex((line) => line.text === 'options:'));

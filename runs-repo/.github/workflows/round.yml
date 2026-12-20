@@ -2,7 +2,8 @@ name: Round
 
 # Starts one round by hand or from n8n. All code is in the public repository booking-qa-evaluator, pinned to one commit;
 # evaluator_commit must be the same commit as the pin in `uses:` (tests/workflows.test.js there).
-run-name: Round ${{ inputs.round_id }}, attempt ${{ inputs.attempt }}
+# The mode is in the name because a trial, a rehearsal and a live round may have the same number.
+run-name: Round ${{ inputs.round_id }} (${{ inputs.mode }}), attempt ${{ inputs.attempt }}
 
 on:
   workflow_dispatch:

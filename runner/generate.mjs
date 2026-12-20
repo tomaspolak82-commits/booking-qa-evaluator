@@ -27,7 +27,8 @@ const CHECK_RULES = `You check one change of a web application for bookings.
 You get the files of one area of the application, a change in one of them and a description: what was changed, in which situation a user runs into it, and the consequence.
 Decide from the code whether the change really causes the described consequence in the described situation.
 Follow the changed value through all the files.
-Answer causes = false when the behaviour stays the same, when the situation cannot happen, when another part of the code prevents the consequence, or when the consequence is different from the described one.`;
+Answer causes = false when the behaviour stays the same, when the situation cannot happen, when another part of the code prevents the consequence, or when the consequence is different from the described one.
+Write reason first: in Czech, at most three sentences, what you found in the code that decides the answer.`;
 
 const text = { type: 'string' };
 const object = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
@@ -37,7 +38,8 @@ const BUG = object({
   replacement: text,
   rationale: object({ change: text, situation: text, consequence: text }),
 });
-const CHECK = object({ causes: { type: 'boolean' } });
+// The reason comes first, so that the model thinks before it decides.
+const CHECK = object({ reason: text, causes: { type: 'boolean' } });
 
 export const secretsFromEnv = ({ GENERATOR_PROMPT, OPENROUTER_API_KEY, GEMINI_API_KEY }) => ({
   prompt: GENERATOR_PROMPT,
@@ -51,8 +53,9 @@ export const secretsFromEnv = ({ GENERATOR_PROMPT, OPENROUTER_API_KEY, GEMINI_AP
 // budgetUsd: how much may still be spent. callsLeft: how many requests may still be sent. A model that does not fit is skipped
 // with the reason 'budget_stop'; when nobody answers and any model was skipped for it, it is also the kind of the failure,
 // because another attempt would end at the same limit. Neither has a default: without them the limits would not hold.
-// Returns { mutant, problems, checked, costUsd, calls, madeBy, checkedBy, skipped }; madeBy and checkedBy are
-// { family, model, version }, calls is the number of the sent requests, also of those that failed.
+// Returns { mutant, problems, checked, checkReason, costUsd, calls, madeBy, checkedBy, skipped }; madeBy and checkedBy are
+// { family, model, version }, calls is the number of the sent requests, also of those that failed. checkReason is what the checker
+// wrote, as secret as the bug; null when nobody checked it or the checker gave no reason.
 // The bug may be used only when `problems` is empty and `checked` is true. When no model makes a bug, throws ApiError with
 // `skipped`. When nobody checks it, the bug would be lost by throwing (R14): `problems` has the kind of the failure,
 // 'api_unavailable', 'config_error' or 'budget_stop'.
@@ -77,7 +80,7 @@ export async function generateMutant({
   const { file, original, replacement, rationale } = made.value;
   const mutant = { file, original, replacement, rationale };
   const { costUsd, calls, by: madeBy } = made;
-  const result = { mutant, problems: problemsOf(mutant), checked: false, costUsd, calls, madeBy, checkedBy: null, skipped };
+  const result = { mutant, problems: problemsOf(mutant), checked: false, checkReason: null, costUsd, calls, madeBy, checkedBy: null, skipped };
   await onMade(structuredClone(result));
   if (result.problems.length > 0) return result;
 
@@ -86,7 +89,7 @@ export async function generateMutant({
   return { ...result, ...check, costUsd: costUsd + check.costUsd, calls: calls + check.calls, skipped: [...skipped, ...check.skipped] };
 }
 
-// Only the check, for a stored bug that nobody has checked yet. Returns { problems, checked, costUsd, calls, checkedBy, skipped },
+// Only the check, for a stored bug that nobody has checked yet. Returns { problems, checked, checkReason, costUsd, calls, checkedBy, skipped },
 // where costUsd and calls are of the check alone. The keys are tried again, they may have been repaired since the bug was made.
 export async function checkMutant({ models, area, sources, mutant, madeBy, keys, fetch, limits, budgetUsd, callsLeft }) {
   const works = modelsWork(models) && restWorks(budgetUsd, callsLeft) && typeof madeBy?.family === 'string' && hasChecker(models, madeBy)
@@ -106,10 +109,11 @@ async function askChecker({ models, area, sources, mutant, madeBy, ...request })
       system: CHECK_RULES,
       user: checkerInput(mutant, area, sources),
     });
-    return { problems: value.causes ? [] : ['not_confirmed'], checked: true, costUsd, calls, checkedBy: by, skipped };
+    const checkReason = typeof value.reason === 'string' && value.reason.trim() !== '' ? value.reason : null;
+    return { problems: value.causes ? [] : ['not_confirmed'], checked: true, checkReason, costUsd, calls, checkedBy: by, skipped };
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    return { problems: [error.kind], checked: false, costUsd: error.costUsd, calls: error.calls, checkedBy: null, skipped };
+    return { problems: [error.kind], checked: false, checkReason: null, costUsd: error.costUsd, calls: error.calls, checkedBy: null, skipped };
   }
 }
 

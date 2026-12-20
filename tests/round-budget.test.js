@@ -45,7 +45,7 @@ test('when no model fits, it is budget_stop without a call, also with a rest bel
     assert.deepEqual([error.kind, error.costUsd, error.calls, error.skipped], ['budget_stop', 0, 0, stopped('bug', model, second)]);
     const { costUsd, calls, ...result } = await check(fake().fetch, { budgetUsd });
     assert.deepEqual([costUsd, calls], [0, 0]);
-    assert.deepEqual(result, { problems: ['budget_stop'], checked: false, checkedBy: null, skipped: stopped('check', second) });
+    assert.deepEqual(result, { problems: ['budget_stop'], checked: false, checkReason: null, checkedBy: null, skipped: stopped('check', second) });
   }
 });
 

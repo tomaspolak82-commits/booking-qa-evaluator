@@ -21,8 +21,8 @@ import { readLedger, readPrepared, readSources, readTrials } from './read.mjs';
 // The state is { mode, roundId, suiteCommit, state, area, model, attemptsUsed, costUsd, calls, minutes, candidates, failures }:
 //   state: unfinished (a crash), ready (has a confirmed bug), exhausted (no attempt and no usable bug left), or one of
 //     PREPARATION_STATES, why there is no bug.
-//   candidates: { number, state, mutant, fingerprint, problems, madeBy, checkedBy, skipped } with the state unchecked, confirmed
-//     or rejected. An unchecked one is no used attempt: nobody could check it, or the round crashed.
+//   candidates: { number, state, mutant, fingerprint, problems, checkReason, madeBy, checkedBy, skipped } with the state unchecked,
+//     confirmed or rejected. An unchecked one is no used attempt: nobody could check it, or the round crashed.
 //   failures: [{ kind, skipped }], why the models made no bug.
 // Returns the exit code, 0 when the tests may start.
 export async function prepareRound({ round, areas, models, limits, sources, prepared, ledger, trials, prompt, keys, fetch, random, now, save, log }) {
@@ -63,10 +63,10 @@ export async function prepareRound({ round, areas, models, limits, sources, prep
     budgetUsd: limits.roundUsd - state.costUsd, callsLeft: limits.roundCalls - state.calls,
   });
   // Takes over the result of a check. Returns why nobody checked the bug, or null.
-  const judge = (candidate, { problems, checked, checkedBy, skipped }) => {
+  const judge = (candidate, { problems, checked, checkReason, checkedBy, skipped }) => {
     const failure = problems.find((problem) => PREPARATION_STATES.includes(problem)) ?? null;
     if (failure === null) candidate.state = checked && problems.length === 0 ? 'confirmed' : 'rejected';
-    Object.assign(candidate, { problems: failure === null ? problems : [], checkedBy, skipped });
+    Object.assign(candidate, { problems: failure === null ? problems : [], checkReason, checkedBy, skipped });
     store();
     for (const { role, model: id, reason } of skipped) log(`skipped ${role}`, reason, { bug: candidate.number, model: numberOf(id) });
     log('bug', failure ?? (problems.join(' ') || 'ok'), {
@@ -79,7 +79,7 @@ export async function prepareRound({ round, areas, models, limits, sources, prep
     const result = await answerOf(checkMutant({ ...request(), area, mutant: candidate.mutant, madeBy: candidate.madeBy }));
     state.costUsd += result.costUsd;
     state.calls += result.calls;
-    const failure = judge(candidate, { checked: false, checkedBy: null, ...result, skipped: [...candidate.skipped, ...result.skipped] });
+    const failure = judge(candidate, { checked: false, checkReason: null, checkedBy: null, ...result, skipped: [...candidate.skipped, ...result.skipped] });
     if (failure !== null) return end(failure);
   }
 
@@ -89,11 +89,11 @@ export async function prepareRound({ round, areas, models, limits, sources, prep
     const { costUsd, calls } = state;
     const add = (paid) => Object.assign(state, { costUsd: costUsd + paid.costUsd, calls: calls + paid.calls });
     let candidate = null;
-    const onMade = ({ mutant, problems, madeBy, checkedBy, skipped, ...paid }) => {
+    const onMade = ({ mutant, problems, checkReason, madeBy, checkedBy, skipped, ...paid }) => {
       add(paid);
       candidate = {
         number: state.candidates.length + 1, state: problems.length === 0 ? 'unchecked' : 'rejected',
-        mutant, fingerprint: fingerprintOf(mutant, sources), problems, madeBy, checkedBy, skipped,
+        mutant, fingerprint: fingerprintOf(mutant, sources), problems, checkReason, madeBy, checkedBy, skipped,
       };
       state.candidates.push(candidate);
       store();

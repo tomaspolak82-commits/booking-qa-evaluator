@@ -37,7 +37,8 @@ export const chat = (value, { cost = 0.01, finish = 'stop', version = 'google/ge
   usage: { cost },
 });
 export const reply = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
-export const yes = () => reply(chat({ causes: true }, { cost: 0.002, version: 'deepseek/deepseek-9' }));
+export const REASON = 'the bed waits one more day';
+export const yes = () => reply(chat({ reason: REASON, causes: true }, { cost: 0.002, version: 'deepseek/deepseek-9' }));
 
 // Answers the calls in turn: a function makes the response (or throws). Keeps what was asked.
 export function fake(...answers) {
