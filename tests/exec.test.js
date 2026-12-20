@@ -33,11 +33,11 @@ test('exec: child output goes to the log file, not to the parent output', () => 
 });
 
 test('exec: child never sees the files that change the job and the folders of the round', () => {
-  const env = { ...process.env, GITHUB_STEP_SUMMARY: 's', GITHUB_OUTPUT: 'o', GITHUB_ENV: 'e', GITHUB_PATH: 'p', OUT_DIR: 'x', SUITE_DIR: 'x' };
+  const env = { ...process.env, GITHUB_STEP_SUMMARY: 's', GITHUB_OUTPUT: 'o', GITHUB_ENV: 'e', GITHUB_PATH: 'p', OUT_DIR: 'x', SUITE_DIR: 'x', CANDIDATES_FILE: 'x' };
   const { out, logFile } = runChild('env', env);
   assert.equal(out.status, 0);
   const seen = JSON.parse(readFileSync(logFile, 'utf8').trim());
-  assert.deepEqual(seen, { s: null, o: null, e: null, p: null, out: null, suite: null });
+  assert.deepEqual(seen, { s: null, o: null, e: null, p: null, out: null, suite: null, bugs: null });
 });
 
 test('exec: non-zero exit code is returned, not thrown', () => {
@@ -63,6 +63,13 @@ test('exec: a child over the time limit is stopped with everything it started', 
   assert.ok(result.durationMs < 3000);
   await new Promise((resolve) => setTimeout(resolve, 3500));
   assert.equal(readFileSync(logFile, 'utf8').includes('late'), false);
+});
+
+test('exec: a running child is stopped by the signal, one that ended before keeps its code', async () => {
+  const { out } = runChild('stopped');
+  const { stopped, ended } = JSON.parse(out.stdout);
+  assert.deepEqual([stopped.code, stopped.error, stopped.durationMs < 5000], [null, 'stopped', true]);
+  assert.equal(ended.code, 0);
 });
 
 function runScript(code) {

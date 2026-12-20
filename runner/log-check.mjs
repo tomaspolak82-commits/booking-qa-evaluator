@@ -1,21 +1,43 @@
-// Looks for the marker of the trial bug in the logs of the round's jobs (docs/architecture.md, A5) and logs only a count.
-// Runs as the last job of round.yml, in the private repository. The trial of models looks for its own texts (trial-log-check.mjs). A log that cannot be read is an error, never zero.
-import { mkdirSync } from 'node:fs';
+// Looks for the bugs of the round with their rationales, the prompt, the keys and the marker of the trial bug in the logs of the
+// round's jobs (docs/architecture.md, A5) and logs only a count. Runs as the last job of round.yml, in the private repository.
+// The trial of models looks for its own texts (trial-log-check.mjs). A log that cannot be read is an error, never zero.
+import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import trialBug from '../config/trial-bug.json' with { type: 'json' };
 import { guard, logStep } from './log.mjs';
 
 export const MARKER = trialBug.replacement.match(/QA-TRIAL-MARKER-\w+/)[0];
-const ROUND = { names: ['start', 'keep', 'measure', 'record'], required: 'measure', texts: [MARKER] };
+const ROUND_JOBS = ['start', 'keep', 'measure', 'record'];
 const LOG_TRIES = 5;
+// A shorter line, such as a bracket, is in every log.
+const MIN_LENGTH = 12;
+
+const textsIn = (value) => {
+  if (typeof value === 'string') return [value];
+  return typeof value === 'object' && value !== null ? Object.values(value).flatMap(textsIn) : [];
+};
+
+// A log puts a time before every line, so each line of a text is looked for alone, also the way JSON writes it.
+export function linesToFind(values) {
+  const lines = textsIn(values).flatMap((text) => text.split(/\r?\n/)).map((line) => line.trim()).filter((line) => line.length >= MIN_LENGTH);
+  return [...new Set(lines.flatMap((line) => [line, JSON.stringify(line).slice(1, -1)]))];
+}
+
+// What checkRun looks for in a round. prepared: prepared.json, or null when the round made no bugs; measured: whether the job
+// measure ran, hidden: the prompt and the keys.
+export const roundCheck = ({ prepared, measured, hidden }) => ({
+  names: ROUND_JOBS,
+  required: measured ? ['start', 'measure'] : ['start'],
+  texts: [MARKER, ...linesToFind([hidden, (prepared?.candidates ?? []).map(({ mutant }) => mutant)])],
+});
 
 export function countMarker(logText, marker) {
   return logText.split(marker).length - 1;
 }
 
-// names: the jobs to read, required: the one that must be among them, texts: what must not be in their logs.
+// names: the jobs to read, required: those that must be among them, texts: what must not be in their logs.
 // fetch and wait are replaced in tests. Returns the exit code: 0 only when every log was read and has none of the texts.
-export async function checkRun({ api, repo, runId, token, fetch, wait, names = ROUND.names, required = ROUND.required, texts = ROUND.texts }) {
+export async function checkRun({ api, repo, runId, token, fetch, wait, names, required, texts }) {
   const get = (path) =>
     fetch(`${api}/repos/${repo}/actions/${path}`, {
       headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' },
@@ -29,7 +51,8 @@ export async function checkRun({ api, repo, runId, token, fetch, wait, names = R
   const nameOf = (job) => job.name.split(' / ').at(-1);
   // A skipped job has no log.
   const checked = jobs.filter((job) => names.includes(nameOf(job)) && job.conclusion !== 'skipped');
-  if (!checked.some((job) => nameOf(job) === required)) throw new Error(`the job ${required} is not in the run`);
+  const missing = required.find((name) => !checked.some((job) => nameOf(job) === name));
+  if (missing) throw new Error(`the job ${missing} is not in the run`);
 
   let markers = 0;
   for (const job of checked) {
@@ -64,7 +87,12 @@ export const thisRun = ({ GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITH
 });
 
 if (import.meta.main) {
-  const { ERROR_FILE } = process.env;
+  // Neutral names: the names of the secrets belong to generate.mjs (A3). PREPARED: empty when the round made no bugs.
+  const { HIDDEN_1, HIDDEN_2, HIDDEN_3, PREPARED, PREPARED_FILE, MEASURE_RESULT, ERROR_FILE } = process.env;
   mkdirSync(dirname(ERROR_FILE), { recursive: true });
-  process.exitCode = await guard(() => checkRun(thisRun(process.env)), ERROR_FILE);
+  process.exitCode = await guard(() => {
+    const prepared = PREPARED ? JSON.parse(readFileSync(PREPARED_FILE, 'utf8')) : null;
+    const check = roundCheck({ prepared, measured: MEASURE_RESULT !== 'skipped', hidden: [HIDDEN_1, HIDDEN_2, HIDDEN_3] });
+    return checkRun({ ...thisRun(process.env), ...check });
+  }, ERROR_FILE);
 }

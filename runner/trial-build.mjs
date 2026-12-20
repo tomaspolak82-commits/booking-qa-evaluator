@@ -1,30 +1,27 @@
 // Builds the app with every bug of a trial of the models. Runs code of the app, so the job has no permission and no key and
 // gives back only { id, built } of each bug. It does not install the packages of this repository: nothing here may lead
 // to src/areas.js or src/mutant.js.
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { applyBug } from '../src/apply-bug.js';
+import { CHECK_MINUTES, buildApp } from './app-check.mjs';
 import { run } from './exec.mjs';
 import { guard, logStep } from './log.mjs';
 
 // timeout-minutes of the job build must be more than the installation and eleven builds (tests/model-trial.test.js).
-export const LIMIT_MINUTES = { install: 10, build: 5 };
+export const LIMIT_MINUTES = { install: 10, build: CHECK_MINUTES.build };
 const INSTALL_TRIES = 3;
 
 // save: gets the list after every build. exec: run of exec.mjs. Returns the exit code.
 export async function buildAll({ app, attempts, logFile, exec, save }) {
   const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1' };
   delete env.NODE_OPTIONS;
-  const call = (command, args, minutes) => exec(command, args, { cwd: app, env, logFile, timeoutMs: minutes * 60_000 });
-  // A build from before must never be what is judged.
-  const build = async () => {
-    rmSync(join(app, '.next'), { recursive: true, force: true });
-    return call('node', ['node_modules/next/dist/bin/next', 'build'], LIMIT_MINUTES.build);
-  };
+  const install = () => exec('npm', ['ci'], { cwd: app, env, logFile, timeoutMs: (LIMIT_MINUTES.install / INSTALL_TRIES) * 60_000 });
+  const build = () => buildApp({ exec, app, env, logFile });
 
   let installed = false;
   for (let i = 0; i < INSTALL_TRIES && !installed; i += 1) {
-    installed = (await call('npm', ['ci'], LIMIT_MINUTES.install / INSTALL_TRIES)).code === 0;
+    installed = (await install()).code === 0;
   }
   logStep('install', installed ? 'ok' : 'failed');
   if (!installed) return 1;

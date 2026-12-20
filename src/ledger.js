@@ -41,6 +41,13 @@ export const trialBugs = (trials) =>
 // prepared: prepared.json of a round (runner/prepare-bug.mjs).
 export const roundBugs = ({ mode, roundId, area, candidates }) => bugsOf(mode, roundId, candidates.map((candidate) => ({ ...candidate, area })));
 
+// The ledger with one bug of a round marked as used, or null when it is damaged or does not have the bug.
+export function withUsed(ledger, { mode, roundId }, number) {
+  if (!Array.isArray(ledger?.bugs) || !ledger.bugs.every(isBug)) return null;
+  const at = ledger.bugs.findIndex((bug) => bug.origin === mode && bug.round === roundId && bug.number === number);
+  return at === -1 ? null : { bugs: ledger.bugs.with(at, { ...ledger.bugs[at], used: true }) };
+}
+
 export const usedIn = ({ bugs }) => bugs.map(({ fingerprint }) => fingerprint);
 export const earlierIn = ({ bugs }, areaId) =>
   bugs.filter(({ area }) => area === areaId).map(({ fingerprint, rationale }) => ({ fingerprint, rationale }));

@@ -103,6 +103,9 @@ export function checkMeasureIsolated({ path, text }) {
   const findings = stepsOf(measure)
     .filter((step) => valueOf(step, 'uses')?.startsWith('actions/checkout@') && isPrivate(step))
     .map(() => `${path} measure: checks out the private repository`);
+  // The artifact prepared has the reasons and the history.
+  const downloads = stepsOf(measure).filter((step) => valueOf(step, 'uses')?.startsWith('actions/download-artifact@'));
+  if (downloads.some((step) => valueOf(block(step, 'with')?.lines ?? [], 'name') !== 'candidates')) findings.push(`${path} measure: reads more than the changes to try`);
   if (block(measure.lines, 'permissions')?.value !== '{}') findings.push(`${path} measure: permissions must be {}`);
   if (valueOf(measure.lines, 'needs') !== '[start, keep]' || valueOf(measure.lines, 'if') !== MEASURE_IF) {
     findings.push(`${path} measure: may run without the check of an earlier result or before the bugs are stored`);
@@ -160,7 +163,7 @@ export const scriptsOf = (job) => stepsOf(job).map((step) => valueOf(step, 'run'
 // The steps allowed to have the secrets: file, job, script. Each is in a job without code of the app. Anywhere else, also for a whole job,
 // other steps would see them, such as an installation.
 export const WITH_SECRETS = {
-  [`${PUBLIC}round.yml`]: { start: 'node evaluator/runner/prepare-bug.mjs' },
+  [`${PUBLIC}round.yml`]: { start: 'node evaluator/runner/prepare-bug.mjs', 'log-check': 'node evaluator/runner/log-check.mjs' },
   [TRIAL]: { generate: 'node evaluator/runner/model-trial.mjs', 'log-check': 'node evaluator/runner/trial-log-check.mjs' },
   [CHECK]: { check: 'node evaluator/runner/model-check.mjs' },
 };
@@ -247,16 +250,23 @@ export function checkScore({ path, text }) {
   return findings;
 }
 
-// A job "record" repeated later still has its old artifact: it must not replace a result stored in the meantime.
-export const KEEP_RESULT = 'if [[ -e "trials/$ROUND_ID/verdict.json" ]]; then echo "the round already has a result"; exit 0; fi';
-
-export function checkKeepsResult({ path, text }) {
+// The job record can write: it runs only store.mjs, which checks the artifact and never replaces a stored result
+// (tests/store.test.js); any other copying would go around it. log-check has the secrets, so it runs only its script, and it must
+// look also at a round that ended without tests.
+export function checkRecord({ path, text }) {
   if (path !== `${PUBLIC}round.yml`) return [];
-  const lines = jobsOf(text).find((job) => job.name === 'record').lines.map((line) => line.text);
-  const keep = lines.indexOf(KEEP_RESULT);
-  const copy = lines.findIndex((line) => line.startsWith('node ../evaluator/runner/store.mjs'));
-  // Any other copying would go around the check of store.mjs.
-  return keep !== -1 && keep < copy && !lines.some((line) => /^(cp|mv|rsync)\b/.test(line)) ? [] : [`${path} record: may replace a stored result`];
+  const findings = [];
+  const lines = jobNamed(text, 'record').lines.map((line) => line.text);
+  const programs = lines.filter((line) => /\b(node|npm|npx|bash)\s/.test(line));
+  if (programs.join() !== 'node ../evaluator/runner/store.mjs || code=1' || lines.some((line) => /^(cp|mv|rsync)\b/.test(line))) {
+    findings.push(`${path} record: runs something else than store.mjs`);
+  }
+  const logs = jobNamed(text, 'log-check');
+  if (scriptsOf(logs).join() !== WITH_SECRETS[path]['log-check']) findings.push(`${path} log-check: runs something else than its script`);
+  if (valueOf(logs.lines, 'needs') !== '[start, keep, measure, record]' || valueOf(logs.lines, 'if') !== "always() && needs.start.result != 'skipped'") {
+    findings.push(`${path} log-check: may leave out a log`);
+  }
+  return findings;
 }
 
 // A value put into a script by an expression would run as code.

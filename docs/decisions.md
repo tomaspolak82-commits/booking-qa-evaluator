@@ -221,3 +221,10 @@
 - **Proč:** Google žádnou odpověď 4xx ani 5xx neúčtuje (Gemini API, Billing, „Am I charged for failed, blocked, or canceled requests?“), OpenRouter neúčtuje odpověď, která skončila chybou (Zero Completion Insurance). Obojí přečteno 2026-12-20. Dřív výpadek zastavil kolo na stropu 2 USD za útratu, která nevznikla.
 - **Co to stojí, když je to špatně:** součet kola by byl nižší než skutečnost; výpadek omezí strop 30 volání a limity u OpenRouteru a Googlu.
 - **Přehodnotit:** když přehled útraty u služby ukáže cenu u odmítnutého volání.
+
+## 2026-12-20 Kontrola sestavení a startu chyb před testy
+
+- **Co:** (1) `measure` před prvním testem sestaví a spustí čistou aplikaci a pak chyby po jedné, dokud jedna neprojde. (2) Zkušební kolo jde stejnou cestou. (3) Sestavení s chybou, které nestihne 5 minut, a server, který do 90 sekund neodpoví, se počítají jako vada chyby, protože čistá aplikace těsně předtím prošla. (4) Chyba je `used`, až když s ní začne běh testů. (5) Limit jobu `measure` roste ze 115 na 145 minut.
+- **Proč:** (1) testy se nesmí opakovat (R8). Kdyby se vadná chyba ukázala až po čistém běhu, nešlo by kolo s nevyčerpanými pokusy zopakovat. (2) zkušební kolo tak levně ověří celou cestu. (4) do střídání oblastí se počítá jen změřená chyba (R14).
+- **Co to stojí, když je to špatně:** (1) dvě sestavení a dva starty navíc v každém kole, odhad jednotky minut, změří krok 9. (3) databáze spadlá mezi starty vyřadí dobré chyby; kolo pak skončí `invalid`, do skóre se nepočítá. (5) součet limitů jobů `start`, `keep`, `measure` a `record` je 230 minut, hlídač n8n čeká 240; zbývá 10 minut na čekání na stroj.
+- **Přehodnotit:** po kole nanečisto podle skutečných minut.

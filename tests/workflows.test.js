@@ -9,7 +9,7 @@ import limits from '../config/limits.json' with { type: 'json' };
 import {
   PUBLIC, PRIVATE, OWNER, checkPermissions, checkCheckouts, PUSH, checkPushes, checkPin, checkMeasureIsolated, checkStart,
   checkKeep, TRIAL, CHECK, SCORE, jobNamed, WITH_SECRETS, checkSecrets, checkTrialGenerate, checkTrialBuild, KEEP_TRIAL,
-  checkTrialRecord, checkModelCheck, checkScore, KEEP_RESULT, checkKeepsResult, checkScripts, checkActions, checkTrigger,
+  checkTrialRecord, checkModelCheck, checkScore, checkRecord, checkScripts, checkActions, checkTrigger,
 } from './fixtures/workflow-checks.mjs';
 import { linesOf, block, jobsOf, stepsOf, valueOf } from './fixtures/workflow-yaml.mjs';
 
@@ -32,7 +32,7 @@ const score = files.find((f) => f.path === SCORE);
 const ci = files.find((f) => f.path === `${PUBLIC}ci.yml`);
 
 test('the round workflows are read the way the checks expect', () => {
-  assert.deepEqual(jobsOf(called.text).map((j) => [j.name, stepsOf(j).length]), [['start', 11], ['keep', 6], ['measure', 6], ['record', 6], ['log-check', 4]]);
+  assert.deepEqual(jobsOf(called.text).map((j) => [j.name, stepsOf(j).length]), [['start', 11], ['keep', 6], ['measure', 7], ['record', 6], ['log-check', 5]]);
   assert.deepEqual(jobsOf(caller.text).map((j) => j.name), ['round']);
   assert.deepEqual(jobsOf(trial.text).map((j) => [j.name, stepsOf(j).length]), [['generate', 10], ['build', 7], ['record', 7], ['log-check', 5]]);
   assert.deepEqual(jobsOf(trialCaller.text).map((j) => j.name), ['trial']);
@@ -61,7 +61,7 @@ test('a trial is stored by a job without code of the app and never replaced', ()
 test('the check of the models sees nothing but its script', () => assert.deepEqual(files.flatMap(checkModelCheck), []));
 test('the score reads only one stored trial', () => assert.deepEqual(files.flatMap(checkScore), []));
 test('actions are only the known ones at a full commit', () => assert.deepEqual(files.flatMap(checkActions), []));
-test('a stored result of a round is never replaced', () => assert.deepEqual(files.flatMap(checkKeepsResult), []));
+test('a round is stored only by store.mjs and its logs are always checked', () => assert.deepEqual(files.flatMap(checkRecord), []));
 test('inputs never get into the text of a script', () => assert.deepEqual(files.flatMap(checkScripts), []));
 test('shared workflows start only by workflow_call', () => assert.deepEqual(files.flatMap(checkTrigger), []));
 
@@ -120,11 +120,17 @@ const PLANTED = [
   ['private repository by an expression', checkMeasureIsolated, called, MEASURED_APP, MEASURED_APP.replace(`${OWNER}/massage-booking`, '${{ github.repository }}')],
   ['code of the suite in the job start', checkStart, called, 'run: node evaluator/runner/start.mjs', 'run: node suite/scripts/lib/config.mjs'],
   ['private repository by its name', checkMeasureIsolated, called, MEASURED_APP, MEASURED_APP.replace('massage-booking', 'booking-qa-evaluator-runs')],
-  ['record without the check of a stored result', checkKeepsResult, called, KEEP_RESULT, 'true'],
+  ['the app built in the job that stores the round', checkRecord, called, 'node ../evaluator/runner/store.mjs', 'npm ci && node ../evaluator/runner/store.mjs'],
+  ['another script with the secrets in the check of the logs', checkRecord, called, 'node evaluator/runner/log-check.mjs', 'node evaluator/runner/round.mjs'],
+  ['no check of the logs after a round without tests', checkRecord, called, "always() && needs.start.result != 'skipped'", "always() && needs.measure.result != 'skipped'"],
+  ['the log of the job that keeps the bugs left out', checkRecord, called, 'needs: [start, keep, measure, record]', 'needs: [start, measure, record]'],
+  ['the reasons of the bugs in the measuring job', checkMeasureIsolated, called, 'name: candidates\n          path: candidates', 'name: prepared\n          path: candidates'],
+  ['a key in the measuring job', checkSecrets, called, 'CANDIDATES_FILE: ${{ github.workspace }}/candidates/candidates.json', 'KEY: ${{ secrets.GEMINI_API_KEY }}'],
   ['push from the measuring job', checkPushes, called, 'run: node evaluator/runner/round.mjs', 'run: git -C suite push'],
   ['push to another address', checkPushes, called, PUSH, `git push https://github.com/${OWNER}/massage-booking`],
   ['writing by curl', checkPushes, called, 'code=0', 'curl -X PUT https://api.github.com/repos/x/y/contents/z'],
-  ['copying the artifact without the check', checkKeepsResult, called, 'node ../evaluator/runner/store.mjs', 'cp -R ../out/. "trials/$ROUND_ID/"'],
+  ['copying the artifact without the check', checkRecord, called, 'code=0\n          node ../evaluator/runner/store.mjs',
+    'cp -R ../out/. "trials/$ROUND_ID/"\n          node ../evaluator/runner/store.mjs'],
   ['an action at a tag', checkActions, called, /actions\/checkout@\w{40} # v[\d.]+/, 'actions/checkout@v7'],
   ['another action', checkActions, called, 'uses: actions/setup-node@', 'uses: actions/github-script@'],
   ['another evaluator_commit than the pin', checkPin, caller, /evaluator_commit: \w{40}/, `evaluator_commit: ${'0'.repeat(40)}`],

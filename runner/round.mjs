@@ -1,23 +1,27 @@
-// One round in GitHub Actions (docs/architecture.md, "Kolo v Actions"): preparation, core tests on the clean app, the
-// bug, core tests again, verdict. Only the trial mode exists so far; its bug is config/trial-bug.json.
-// Writes everything to the folder `out`; the job record stores it in trials/<id>/ of the private repository. A round that
-// already has a result does not get here (start.mjs).
+// The measurement of one round in GitHub Actions (docs/architecture.md, "Kolo v Actions"): preparation, the first bug with which
+// the app builds and starts, core tests on the clean app, the bug, core tests again, verdict. The bugs come from the job start; a
+// trial round has the public one of config/trial-bug.json. Writes everything to the folder `out`; the job record stores it in the
+// private repository. A round that already has a result does not get here (start.mjs).
 import { randomBytes } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import allAreas from '../config/areas.json' with { type: 'json' };
+import limits from '../config/limits.json' with { type: 'json' };
 import trialBug from '../config/trial-bug.json' with { type: 'json' };
 import { applyBug } from '../src/apply-bug.js';
 import { buildSummary, summaryProblems } from '../src/public-summary.js';
 import { checkInputs } from '../src/round-inputs.js';
 import { UNFINISHED_ROUND, isGreen, roundVerdict } from '../src/verdict.js';
+import { chooseBug, isUp } from './app-check.mjs';
 import { run } from './exec.mjs';
 import { guard, logStep } from './log.mjs';
 
-const AREA = 'trial';
+// What candidates.json says (runner/prepare-bug.mjs, buildable), for a trial round: one bug and no attempt left.
+const TRIAL = { area: 'trial', attemptsUsed: limits.attempts, costUsd: 0, minutes: 0, candidates: [{ number: 1, ...trialBug }] };
 
 // A run over its limit is stopped. The core takes about 6 minutes; with a bug that breaks every page each of its 148
 // tests may wait its whole 30 seconds, and such a bug must still end as caught. timeout-minutes of the job measure is
-// the sum plus time for the preparation (tests/round.test.js).
+// the sum plus time for the preparation and the check of the bugs (tests/round.test.js).
 export const LIMIT_MINUTES = { baseline: 20, mutant: 80 };
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
@@ -25,7 +29,7 @@ const writeJson = (file, value) => writeFileSync(file, `${JSON.stringify(value, 
 
 // Prepares the suite, the app and the database with the scripts of the suite. Returns the name of the step that
 // failed, or null. No test has run yet, so a failed preparation may be repeated.
-async function prepare({ exec, suite, logs, databaseEnv }) {
+async function prepare({ exec, suite, logs, databaseEnv, candidates }) {
   const app = join(suite, 'app_src');
   const retry = 'scripts/ci/retry.sh';
   const setupLog = join(logs, 'setup.log');
@@ -44,11 +48,11 @@ async function prepare({ exec, suite, logs, databaseEnv }) {
     if (code !== 0) return step;
   }
   try {
-    applyBug(readFileSync(join(app, trialBug.file), 'utf8'), trialBug);
+    for (const bug of candidates) applyBug(readFileSync(join(app, bug.file), 'utf8'), bug);
   } catch (error) {
     writeFileSync(setupLog, `${error.stack}\n`, { flag: 'a' });
-    logStep('trial_bug', 'failed');
-    return 'trial_bug';
+    logStep('bug_text', 'failed');
+    return 'bug_text';
   }
   return null;
 }
@@ -88,23 +92,25 @@ async function runCore(name, { exec, suite, out, logs, env }) {
   return { status, tests, reportErrors: summary.reportErrors };
 }
 
-async function measure(context) {
+// bug: the one to measure, onUsed: called right before the tests run with it.
+async function measure({ bug, onUsed, ...context }) {
   const { suite, databaseEnv } = context;
   const baseline = await runCore('baseline', { ...context, env: databaseEnv });
   if (!isGreen(baseline.status)) return roundVerdict({ baseline, mutant: null });
-  const file = join(suite, 'app_src', trialBug.file);
-  writeFileSync(file, applyBug(readFileSync(file, 'utf8'), trialBug));
+  const file = join(suite, 'app_src', bug.file);
+  writeFileSync(file, applyBug(readFileSync(file, 'utf8'), bug));
+  onUsed();
   const mutant = await runCore('mutant', { ...context, env: { ...databaseEnv, QA_ALLOW_DIRTY_APP: '1' } });
   return roundVerdict({ baseline, mutant });
 }
 
-// inputs: { roundId, attempt, suiteCommit, mode } as texts; paths: { suite, out };
-// exec: run of exec.mjs; now: time in milliseconds. Returns the exit code.
-export async function runRound({ inputs, paths, exec, now }) {
+// inputs: { roundId, attempt, suiteCommit, mode } as texts; paths: { suite, out, candidates }, the last is a file;
+// exec: run of exec.mjs; isUp: see app-check.mjs; now: time in milliseconds. Returns the exit code.
+export async function runRound({ inputs, paths, exec, isUp, wait, now }) {
   const { roundId, attempt, suiteCommit, mode } = checkInputs(inputs);
-  // The bugs made by the models are not measured yet; with the trial bug such a round would give a false result.
-  if (mode !== 'trial') throw new Error('invalid input: only the mode trial can be measured');
   const { suite, out } = paths;
+  const { area, attemptsUsed, costUsd, minutes: minutesBefore, candidates } = mode === 'trial' ? TRIAL : readJson(paths.candidates);
+  const areas = mode === 'trial' ? [TRIAL.area] : allAreas.map(({ id }) => id);
   const start = now();
 
   const logs = join(out, 'logs');
@@ -112,42 +118,64 @@ export async function runRound({ inputs, paths, exec, now }) {
   const databaseEnv = { ...process.env, PGPASSWORD: randomBytes(24).toString('hex') };
   const context = { exec, suite, out, logs, databaseEnv };
 
-  const failedStep = await prepare(context);
-  if (failedStep !== null) {
+  // No test has run: the round has no result and may run again.
+  const endWithoutResult = (step) => {
     mkdirSync(join(out, 'attempts'), { recursive: true });
-    writeJson(join(out, 'attempts', `${attempt}.json`), { state: 'infra_fail', step: failedStep });
+    writeJson(join(out, 'attempts', `${attempt}.json`), { state: 'infra_fail', step });
     logStep('round', 'preparation_failed');
     return 1;
-  }
+  };
+
+  const failedStep = await prepare({ ...context, candidates });
+  if (failedStep !== null) return endWithoutResult(failedStep);
 
   const suiteDate = readFileSync(join(logs, 'suite-date.log'), 'utf8').trim();
-  const minutesSoFar = () => (now() - start) / 60_000;
+  const minutesSoFar = () => minutesBefore + (now() - start) / 60_000;
   // Writes summary.json, or leaves none when the summary does not pass the check (A4). Returns the problems.
   const writeSummary = (state, minutes) => {
     const file = join(out, 'summary.json');
     const summary = buildSummary({
       round: roundId,
       date: new Date(start).toISOString().slice(0, 10),
-      area: AREA,
+      area,
       suiteCommit,
       suiteDate,
       state,
-      costUsd: 0,
+      costUsd,
       minutes: Math.round(minutes * 10) / 10,
     });
-    const problems = summaryProblems(summary, { areas: [AREA] });
+    const problems = summaryProblems(summary, { areas });
     if (problems.length > 0) rmSync(file, { force: true });
     else writeJson(file, summary);
     return problems;
   };
 
+  // Which bug was used and which ones failed (src/round-bugs.js).
+  const bugs = { used: null, failed: [] };
+  const saveBugs = (change) => writeJson(join(out, 'bugs.json'), Object.assign(bugs, change));
+  saveBugs({});
+  const serverEnv = {
+    ...databaseEnv,
+    DATABASE_URL: `postgres://postgres:${databaseEnv.PGPASSWORD}@127.0.0.1:5432/postgres`,
+    ALTCHA_HMAC_KEY: randomBytes(32).toString('hex'),
+  };
+  const { bug, state, step } = await chooseBug({
+    candidates, attemptsLeft: attemptsUsed < limits.attempts, app: join(suite, 'app_src'), env: databaseEnv, serverEnv,
+    logFile: join(logs, 'app-check.log'), exec, isUp, wait, save: (failed) => saveBugs({ failed }),
+  });
+  if (step) return endWithoutResult(step);
+
   // From here on the round must end with a verdict and a summary, even after a crash: without a verdict it would run
   // again and repeat the tests (R8), without a summary n8n would not know that it ended. Both are written first for the
   // case that GitHub kills this process; the real ones replace them. The minutes are the most the round can still
   // take, so the budget never counts less than was spent. Problems of this summary come up again at the end.
-  writeSummary(UNFINISHED_ROUND.state, minutesSoFar() + LIMIT_MINUTES.baseline + LIMIT_MINUTES.mutant);
-  writeJson(join(out, 'verdict.json'), UNFINISHED_ROUND);
-  const measured = await guard(() => measure(context), join(logs, 'error.log'));
+  let measured = { state, caughtBy: [] };
+  if (bug) {
+    writeSummary(UNFINISHED_ROUND.state, minutesSoFar() + LIMIT_MINUTES.baseline + LIMIT_MINUTES.mutant);
+    writeJson(join(out, 'verdict.json'), UNFINISHED_ROUND);
+    const onUsed = () => saveBugs({ used: bug.number });
+    measured = await guard(() => measure({ ...context, bug, onUsed }), join(logs, 'error.log'));
+  }
   const crashed = measured === 1;
   let verdict = crashed ? UNFINISHED_ROUND : measured;
 
@@ -164,14 +192,16 @@ export async function runRound({ inputs, paths, exec, now }) {
 }
 
 if (import.meta.main) {
-  const { ROUND_ID, ATTEMPT, SUITE_COMMIT, MODE, SUITE_DIR, OUT_DIR } = process.env;
+  const { ROUND_ID, ATTEMPT, SUITE_COMMIT, MODE, SUITE_DIR, OUT_DIR, CANDIDATES_FILE } = process.env;
   mkdirSync(OUT_DIR, { recursive: true });
   process.exitCode = await guard(
     () =>
       runRound({
         inputs: { roundId: ROUND_ID, attempt: ATTEMPT, suiteCommit: SUITE_COMMIT, mode: MODE },
-        paths: { suite: SUITE_DIR, out: OUT_DIR },
+        paths: { suite: SUITE_DIR, out: OUT_DIR, candidates: CANDIDATES_FILE },
         exec: run,
+        isUp,
+        wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
         now: Date.now,
       }),
     join(OUT_DIR, 'error.log'),

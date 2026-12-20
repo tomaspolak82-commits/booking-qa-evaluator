@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MARKER, checkRun, countMarker } from '../runner/log-check.mjs';
+import { MARKER, checkRun, countMarker, roundCheck } from '../runner/log-check.mjs';
 
 const job = (id, name, conclusion = 'success') => ({ id, name, conclusion });
 
 // logs: id of a job → text, or a list of answers for repeated downloads (null = 404).
-async function check(jobs, logs, { listStatus = 200 } = {}) {
+async function check(jobs, logs, { listStatus = 200, prepared = null, measured = true, hidden = [] } = {}) {
   const urls = [];
   const fetch = async (url) => {
     urls.push(url);
@@ -14,7 +14,7 @@ async function check(jobs, logs, { listStatus = 200 } = {}) {
     const answer = Array.isArray(logs[id]) ? logs[id].shift() : logs[id];
     return typeof answer === 'string' ? new Response(answer) : new Response('', { status: 404 });
   };
-  const code = await checkRun({ api: 'https://api.test', repo: 'o/r', runId: '7', token: 't', fetch, wait: async () => {} });
+  const code = await checkRun({ api: 'https://api.test', repo: 'o/r', runId: '7', token: 't', fetch, wait: async () => {}, ...roundCheck({ prepared, measured, hidden }) });
   return { code, urls };
 }
 
@@ -26,31 +26,59 @@ test('countMarker counts every occurrence', () => {
 });
 
 test('clean logs of the jobs pass, other jobs are not read', async () => {
-  const jobs = [job(1, 'round / measure'), job(2, 'round / record'), job(3, 'round / log-check', null), job(4, 'round / start')];
-  const { code, urls } = await check(jobs, { 1: 'round: caught', 2: 'stored', 4: 'start: ok' });
+  const jobs = [job(1, 'round / measure'), job(2, 'round / record'), job(3, 'round / log-check', null), job(4, 'round / start'), job(5, 'round / keep')];
+  const { code, urls } = await check(jobs, { 1: 'round: caught', 2: 'stored', 4: 'start: ok', 5: 'keep: ok' });
   assert.equal(code, 0);
-  assert.equal(urls.length, 4);
+  assert.equal(urls.length, 5);
 });
 
 test('a marker in any log fails the check', async () => {
-  const jobs = [job(1, 'round / measure'), job(2, 'round / record')];
-  assert.equal((await check(jobs, { 1: MARKER, 2: 'x' })).code, 1);
-  assert.equal((await check(jobs, { 1: 'x', 2: MARKER })).code, 1);
-  assert.equal((await check([...jobs, job(3, 'round / start')], { 1: 'x', 2: 'x', 3: MARKER })).code, 1);
+  const jobs = ['start', 'keep', 'measure', 'record'].map((name, i) => job(i + 1, `round / ${name}`));
+  for (const id of [1, 2, 3, 4]) assert.equal((await check(jobs, { 1: 'x', 2: 'x', 3: 'x', 4: 'x', [id]: MARKER })).code, 1);
+});
+
+test('R4: a text of a bug, its rationale, the prompt or a key in a log fails the check, only a count is printed', async (t) => {
+  const rationale = { change: 'the planted change', situation: 'the planted situation', consequence: 'the planted consequence' };
+  const mutant = { file: 'src/garden.ts', original: 'return days > 3;', replacement: '{\n  return days > "planted";\n}', rationale };
+  // Also a bug that was rejected: it was made and stays secret.
+  const options = { prepared: { candidates: [{ state: 'rejected', mutant }] }, hidden: ['the planted prompt', 'planted-key-1', undefined] };
+  const jobs = [job(1, 'round / start'), job(2, 'round / measure')];
+  const printed = [];
+  t.mock.method(process.stdout, 'write', (text) => printed.push(text));
+  const codes = [];
+  const planted = [
+    ...Object.values(rationale), '2026-12-20T09:00:00Z   return days > "planted";', JSON.stringify(mutant.replacement), 'the planted prompt', 'planted-key-1',
+  ];
+  for (const text of planted) codes.push((await check(jobs, { 1: 'start: ok', 2: `a line\n${text}\n` }, options)).code);
+  const clean = (await check(jobs, { 1: 'start: ok', 2: 'round: caught {' }, options)).code;
+  t.mock.restoreAll();
+  assert.deepEqual([codes, clean], [planted.map(() => 1), 0]);
+  const lines = printed.filter((text) => text.startsWith('log-check'));
+  assert.equal(lines.length, planted.length + 1);
+  for (const line of lines) assert.match(line, /^log-check: done logs=2 markers=\d+\n$/);
+});
+
+test('a round that ended before the tests is checked without the job measure', async () => {
+  const jobs = [job(1, 'round / start', 'failure'), job(2, 'round / keep'), job(3, 'round / measure', 'skipped')];
+  assert.equal((await check(jobs, { 1: 'prepare: config_error', 2: 'keep: ok' }, { measured: false })).code, 0);
+  assert.equal((await check(jobs, { 1: MARKER, 2: 'keep: ok' }, { measured: false })).code, 1);
+  await assert.rejects(check(jobs, { 1: 'x', 2: 'x' }), /measure/);
 });
 
 test('a skipped job record has no log and is left out', async () => {
-  const { code } = await check([job(1, 'round / measure'), job(2, 'round / record', 'skipped')], { 1: 'round: skipped' });
+  const { code } = await check([job(1, 'round / measure'), job(2, 'round / record', 'skipped'), job(3, 'round / start')], { 1: 'round: skipped', 3: 'x' });
   assert.equal(code, 0);
 });
 
 test('a log that is ready later is read again', async () => {
-  assert.equal((await check([job(1, 'measure')], { 1: [null, '', 'text'] })).code, 0);
+  assert.equal((await check([job(1, 'measure'), job(2, 'start')], { 1: [null, '', 'text'], 2: 'x' })).code, 0);
 });
 
 test('what cannot be read is an error, not zero markers', async () => {
-  await assert.rejects(check([job(2, 'round / record')], { 2: 'x' }), /measure/);
-  await assert.rejects(check([job(1, 'round / measure')], {}), /404/);
-  await assert.rejects(check([job(1, 'round / measure')], { 1: '' }), /nothing to read/);
+  await assert.rejects(check([job(1, 'round / start'), job(2, 'round / record')], { 1: 'x', 2: 'x' }), /measure/);
+  await assert.rejects(check([job(1, 'round / measure')], { 1: 'x' }), /start/);
+  const jobs = [job(1, 'round / start'), job(2, 'round / measure')];
+  await assert.rejects(check(jobs, { 1: 'x' }), /404/);
+  await assert.rejects(check(jobs, { 1: 'x', 2: '' }), /nothing to read/);
   await assert.rejects(check([], {}, { listStatus: 403 }), /403/);
 });

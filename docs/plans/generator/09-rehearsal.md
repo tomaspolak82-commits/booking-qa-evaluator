@@ -3,16 +3,18 @@
 **Cíl:** celá cesta s vymyšlenou chybou proběhla v GitHub Actions.
 **Plní:** P3, P4, P12 (útrata); pravidla R4, R14, R15, R19, R21.
 **Soubory:** podle nálezů; `README.md` (stav), `docs/spec.md` sekce 8 (minuty a útrata).
-**Přebírá:** režim `rehearsal` z kroků 7 a 8.
+**Přebírá:** režim `rehearsal` z kroků 7 a 8; záznam kola v `rehearsals/<id>/` (`round.json`, `verdict.json`, `summary.json`, `prepared.json`, `logs/`), který session nečte (A11). V logu jobu `measure` jsou jen řádky `clean build`, `clean start`, `bug build`, `bug start`, `baseline`, `mutant`, `round` se stavem, sekundami a minutami; u `record` a `log-check` počty.
 **Předává:** změřené minuty a cenu kola pro rozpočet v části 3.
 
 ## Postup
 - [ ] Volající `runs-repo/.github/workflows/round.yml`: nový pin, předání tří tajných údajů jménem (jako v `model-trial.yml`) a volba `rehearsal`; všechno naráz, starý pin klíče nezná. Skupina souběhu `round` už je v obou volajících souborech, do soukromého repa se musí dostat s nimi.
+- [ ] Pořadí: commit volajícího souboru tady → Tomáš „pushni“ veřejné repo → pin na pushnutý commit → soukromé repo (jen `.github/`) → Tomáš spustí kolo. Pin musí být commit, který už na GitHubu je.
+- [ ] Nejdřív kolo `trial`: bez modelů a bez ceny ověří sestavení a start skutečné aplikace, oba běhy, zápis a `log-check`. Teprve pak `rehearsal`.
 - [ ] První kolo nanečisto musí mít číslo 1: jen v něm smí chybět `ledger.json`.
 - [ ] Session čte logy kola, až když `log-check` skončí bez nálezu; jinak se zastaví a řekne to Tomášovi.
+- [ ] Přerušení: druhé kolo zrušit, až v logu skončí job `keep` a než se v `measure` objeví `baseline`; pak ho spustit znovu se stejným číslem a `attempt` 2. V logu `start` má být `prepare: ready` a stejné `calls` i `cost` jako v prvním pokusu.
+- [ ] Minuty: z přehledu jobů opsat dobu všech pěti, porovnat s odhadem 20 účtovaných minut a se součtem limitů 230 minut proti hlídači 240 (`docs/decisions.md`, „Kontrola sestavení a startu chyb před testy“).
 - [ ] Jednostránková ukázka výsledku bez obsahu chyby: co se měřilo, počet testů, čistý běh, běh s chybou, verdikt, cena a čas. Posoudí Tomáš a ideálně člověk mimo projekt: řekne vlastními slovy, co se změřilo.
-
-(zbytek doplnit při uzavření kroku 8)
 
 ## Hotovo, když
 - [ ] Tomáš spustí kolo v režimu `rehearsal`; všechny joby `success`, stav `caught` nebo `not_caught`, `log-check` 0 nálezů
