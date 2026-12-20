@@ -278,3 +278,10 @@
 - **Proč:** hodnoty přenáší skript, takže nevznikne chyba při přepisu, a každé kolo se posuzuje podle stejných otázek. Workflow je oddělené, aby se měření během prvních 5 kol neměnilo: `round.yml` zůstává na pinu `7c8535c`.
 - **Mez:** posouzení vychází z návrhu AI, není na něm nezávislé. Podklady proto žádají i důvod proti a věci k samostatnému ověření. Každé kolo stojí o minutu Actions víc.
 - **Přehodnotit:** po 5 platných kolech.
+
+## 2026-12-20 Dokončení prvních 5 ostrých kol (Tomáš)
+
+- **Co:** (1) kola 3 až 5 spouští session evaluatoru jedno po druhém, další až po zeleném `log-check`, platném výsledku a kontrole měsíčních hranic; jinak se zastaví. (2) U prvního platného kola se k verdiktu (P5) porovnají připravené podklady a `rationale.md`, ne celá složka reportu. (3) README smí po 5 platných kolech uvést průběžný počet chycených chyb; skóre na stránce zůstává od 10 kol (R6).
+- **Proč:** (1) podmínky mezi koly jde ověřit skriptem. (2) podklady obsahují popis chyby, změnu kódu i výsledek, zbytek složky jsou strojové záznamy. (3) čtenář README uvidí skutečný výsledek dřív.
+- **Mez:** 5 kol je málo na závěr o kvalitě testů, README to u čísla musí říct.
+- **Přehodnotit:** u rozhodnutí po 5 platných kolech.

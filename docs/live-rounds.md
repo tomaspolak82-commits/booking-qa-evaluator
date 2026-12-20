@@ -1,6 +1,6 @@
 # Ruční ostrá kola
 
-Pro prvních 5 platných ostrých kol, než je převezme n8n. Všechno se dělá v prohlížeči v soukromém repu [booking-qa-evaluator-runs](https://github.com/tomaspolak82-commits/booking-qa-evaluator-runs). N je číslo kola, ostrá kola začínají číslem 1.
+Pro prvních 5 platných ostrých kol, než je převezme n8n. Kolo spouští člověk v prohlížeči, nebo s jeho souhlasem session evaluatoru přes `gh workflow run` (kola 3 až 5, Tomáš 2026-12-20). Všechno ostatní se dělá v soukromém repu [booking-qa-evaluator-runs](https://github.com/tomaspolak82-commits/booking-qa-evaluator-runs). N je číslo kola, ostrá kola začínají číslem 1.
 
 ## Spuštění
 
@@ -24,7 +24,7 @@ Stav (`state`) přečte session evaluatoru ze `status.json`, který po každém 
 
 | `state` | Platné kolo | Co dál |
 |---|---|---|
-| `caught`, `not_caught` | ano | Posouzení podle oddílu „Po každém kole“. U prvního platného kola projdi celý report (P5). Další kolo má číslo N+1. |
+| `caught`, `not_caught` | ano | Posouzení podle oddílu „Po každém kole“. U prvního platného kola porovnej i `rationale.md` s podklady (P5). Další kolo má číslo N+1. |
 | `invalid` | ne | Žádná ze tří chyb nevyhověla. Další kolo má číslo N+1. |
 | `infra_fail` | ne | Prostředí selhalo během testů. Další kolo má číslo N+1. |
 | `baseline_test_fail` | ne | Testy padají i bez chyby. Další kolo až po opravě v repu QA Suite, číslo N+1. |
