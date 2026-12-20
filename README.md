@@ -10,6 +10,14 @@ Proběhlo deset ostrých kol a testy chytily 8 z 10 chyb. Podrobnosti a meze jso
 
 **[Otevřít výsledky měření (GitHub Pages)](https://tomaspolak82-commits.github.io/booking-qa-evaluator/)**: srozumitelně i pro čtenáře mimo IT, jak kolo probíhá, výsledek každého kola, cena a co z čísel jde a nejde vyčíst.
 
+## Jeden projekt ve třech repozitářích
+
+| Část | Co to je | Vyzkoušet |
+|---|---|---|
+| [massage-booking](https://github.com/tomaspolak82-commits/massage-booking) | rezervační systém postavený s AI, aplikace pod testem | [nasazená ukázka](https://massage-booking-psi.vercel.app) |
+| [booking-qa-suite](https://github.com/tomaspolak82-commits/booking-qa-suite) | 861 automatických E2E testů v Playwrightu, které píšou AI agenti pod pevnými pravidly | [přehled výsledků testů](https://tomaspolak82-commits.github.io/booking-qa-suite/) |
+| **booking-qa-evaluator** (tady jste) | slepé měření, jestli testy najdou chybu, o které předem nevědí: zatím chytily 8 z 10 | [výsledky měření](https://tomaspolak82-commits.github.io/booking-qa-evaluator/) |
+
 ## Jak to funguje
 
 Představte si, že chcete vědět, jestli hlásiče požáru v budově opravdu fungují. Schválně tedy v jedné místnosti zakouříte a díváte se, jestli se některý ozve.
