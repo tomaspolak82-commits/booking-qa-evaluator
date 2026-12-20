@@ -18,7 +18,7 @@ Pořadí od 2026-12-20 (Tomáš): část 2 → část 6 → prvních 5 platných
 Zúženo 2026-12-20 po [druhém názoru](second-opinion-2026-12-20-structure.md), aby se před rozhodnutím po 5 kolech nestavělo nic navíc:
 
 - zákazy čtení výsledků ostrých kol: v tomto repu HOTOVO 2026-12-20 (včetně logů, `gh search`, `gh auth token`, `gh api graphql` a stažení přes `git`), zbývá sada, udělá ji její vlastní session (sada už blokuje každý příkaz se jménem `booking-qa-evaluator`, tedy i soukromé repo; doplnit jen, co tím neprojde)
-- volba `live` v `round.yml`: HOTOVO 2026-12-20 v `runs-repo/` s pinem `7c8535c`, zbývá uložit do soukromého repa
+- volba `live` v `round.yml`: HOTOVO 2026-12-20, v soukromém repu s pinem `7c8535c`
 - HOTOVO 2026-12-20, [live-rounds.md](live-rounds.md): jedna stránka návodu pro ruční kola: co dělat po kterém výsledku (stejné číslo kola, nebo nové), součet útraty a minut, po neúspěšném `log-check` další kolo nespouštět, kdo pozná vadný klíč jedné služby
 - HOTOVO 2026-12-20: `src/verdict.js`: test, který je jen v běhu s chybou, znamená `infra_fail`; je v pinu `7c8535c`
 - HOTOVO 2026-12-20: README: měří se jen jádro sady a slepota stojí na pravidlech pro agenty; krok 2 v `docs/architecture.md` mluví o sestavení, které dělá až `measure`
