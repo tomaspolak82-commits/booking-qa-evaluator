@@ -35,14 +35,15 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 7 | [Příprava chyby v kole](07-prepare-in-round.md) | test: opakované kolo použije stejnou chybu a nezaplatí novou; chyba je zapsaná dřív, než začnou testy | 6c | hotový |
 | 8 | [Měření s vyrobenou chybou](08-measure-generated.md) | test: rozbitá čistá aplikace není „neplatné“; po nesestavené chybě přijde na řadu další | 7 | hotový |
 | 9 | [Kolo nanečisto v Actions](09-rehearsal.md) | celé kolo s vymyšlenou chybou doběhne, log je čistý, útrata zapsaná | 6b, 8, Tomáš: „pushni“ a spuštění | hotový |
-| 10 | [Kontrola celku](10-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 9 | čeká |
+| 9a | [Kolo nanečisto s novou kontrolou](09a-rehearsal-new-check.md) | kolo nanečisto č. 3 doběhne s kontrolorem, který vidí celou oblast | 9, Tomáš: „pushni“ a spuštění | čeká na Tomáše |
+| 10 | [Kontrola celku](10-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 9a | rozdělaný |
 
 ## Předpoklady a otázky
 - **Dva modely přes OpenRouter (Tomáš schválil 2026-12-19).** Oba přes jeden klíč OpenRouteru se stropem 5 USD a měsíčním obnovením. Zálohy (Tomáš 2026-12-19): GPT Terra přes OpenRouter na kontrolu a Gemini API s vlastním klíčem pro výpadek OpenRouteru, krok 4b. Řady `~google/gemini-flash-latest` a `~deepseek/deepseek-flash-latest`, vždy nejnovější verze; v kolech se střídají tak, aby každá oblast dostala oba modely (krok 3); tentýž model proto může přijít i vícekrát za sebou.
 - **Data (Tomáš povolil výjimku 2026-12-19, jen pro tento projekt).** Pokyn a zdůvodnění chyb jsou interní text bez osobních údajů. Volání vždy s `provider.zdr: true`, `data_collection: "deny"` a `require_parameters: true`; DeepSeek jen u vyjmenovaných amerických poskytovatelů (`provider.only`), nikdy u firmy DeepSeek. Ověřeno 2026-12-19 v seznamu `https://openrouter.ai/api/v1/endpoints/zdr`; Google je v něm s výjimkou „safety retention“ (smí text uložit kvůli zneužití, netrénuje na něm). Stejnou výjimku má OpenAI u GPT Terra (Tomáš 2026-12-20).
 - **Druhá kontrola (bod 17):** chybu posuzuje vždy ten druhý model, ne ten, který ji vyrobil. Projde-li zkouškou jen jeden model, vyrábí chyby on a druhý dál jen kontroluje.
 - **Skóre:** modely se střídají od prvního ostrého kola, skóre je proto jedno společné a nepočítá se od nuly. Záznam kola nese název modelu.
-- **Cena (odhad):** 1,50 / 7,50 USD za milion tokenů u Gemini Flash, zhruba 0,10 až 0,60 USD u DeepSeeku (ceník OpenRouteru 2026-12-19), tedy asi 1 až 3 USD měsíčně; změří krok 5. K nákupu kreditu kartou se platí 5,5 %, nejméně 0,80 USD.
+- **Cena (odhad):** 1,50 / 7,50 USD za milion tokenů u Gemini Flash, zhruba 0,10 až 0,60 USD u DeepSeeku (ceník OpenRouteru 2026-12-19), tedy asi 1 až 3 USD měsíčně; změří krok 5.
 - **Útrata z odpovědi:** OpenRouter má vracet cenu v `usage.cost`; ověří krok 5. Když chybí, počítá se horní mez (R19).
 - **Minuty zkoušky modelů:** zkouška nepouští testy sady, chyby jen sestaví, všechny v jednom jobu s jednou přípravou (odhad 10 až 20 minut za 10 chyb, změří krok 5). Testy jádra se s vymyšlenou chybou pouštějí až v kroku 9.
 - **Minuty kola:** job navíc pro zápis chyby před testy, asi 20 účtovaných minut na kolo místo 19.

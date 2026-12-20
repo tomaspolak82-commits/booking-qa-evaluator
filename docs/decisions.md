@@ -113,7 +113,7 @@
 
 - **Co:** chyby vyrábějí střídavě Gemini 4 Hydrogen a DeepSeek V4.1 Flash, oba přes jeden klíč OpenRouteru se stropem 5 USD měsíčně; chybu vždy kontroluje ten druhý model. Nahrazuje samostatný klíč Googlu z 2026-12-18 a návrh „skóre po výměně modelu od nuly“ pro tyto dva modely. Tomáš pro tento projekt povolil výjimku z pravidla o datech: pokyn generátoru a zdůvodnění dřívějších chyb smějí přes OpenRouter k poskytovatelům, kteří na nich netrénují; DeepSeek jen u vyjmenovaných amerických poskytovatelů, nikdy u firmy DeepSeek. Výjimka je schválně jen tady, ne v globálních pravidlech (Tomáš 2026-12-19): OpenRouter posuzuje podle situace, v tomto projektu je schválený a znovu se na něj neptat. Spec se upraví v kroku 4 plánu `docs/plans/generator/`.
 - **Proč:** různé modely dělají různé chyby, měření je pestřejší; střídání od prvního ostrého kola dá jedno společné skóre; jeden klíč má pevný strop u dodavatele.
-- **Co to stojí, když je to špatně:** prostředník navíc, jehož výpadek zastaví oba modely; poplatek 5,5 % z nákupu kreditu kartou; Google smí text uložit kvůli kontrole zneužití.
+- **Co to stojí, když je to špatně:** prostředník navíc, jehož výpadek zastaví oba modely; Google smí text uložit kvůli kontrole zneužití.
 - **Přehodnotit:** když některý model neprojde zkouškou, když OpenRouter změní pravidla o datech, nebo když útrata přesáhne strop.
 
 ## 2026-12-19 Zkoušky generátoru slepé, artefakty se nestahují (změna A11)
