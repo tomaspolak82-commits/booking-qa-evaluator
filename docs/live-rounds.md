@@ -59,3 +59,11 @@ Na člověka zbývá posouzení platného kola (`caught`, `not_caught`):
 Klíč Gemini API se bez výpadku nepoužije, jeho vadu ukáže jen workflow Model check.
 
 Do podmínky „nejvýš 8 spuštěných“ ([roadmapa](roadmap.md)) se počítají čísla kol, ne pokusy.
+
+## Posouzení platných kol
+
+Zapisuje session evaluatoru podle bloku, který dodá člověk. Z tabulky se počítají první dvě podmínky pro rozhodnutí po 5 platných kolech ([roadmapa](roadmap.md)).
+
+| Kolo | Posouzeno | Stav | Chyba je reálná | Souhlas s výsledkem |
+|---|---|---|---|---|
+| 1 | 2026-12-20, Tomáš | `caught` | ano | ano |
