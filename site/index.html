@@ -148,11 +148,11 @@
       <h2 class="section__title" id="jak-title">Jak prověřujeme automatické testy</h2>
       <p class="section__lead">Do zkušební kopie aplikace schválně vložíme chybu a sledujeme, jestli ji automatické testy odhalí, i když o ní předem nevědí. Odborně se tomu říká mutační testování.</p>
       <ol class="steps">
-        <li class="card step"><h3 class="step__title">AI vymyslí chybu</h3><p>Jeden model umělé inteligence vymyslí chybu, jakou by mohl udělat programátor. Druhý ověří, že chyba opravdu změní, jak se aplikace chová.</p></li>
+        <li class="card step"><h3 class="step__title">AI vymyslí chybu</h3><p>Model Gemini Flash (Google) nebo DeepSeek Flash vymyslí chybu, jakou by mohl udělat programátor, a ten druhý ověří, že chyba opravdu změní, jak se aplikace chová. Testy píše Claude od jiné firmy, aby chyby a testy neměly stejná slepá místa.</p></li>
         <li class="card step"><h3 class="step__title">Nejdřív bez chyby</h3><p>148 testů automaticky proklikne kopii aplikace a zkontroluje její hlavní funkce. Musí projít všechny, jinak by pozdější selhání nic nedokazovalo.</p></li>
         <li class="card step"><h3 class="step__title">Stejné testy s chybou</h3><p>Do kopie vložíme chybu a spustíme stejné testy znovu. Skutečných zákazníků ani jejich dat se to nedotkne.</p></li>
         <li class="card step"><h3 class="step__title">Chycená, nebo unikla</h3><p>Selže-li aspoň jeden test, který předtím prošel, testy chybu chytily. Projdou-li všechny, chyba jim unikla: v ostrém provozu by prošla bez varování.</p></li>
-        <li class="card step"><h3 class="step__title">Výsledek posoudí člověk</h3><p>Autor projektu u každého kola posoudí, jestli by taková chyba mohla skutečně vzniknout a jestli s výsledkem souhlasí.</p></li>
+        <li class="card step"><h3 class="step__title">Výsledek posoudí člověk</h3><p>Posudek kola navrhne ChatGPT a autor projektu rozhodne, jestli by taková chyba mohla skutečně vzniknout a jestli s výsledkem souhlasí.</p></li>
       </ol>
     </section>
 
