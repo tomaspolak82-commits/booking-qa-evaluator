@@ -18,6 +18,17 @@
       "Bash(gh api *booking-qa-evaluator-runs/actions/artifacts*)",
       "Bash(gh api *booking-qa-evaluator-runs/actions/runs/*/artifacts*)",
       "Bash(gh run download *)",
+      "Bash(gh *booking-qa-evaluator-runs*--log*)",
+      "Bash(gh *--log*booking-qa-evaluator-runs*)",
+      "Bash(gh api *booking-qa-evaluator-runs/actions/*/logs*)",
+      "Bash(gh api *graphql*)",
+      "Bash(gh search *)",
+      "Bash(gh auth token*)",
+      "Bash(gh auth status *-t*)",
+      "Bash(git *fetch*booking-qa-evaluator-runs*)",
+      "Bash(git *pull*booking-qa-evaluator-runs*)",
+      "Bash(git *remote*booking-qa-evaluator-runs*)",
+      "Bash(git *archive*booking-qa-evaluator-runs*)",
       "PowerShell(gh api *booking-qa-evaluator-runs/contents/rounds*)",
       "PowerShell(gh api *booking-qa-evaluator-runs/contents/ledger.json*)",
       "PowerShell(gh api *booking-qa-evaluator-runs/contents/summaries*)",
@@ -34,7 +45,18 @@
       "PowerShell(gh api *booking-qa-evaluator-runs/zipball*)",
       "PowerShell(gh api *booking-qa-evaluator-runs/actions/artifacts*)",
       "PowerShell(gh api *booking-qa-evaluator-runs/actions/runs/*/artifacts*)",
-      "PowerShell(gh run download *)"
+      "PowerShell(gh run download *)",
+      "PowerShell(gh *booking-qa-evaluator-runs*--log*)",
+      "PowerShell(gh *--log*booking-qa-evaluator-runs*)",
+      "PowerShell(gh api *booking-qa-evaluator-runs/actions/*/logs*)",
+      "PowerShell(gh api *graphql*)",
+      "PowerShell(gh search *)",
+      "PowerShell(gh auth token*)",
+      "PowerShell(gh auth status *-t*)",
+      "PowerShell(git *fetch*booking-qa-evaluator-runs*)",
+      "PowerShell(git *pull*booking-qa-evaluator-runs*)",
+      "PowerShell(git *remote*booking-qa-evaluator-runs*)",
+      "PowerShell(git *archive*booking-qa-evaluator-runs*)"
     ]
   }
 }

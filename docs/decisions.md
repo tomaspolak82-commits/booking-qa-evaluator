@@ -264,3 +264,10 @@
 - **Proč:** podmínky zapsané předem nejde přizpůsobit tomu, jak výsledek vyjde. Nízký počet chycených chyb není vada měření, ale zpráva o testech: hledá se příčina a testy se upraví.
 - **Mez:** testy se upravují podle oblasti a výběru jádra, ne podle konkrétní chyby. Session, která testy píše, obsah chyb nedostane, jinak další kola nejsou slepá.
 - **Přehodnotit:** když po 8 spuštěných kolech nebude 5 platných.
+
+## 2026-12-20 Session evaluatoru nečte logy běhů
+
+- **Co:** zákazy v `.claude/settings.json` nově platí i pro logy běhů soukromého repa, `gh search`, `gh auth token`, `gh api graphql` a stažení soukromého repa přes `git`. Výsledky a časy jobů session číst smí. Mění A11, která logy dovolovala.
+- **Proč:** když `log-check` najde únik, text chyby je právě v logu. Pravidlo nerozliší ostré kolo od zkušebního, proto platí pro všechny běhy.
+- **Co to stojí, když je to špatně:** spadlé kolo se hledá hůř, řádky z logu musí předat Tomáš.
+- **Přehodnotit:** když kvůli tomu některou závadu nepůjde najít.

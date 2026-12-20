@@ -26,6 +26,20 @@ const PATTERNS = [
   'gh api *booking-qa-evaluator-runs/actions/runs/*/artifacts*',
   // For every repository: the command may name it only behind a switch.
   'gh run download *',
+  // Logs of the runs: a leak that log-check finds would be there. The switch may be before or after the repository.
+  'gh *booking-qa-evaluator-runs*--log*',
+  'gh *--log*booking-qa-evaluator-runs*',
+  'gh api *booking-qa-evaluator-runs/actions/*/logs*',
+  // Ways around the paths above, for every repository: no session here needs them.
+  'gh api *graphql*',
+  'gh search *',
+  'gh auth token*',
+  'gh auth status *-t*',
+  // The content of the repository by git without a clone.
+  'git *fetch*booking-qa-evaluator-runs*',
+  'git *pull*booking-qa-evaluator-runs*',
+  'git *remote*booking-qa-evaluator-runs*',
+  'git *archive*booking-qa-evaluator-runs*',
 ];
 
 test('.claude/settings.json is valid JSON with a deny list', () => {
