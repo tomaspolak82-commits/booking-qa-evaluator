@@ -20,7 +20,7 @@ Zúženo 2026-12-20 po [druhém názoru](second-opinion-2026-12-20-structure.md)
 - zákazy čtení výsledků ostrých kol v tomto repu i v sadě (sada už blokuje každý příkaz se jménem `booking-qa-evaluator`, tedy i soukromé repo; doplnit jen, co tím neprojde)
 - volba `live` v `round.yml`
 - jedna stránka návodu pro ruční kola: co dělat po kterém výsledku (stejné číslo kola, nebo nové), součet útraty a minut, po neúspěšném `log-check` další kolo nespouštět, kdo pozná vadný klíč jedné služby
-- `src/verdict.js`: test, který je jen v běhu s chybou, znamená `infra_fail`; dnes se ignoruje
+- HOTOVO 2026-12-20: `src/verdict.js`: test, který je jen v běhu s chybou, znamená `infra_fail`; do kola se dostane až s dalším pinem
 - README: měří se jen jádro sady a slepota stojí na pravidlech pro agenty; krok 2 v `docs/architecture.md` mluví o sestavení, které dělá až `measure`
 
 Počká: `leak-check.mjs` (až s veřejnou stránkou, logy hlídá `log-check`), `scripts/`, README soukromého repa, zákaz čtení běhů n8n.

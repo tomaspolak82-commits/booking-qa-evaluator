@@ -65,6 +65,15 @@ test('only ok and known_bug allow the run with the bug', () => {
   assert.deepEqual(statuses.filter(isGreen), ['ok', 'known_bug']);
 });
 
+test('a test that is only in the run with the bug is infra_fail, the two runs are not comparable', () => {
+  for (const status of ['passed', 'failed']) {
+    for (const a of ['passed', 'failed']) {
+      const mutant = run('test_fail', [t('a', a), t('b', 'passed'), t('c', status)]);
+      assert.deepEqual(roundVerdict({ baseline: green, mutant }), { state: 'infra_fail', caughtBy: [] });
+    }
+  }
+});
+
 test('an interrupted mutant run is infra_fail, even when another test failed', () => {
   const mutants = [
     run('test_fail', [t('a', 'failed')]),

@@ -101,7 +101,10 @@ export function roundVerdict({ baseline, mutant }) {
   const incomplete = baseline.tests.some(
     ({ id }) => !statusOnMutant.has(id) || UNFINISHED.includes(statusOnMutant.get(id)),
   );
-  if (incomplete || brokenByEnvironment(mutant)) return without('infra_fail');
+  // A test that only the run with the bug has means the two runs are not comparable.
+  const idsOnBaseline = new Set(baseline.tests.map((t) => t.id));
+  const extra = mutant.tests.some(({ id }) => !idsOnBaseline.has(id));
+  if (incomplete || extra || brokenByEnvironment(mutant)) return without('infra_fail');
 
   const caughtBy = baseline.tests
     .filter((t) => t.status === 'passed' && t.expectedStatus === 'passed' && FAILED.includes(statusOnMutant.get(t.id)))
