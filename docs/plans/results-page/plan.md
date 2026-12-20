@@ -26,8 +26,8 @@
 2. Vpravo (na telefonu pod tím) dvě vrstvy zjednodušené obrazovky rezervací. Obsahuje 13 částí aplikace (`config/areas.json`, veřejné názvy).
 3. Po načtení se jednou přehraje poslední platné kolo, asi 5 vteřin: vrstvy se oddělí → popisky „Původní aplikace“ a „Kopie s chybou“ → paprsek → výsledek u obou vrstev → závěr slovy. Pak klid, animace se neopakuje.
 4. Pod obrazem dlaždice skutečných kol s číslem a symbolem výsledku a prázdná místa do 10 kol. Dlaždice vede na zvýrazněný řádek kola v tabulce (`#kolo-N`, samostatný detail kola zrušil Tomáš 2026-12-20, viz `docs/decisions.md`, „Detail kola nahrazuje řádek tabulky“); kolo znovu nepřehrává, protože přehrání vypadá u každého kola stejně (Tomáš 2026-12-20, viz `docs/decisions.md`, „Oblast kola na stránce není“). Na počítači se scéna lehce naklání za myší.
-6. Každý pohyb myší něco dělá (Tomáš 2026-12-20): kolem myši se na celé stránce jemně rozsvítí světlo, ve světlém vzhledu tmavé, které neruší při klikání (Tomáš zvolil místo mřížky); nad scénou míří za myší laser ze skeneru, nechává jiskry a část aplikace, na kterou ukazuje, se rozsvítí v obou vrstvách i s názvem (`site/fx.js`). Na telefonu laser zamíří po klepnutí.
 5. U obrazu stojí, že jde o ukázku průběhu kola a že stránka schválně neukazuje, ve které části aplikace chyba byla.
+6. Každý pohyb myší něco dělá (Tomáš 2026-12-20): kolem myši se na celé stránce jemně rozsvítí světlo, ve světlém vzhledu tmavé, které neruší při klikání (Tomáš zvolil místo mřížky); nad scénou míří za myší laser ze skeneru, nechává jiskry a část aplikace, na kterou ukazuje, se rozsvítí v obou vrstvách i s názvem (`site/fx.js`). Na telefonu laser zamíří po klepnutí.
 
 ## Zbytek stránky (až po schválení horní obrazovky)
 
@@ -56,7 +56,7 @@ Scénáře a test casy píše Tomáš, stránka je na ně jen připravená:
 ## Data
 
 - Dnes jen `round`, `date`, `state`, `costUsd`, `minutes` z veřejného stavu kol. Údaje, které chybí (modely, počet testů, verze testů), se na stránce neukazují a nic se nedomýšlí. Část aplikace u kola na stránku nepatří vůbec (`docs/decisions.md`, „Oblast kola na stránce není“).
-- Po každém kole je doplní session skriptem `node scripts/update-site-data.mjs` ze `status.json` a seznamu běhů (Tomáš 2026-12-20: dokud kola spouští session, automatika nemá důvod; postaví se spolu s n8n). Ručně vyřazené kolo se označí `"disputed": true` přímo v `site/data/rounds.json`, skript značku zachová. Původní záměr: Session je ze soukromého repa číst nesmí (A11). Nová veřejná pole znamenají rozšířit `src/public-summary.js` (A4) a posoudit, jestli počet testů, které chybu zachytily, neprozrazuje moc.
+- Po každém kole je doplní session skriptem `node scripts/update-site-data.mjs` ze `status.json` a seznamu běhů (Tomáš 2026-12-20: dokud kola spouští session, automatika nemá důvod; postaví se spolu s n8n). Ručně vyřazené kolo se označí `"disputed": true` přímo v `site/data/rounds.json`, skript značku zachová. Ze soukromého repa skript čte jen to, co session smí podle A11: `status.json` a seznam běhů. Povolená pole v `rounds.json` hlídá `tests/score.test.js`. Nová veřejná pole (verze testů, modely) znamenají rozšířit `src/public-summary.js` (A4); počet testů, které chybu zachytily, na stránku nepatří (Tomáš 2026-12-20).
 - Na stránce nikdy není popis chyby, změna kódu ani názvy testů, které ji chytily (R4).
 - Oddíl „Měřené testy“ (Tomáš 2026-12-20): počty celé sady (861 testů, jádro 148, poslední celý běh 845 z 861, opakování 7 800 z 7 800, 11 chyb aplikace) jsou v `site/index.html` přepsané z README repa booking-qa-suite, stav 18. 12. 2026. Po změně sady se musí přepsat ručně; počet čistých běhů jádra počítá stránka z `rounds.json`.
 - Z dat kol stránka počítá i cenu za uniklou chybu (cena všech kol / uniklé chyby), posun podílu jedním kolem (100 / platná kola) a od 10 platných kol orientační 95% interval (Wilson, `site/lib/rounds.js`) s poznámkou, že kola nejsou úplně nezávislá. Navrhl je druhý názor Codexu 2026-12-20, vybral Tomáš.
@@ -67,8 +67,6 @@ Scénáře a test casy píše Tomáš, stránka je na ně jen připravená:
 |---|---|---|---|
 | 0 | Základ: `site/`, skóre s testy, písmo, náhled | `npm test` prochází | hotový |
 | 1 | Horní obrazovka podle oddílu výše, nahradí úvod z kroku 0 | Tomáš ji uvidí na počítači i v šířce telefonu a řekne, jestli má efekt | hotový, Tomáš ji schválil 2026-12-20 |
-| 2 | Zbytek stránky z dat, která jsou k dispozici | všechny oddíly na 360, 768 a 1280 px bez přetékání | hotový 2026-12-20: stav měření, cena a doba, tabulka s filtrem, zvýraznění řádku z adresy `#kolo-N` (samostatný detail kola zrušen 2026-12-20); oddíly podle částí aplikace, modelů a verzí testů přibudou s daty v kroku 3 |
-| 3 | Workflow, které doplní data, a kontrola, že v nich není popis chyby | data se po kole doplní sama | čeká |
+| 2 | Zbytek stránky z dat, která jsou k dispozici | všechny oddíly na 360, 768 a 1280 px bez přetékání | hotový 2026-12-20: stav měření, cena a doba, tabulka s filtrem, zvýraznění řádku z adresy `#kolo-N` (samostatný detail kola zrušen 2026-12-20); oddíly podle modelů a verzí testů přibudou, až budou v datech (podle částí aplikace ne) |
+| 3 | Data po kole | `node scripts/update-site-data.mjs` doplní `site/data/rounds.json`; `tests/score.test.js` pustí jen povolená pole | hotový 2026-12-20 skriptem, který po kole pouští session; workflow na GitHubu se nestaví, automatika přijde s n8n (Tomáš 2026-12-20) |
 | 4 | Zveřejnění na GitHub Pages | Tomáš stránku schválil a dal pokyn k pushi | čeká |
-
-Rozdělaný základ v `site/` má vzhled podle domovské stránky shadcn. Barvy, písmo, skóre, tabulka kol a přepínač vzhledu se použijí, úvod a přirovnání k hlásičům se nahradí.

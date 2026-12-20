@@ -25,7 +25,7 @@ Jedno kolo krok za krokem:
 
 **Proč je chyba tajná?** Kdo testy píše, nesmí chyby znát předem. Jinak by připravil hlásič přesně tam, kde se bude kouřit.
 
-**K čemu to je?** Po deseti platných ostrých kolech půjde říct třeba: „Testy chytily 7 z 10 chyb, které předem neznaly.“ (Číslo je jen příklad, platných kol zatím deset není.)
+**K čemu to je?** Po deseti platných ostrých kolech jde říct: „Testy chytily 8 z 10 chyb, které předem neznaly.“ Dvě uniklé chyby ukazují, kde mají testy slabé místo.
 
 Jak vypadá výsledek jednoho kola, ukazuje [kolo nanečisto](docs/rehearsal-result.html) (stránku je potřeba stáhnout a otevřít v prohlížeči).
 
@@ -37,9 +37,9 @@ Cíl: předvést malé softwarové firmě testování, AI a automatizaci jako je
 
 ## Stav
 
-**Výsledek: jádro sady testů chytilo 8 z 10 chyb, které předem neznalo** (ostrá kola 1 až 10, 20. 12. 2026). Posudek každého kola navrhla AI mimo měření a rozhodl o něm člověk: všech deset chyb uznal jako reálné a se všemi výsledky souhlasil ([tabulka](docs/live-rounds.md#posouzení-platných-kol)). Deset kol je malý vzorek: číslo ukazuje, že měření funguje, přesnější obraz dají další kola. Jedno kolo trvalo asi 20 minut a volání AI v něm stálo průměrně 0,09 USD.
+**Výsledek: jádro sady testů chytilo 8 z 10 chyb, které předem neznalo** (ostrá kola 1 až 10, 20. 12. 2026). Posudek každého kola navrhla AI mimo měření a rozhodl o něm člověk: všech deset chyb uznal jako reálné a se všemi výsledky souhlasil ([tabulka](docs/live-rounds.md#posouzení-platných-kol)). Deset kol je malý vzorek: číslo ukazuje, že měření funguje, přesnější obraz dají další kola. Jedno kolo trvalo průměrně 18 minut a volání AI v něm stálo průměrně 0,09 USD, za všech deset kol dohromady 0,94 USD.
 
-Celé kolo běží v GitHub Actions a zatím se spouští bez plánovače, podle [návodu](docs/live-rounds.md). Další v plánu je veřejná stránka s výsledky, po ní řízení přes n8n ([pořadí částí](docs/roadmap.md)).
+Celé kolo běží v GitHub Actions a zatím se spouští bez plánovače, podle [návodu](docs/live-rounds.md). Rozpracovaná je veřejná stránka s výsledky, po ní přijde řízení přes n8n ([pořadí částí](docs/roadmap.md)).
 
 Podrobnosti: [zadání](docs/spec.md), [architektura](docs/architecture.md), [rozhodnutí a jejich důvody](docs/decisions.md). Testy: `npm test` (Node 24.16.0).
 

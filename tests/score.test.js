@@ -36,7 +36,7 @@ test('an unknown state is an error, not a skipped round', () => {
 
 test('the data of the page have only public fields', () => {
   const data = JSON.parse(readFileSync(new URL('../site/data/rounds.json', import.meta.url), 'utf8'));
-  const allowed = ['round', 'date', 'area', 'suiteCommit', 'suiteDate', 'state', 'costUsd', 'minutes', 'disputed'];
+  const allowed = ['round', 'date', 'suiteCommit', 'suiteDate', 'state', 'costUsd', 'minutes', 'disputed'];
   for (const round of data.rounds) assert.deepEqual(Object.keys(round).filter((k) => !allowed.includes(k)), []);
   score(data.rounds);
 });

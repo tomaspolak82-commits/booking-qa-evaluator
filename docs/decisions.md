@@ -290,7 +290,7 @@
 
 - **Co:** podmínky po 5 kolech jsou splněné a pokračuje se. Pořadí: ostrá kola 6 až 10 (spouští session evaluatoru za stejných podmínek jako kola 3 až 5), pak veřejná stránka, potom n8n a nakonec kritik.
 - **Proč:** od 10 platných kol se uvádí skóre a stránka ho ukáže srozumitelně i člověku mimo IT. Kola jdou mezitím spouštět skriptem, n8n měření neblokuje.
-- **Co to stojí, když je to špatně:** data pro stránku dodá místo n8n workflow na GitHubu; při nasazení n8n se tahle část může měnit.
+- **Co to stojí, když je to špatně:** data pro stránku dodá místo n8n workflow na GitHubu; při nasazení n8n se tahle část může měnit. Upřesněno 2026-12-20 (Tomáš): dokud kola spouští session, doplní data po kole skript `scripts/update-site-data.mjs`; workflow na GitHubu se nestaví, automatika přijde s n8n.
 - **Přehodnotit:** po dokončení stránky.
 
 ## 2026-12-20 Oblast kola na stránce není (Tomáš)
