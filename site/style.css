@@ -141,7 +141,7 @@ body::before {
   opacity: 0.7;
   pointer-events: none;
 }
-.stat, .step, .limits, .detail__card {
+.stat, .step, .limits {
   background:
     linear-gradient(var(--card-grid) 1px, transparent 1px) 0 0 / 22px 22px,
     linear-gradient(90deg, var(--card-grid) 1px, transparent 1px) 0 0 / 22px 22px,
@@ -182,24 +182,6 @@ body::before {
 
 .subsection__title { margin-top: 2.5rem; font-size: 1.15rem; font-weight: 600; }
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 1.125rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--muted);
-  color: inherit;
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 500;
-  text-decoration: none;
-  cursor: pointer;
-}
-.button:hover { opacity: 0.85; }
-.button--primary { background: var(--primary); color: var(--primary-foreground); }
-
 .filter { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem; }
 .filter__button { min-height: 2.5rem; padding: 0 1rem; border: 1px solid var(--border); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 0.9rem; cursor: pointer; }
 .filter__button:hover { background: var(--muted); }
@@ -208,16 +190,11 @@ body::before {
 .table-card { margin-top: 1rem; padding: 0.5rem 1.25rem; }
 .table__caption { padding-block: 0.75rem 0.25rem; caption-side: top; text-align: left; font-size: 0.875rem; color: var(--muted-foreground); }
 .table__caption::first-letter { text-transform: uppercase; }
-.table__link { text-decoration: underline; text-decoration-color: var(--dash); text-underline-offset: 0.2em; }
-.table__link:hover { text-decoration-color: currentColor; }
 .table__empty { padding-block: 1rem; color: var(--muted-foreground); }
-
-.detail { scroll-margin-top: 5rem; }
-.detail__card { max-width: 44rem; }
-.detail__sentence { margin-top: 0.75rem; font-size: 1.1rem; }
-.detail__facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 1.5rem; }
-.detail__facts dd { margin-top: 0.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.detail__actions { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 1.75rem; }
+/* The row of the round in the address (#kolo-N), where a tile under the x-ray leads: the beam's colour, as in the cards. */
+.table__row--marked { margin-inline: -0.75rem; padding-inline: 0.75rem; background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.table__row--marked:focus-visible { outline: none; }
+.table tbody tr { scroll-margin-top: 5rem; }
 .table { width: 100%; border-collapse: collapse; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 .table th, .table td { text-align: left; }
 .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -246,7 +223,6 @@ body::before {
   .header__link { display: inline-block; }
   .stats { grid-template-columns: repeat(4, 1fr); gap: 1rem; }
   .stat { padding: 1.5rem; }
-  .detail__facts { grid-template-columns: repeat(4, 1fr); }
   .steps { grid-template-columns: repeat(2, 1fr); }
   .limits { grid-template-columns: repeat(2, 1fr); gap: 2rem; }
   .table thead { position: static; clip-path: none; }

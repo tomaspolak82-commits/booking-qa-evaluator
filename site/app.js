@@ -62,7 +62,7 @@ function drawCopy() {
 }
 
 // The scene plays the latest valid round once, as a picture of how a round goes. Every round looks the same in it,
-// because where the bug was is not public; the tiles below lead to the facts of each round instead of replaying it.
+// because where the bug was is not public; the tiles below lead to the round's row in the table instead of replaying it.
 function drawScene(valid) {
   if (valid.length === 0) return;
   const list = $('round-links');
@@ -71,7 +71,7 @@ function drawScene(valid) {
     const link = element('a', `round round--${modifier(round.state)}`);
     link.href = `#kolo-${round.round}`;
     link.dataset.round = String(round.round);
-    link.setAttribute('aria-label', `Kolo ${round.round}: chyba ${RESULT[round.state]}, podrobnosti`);
+    link.setAttribute('aria-label', `Kolo ${round.round}: chyba ${RESULT[round.state]}, řádek v tabulce`);
     link.append(icon(round.state), element('span', 'round__number', String(round.round)));
     item.append(link);
     list.append(item);

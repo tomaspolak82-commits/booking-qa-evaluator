@@ -25,13 +25,13 @@
 1. Vlevo (na telefonu nahoře) nadpis, jedna věta o projektu a hlavní číslo. Do 10 platných kol „Zatím N z 10 kol“, potom „Testy chytily X z Y chyb“. Skóre počítá jen `site/lib/score.js`.
 2. Vpravo (na telefonu pod tím) dvě vrstvy zjednodušené obrazovky rezervací. Obsahuje 13 částí aplikace (`config/areas.json`, veřejné názvy).
 3. Po načtení se jednou přehraje poslední platné kolo, asi 5 vteřin: vrstvy se oddělí → popisky „Původní aplikace“ a „Kopie s chybou“ → paprsek → výsledek u obou vrstev → závěr slovy. Pak klid, animace se neopakuje.
-4. Pod obrazem dlaždice skutečných kol s číslem a symbolem výsledku a prázdná místa do 10 kol. Dlaždice vede na detail kola (`#kolo-N`); kolo znovu nepřehrává, protože přehrání vypadá u každého kola stejně (Tomáš 2026-12-20, viz `docs/decisions.md`, „Oblast kola na stránce není“). Na počítači se scéna lehce naklání za myší.
+4. Pod obrazem dlaždice skutečných kol s číslem a symbolem výsledku a prázdná místa do 10 kol. Dlaždice vede na zvýrazněný řádek kola v tabulce (`#kolo-N`, samostatný detail kola zrušil Tomáš 2026-12-20, viz `docs/decisions.md`, „Detail kola nahrazuje řádek tabulky“); kolo znovu nepřehrává, protože přehrání vypadá u každého kola stejně (Tomáš 2026-12-20, viz `docs/decisions.md`, „Oblast kola na stránce není“). Na počítači se scéna lehce naklání za myší.
 6. Každý pohyb myší něco dělá (Tomáš 2026-12-20): kolem myši se na celé stránce jemně rozsvítí světlo, ve světlém vzhledu tmavé, které neruší při klikání (Tomáš zvolil místo mřížky); nad scénou míří za myší laser ze skeneru, nechává jiskry a část aplikace, na kterou ukazuje, se rozsvítí v obou vrstvách i s názvem (`site/fx.js`). Na telefonu laser zamíří po klepnutí.
 5. U obrazu stojí, že jde o ukázku průběhu kola a že stránka schválně neukazuje, ve které části aplikace chyba byla.
 
 ## Zbytek stránky (až po schválení horní obrazovky)
 
-Stav měření (platná, vyřazená, bez výsledku) → (části aplikace ne, `docs/decisions.md`, „Oblast kola na stránce není“) → srovnání podle modelu a podle verze testů → cena, doba, období → tabulka všech kol → detail kola na adrese `#kolo-5` → jak to funguje ve čtyřech krocích → co z výsledků nejde vyčíst.
+Stav měření (platná, vyřazená, bez výsledku) → (části aplikace ne, `docs/decisions.md`, „Oblast kola na stránce není“) → srovnání podle modelu a podle verze testů → cena, doba, období → tabulka všech kol, řádek kola zvýrazněný z adresy `#kolo-5` → jak to funguje ve čtyřech krocích → co z výsledků nejde vyčíst.
 
 Později (Tomáš 2026-12-20): při desítkách kol jiné rozdělení tabulky kol a dlaždic pod rentgenem (třeba stránkování nebo jen posledních N kol), dnes se nemění.
 
@@ -51,7 +51,7 @@ Scénáře a test casy píše Tomáš, stránka je na ně jen připravená:
 - scéna má atribut `data-state` (`playing`, `done`), test tak nečeká pevný čas
 - data se čtou z jediného souboru `data/rounds.json`, test ho může podvrhnout
 - chyba načtení má vlastní viditelný text
-- kandidáti na kritické toky: načtení a hlavní číslo (9 a 10 platných kol), úvodní přehrání posledního kola (chyceného i uniklého), dlaždice kola vede na detail, otevření detailu přímo z adresy, filtr kol, chyba načtení dat, vypnutý pohyb
+- kandidáti na kritické toky: načtení a hlavní číslo (9 a 10 platných kol), úvodní přehrání posledního kola (chyceného i uniklého), dlaždice kola vede na zvýrazněný řádek tabulky (i když ho skrýval filtr), zvýraznění řádku přímo z adresy, filtr kol, chyba načtení dat, vypnutý pohyb
 
 ## Data
 
@@ -65,7 +65,7 @@ Scénáře a test casy píše Tomáš, stránka je na ně jen připravená:
 |---|---|---|---|
 | 0 | Základ: `site/`, skóre s testy, písmo, náhled | `npm test` prochází | hotový |
 | 1 | Horní obrazovka podle oddílu výše, nahradí úvod z kroku 0 | Tomáš ji uvidí na počítači i v šířce telefonu a řekne, jestli má efekt | hotový, Tomáš ji schválil 2026-12-20 |
-| 2 | Zbytek stránky z dat, která jsou k dispozici | všechny oddíly na 360, 768 a 1280 px bez přetékání | hotový 2026-12-20: stav měření, cena a doba, tabulka s filtrem, detail `#kolo-N`; oddíly podle částí aplikace, modelů a verzí testů přibudou s daty v kroku 3 |
+| 2 | Zbytek stránky z dat, která jsou k dispozici | všechny oddíly na 360, 768 a 1280 px bez přetékání | hotový 2026-12-20: stav měření, cena a doba, tabulka s filtrem, zvýraznění řádku z adresy `#kolo-N` (samostatný detail kola zrušen 2026-12-20); oddíly podle částí aplikace, modelů a verzí testů přibudou s daty v kroku 3 |
 | 3 | Workflow, které doplní data, a kontrola, že v nich není popis chyby | data se po kole doplní sama | čeká |
 | 4 | Zveřejnění na GitHub Pages | Tomáš stránku schválil a dal pokyn k pushi | čeká |
 

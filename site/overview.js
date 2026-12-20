@@ -1,9 +1,10 @@
-// Everything below the top screen: the state of the measurement, the table of rounds with a filter, the detail of a round.
-import { filterRounds, overview, roundFromHash, sentence } from './lib/rounds.js';
+// Everything below the top screen: the state of the measurement and the table of rounds with a filter.
+import { filterRounds, overview, roundFromHash } from './lib/rounds.js';
 import { $, badge, day, element, plural, usd } from './ui.js';
 
 const FEW_ROUNDS = 10;
 const FILTER_NAME = { all: 'všechna kola', caught: 'chycené chyby', not_caught: 'uniklé chyby', other: 'kola bez výsledku a vyřazená' };
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function drawOverview(rounds) {
   const o = overview(rounds);
@@ -33,14 +34,16 @@ function drawOverview(rounds) {
 
 function drawTable(rounds, filter) {
   const shown = filterRounds(rounds, filter).sort((a, b) => b.round - a.round);
+  const marked = roundFromHash(location.hash);
   const body = $('rounds');
   body.replaceChildren();
   for (const round of shown) {
-    const row = element('tr');
+    const row = element('tr', round.round === marked ? 'table__row--marked' : undefined);
+    row.id = `kolo-${round.round}`;
+    row.tabIndex = -1;
     row.dataset.round = String(round.round);
-    const head = element('th', 'table__round');
+    const head = element('th', 'table__round', `Kolo ${round.round}`);
     head.scope = 'row';
-    head.append(Object.assign(element('a', 'table__link', `Kolo ${round.round}`), { href: `#kolo-${round.round}` }));
     const result = element('td', 'table__result');
     result.append(badge(round));
     row.append(
@@ -59,38 +62,20 @@ function drawTable(rounds, filter) {
   }
 }
 
-function fact(list, term, value) {
-  const row = element('div', 'detail__fact');
-  const description = element('dd');
-  description.append(value);
-  row.append(element('dt', 'card__label', term), description);
-  list.append(row);
-}
-
-// The detail opens from the address #kolo-N, so a link to one round can be shared.
-function drawDetail(rounds) {
+// The address #kolo-N marks the row of round N, so a link to one round can be shared; the tiles under the x-ray lead here.
+// A round the filter hides brings back all rounds first. An address of a round that does not exist marks nothing.
+// Returns the filter in force afterwards.
+function markRow(rounds, filter) {
   const number = roundFromHash(location.hash);
-  const section = $('detail');
-  if (number === null) {
-    section.hidden = true;
-    return;
-  }
   const round = rounds.find((r) => r.round === number);
-  section.hidden = false;
-  $('detail-title').textContent = `Kolo ${number}`;
-  const facts = $('detail-facts');
-  facts.replaceChildren();
-  if (!round) {
-    $('detail-sentence').textContent = `Kolo č. ${number} tu není. Kola mají čísla 1 až ${Math.max(...rounds.map((r) => r.round))}.`;
-  } else {
-    $('detail-sentence').textContent = sentence(round);
-    fact(facts, 'Výsledek', badge(round));
-    fact(facts, 'Datum', day(round.date));
-    fact(facts, 'Cena', `${usd.format(round.costUsd)} USD`);
-    fact(facts, 'Doba', `${round.minutes} min`);
+  const next = round && filterRounds([round], filter).length === 0 ? 'all' : filter;
+  drawTable(rounds, next);
+  const row = round ? document.getElementById(`kolo-${number}`) : null;
+  if (row) {
+    row.scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    row.focus({ preventScroll: true });
   }
-  section.scrollIntoView();
-  $('detail-title').focus({ preventScroll: true });
+  return next;
 }
 
 export function drawBelow(rounds) {
@@ -103,6 +88,14 @@ export function drawBelow(rounds) {
       drawTable(rounds, filter);
     });
   }
-  addEventListener('hashchange', () => drawDetail(rounds));
-  drawDetail(rounds);
+  addEventListener('hashchange', () => { filter = markRow(rounds, filter); });
+  // A tile of the round already in the address changes no hash, yet the filter may have hidden its row since.
+  $('round-links').addEventListener('click', (event) => {
+    const link = event.target.closest('a');
+    if (link && link.hash === location.hash) {
+      event.preventDefault();
+      filter = markRow(rounds, filter);
+    }
+  });
+  if (roundFromHash(location.hash) !== null) filter = markRow(rounds, filter);
 }

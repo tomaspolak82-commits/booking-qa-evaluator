@@ -103,7 +103,7 @@ async function shoot() {
   return failed;
 }
 
-// The mouse moves over the hero text, circles over the scene, then opens the facts of round 2 by a real click.
+// The mouse moves over the hero text, circles over the scene, then clicks the tile of round 2, which leads to its row in the table.
 async function record(file) {
   const frames = join(tmpdir(), `shoot-site-frames-${Date.now()}`);
   mkdirSync(frames, { recursive: true });
@@ -121,7 +121,7 @@ async function record(file) {
     await browser.send('Page.navigate', { url: URL_ });
     await sleep(5500);
     const box = await evaluate(browser, `(() => { const s = document.getElementById('scene').getBoundingClientRect();
-      const b = document.querySelector('[data-round="2"]').getBoundingClientRect();
+      const b = document.querySelector('#round-links [data-round="2"]').getBoundingClientRect();
       return { x: s.x, y: s.y, w: s.width, h: s.height, bx: b.x + b.width / 2, by: b.y + b.height / 2 }; })()`);
     const move = (x, y) => browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
     for (let t = 0; t <= 1; t += 0.02) {
