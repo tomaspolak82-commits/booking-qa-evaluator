@@ -186,3 +186,10 @@
 - **Co to stojí, když je to špatně:** Astra uznala všech 10, takže nevíme, jestli by nereálnou chybu odmítla. Nereálné chyby by zkreslily skóre; zachytí je posouzení prvních 5 platných ostrých kol (P4).
 - **Slepota:** důvody Astry přišly do konverzace se session evaluatoru, ta tedy zná podstatu 10 zkušebních chyb. Do repa, stavu ani paměti se nezapsaly. Otisky těchto chyb ostré kolo použít nesmí, podobná chyba ale vyloučená není; session s nimi se proto nemá používat pro práci na testech QA Suite.
 - **Přehodnotit:** po prvních 5 platných ostrých kolech, nebo když přibude neplatných chyb.
+
+## 2026-12-20 OpenAI smí text uložit kvůli kontrole zneužití (Tomáš)
+
+- **Co:** pro GPT Terra platí stejná výjimka jako pro Gemini: text smí zůstat uložený jen kvůli kontrole zneužití, netrénuje se na něm. Nastavení „Allow Safety Retention“ v guardrailu klíče zůstává, kód se nemění. Doplňuje zápis „Záložní modely“.
+- **Proč:** přímé OpenAI jinou možnost přes OpenRouter nenabízí. Terra dostane jen soubor aplikace, jejíž repo je veřejné, změnu v něm a zdůvodnění; pokyn generátoru ani dřívější chyby ne. Záloha přes OpenRouter má přednost před Gemini API (Tomáš).
+- **Co to stojí, když je to špatně:** text některých chyb zůstane nějakou dobu u OpenAI nebo OpenRouteru. Slepotu to neporuší, agenti píšící testy se k němu nedostanou.
+- **Přehodnotit:** kdyby aplikace přestala být veřejná, kdyby v souborech byly osobní údaje, nebo kdyby Terra měla dostávat i pokyn.
