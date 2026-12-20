@@ -63,7 +63,7 @@ Scénáře a test casy píše Tomáš, stránka je na ně jen připravená:
 |---|---|---|---|
 | 0 | Základ: `site/`, skóre s testy, písmo, náhled | `npm test` prochází | hotový |
 | 1 | Horní obrazovka podle oddílu výše, nahradí úvod z kroku 0 | Tomáš ji uvidí na počítači i v šířce telefonu a řekne, jestli má efekt | postavená 2026-12-20, čeká na Tomášův verdikt |
-| 2 | Zbytek stránky z dat, která jsou k dispozici | všechny oddíly na 360, 768 a 1280 px bez přetékání | čeká |
+| 2 | Zbytek stránky z dat, která jsou k dispozici | všechny oddíly na 360, 768 a 1280 px bez přetékání | hotový 2026-12-20: stav měření, cena a doba, tabulka s filtrem, detail `#kolo-N`; oddíly podle částí aplikace, modelů a verzí testů přibudou s daty v kroku 3 |
 | 3 | Workflow, které doplní data, a kontrola, že v nich není popis chyby | data se po kole doplní sama | čeká |
 | 4 | Zveřejnění na GitHub Pages | Tomáš stránku schválil a dal pokyn k pushi | čeká |
 

@@ -1,0 +1,69 @@
+// Overview of all rounds on the public page (site/lib/rounds.js; docs/roadmap.md, "Obsah veřejné stránky").
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { STATES } from '../src/verdict.js';
+import { PREPARATION_STATES } from '../src/public-summary.js';
+import { REASON, filterRounds, overview, roundFromHash, sentence } from '../site/lib/rounds.js';
+
+const round = (n, state, extra = {}) => ({ round: n, date: `2026-12-${String(n).padStart(2, '0')}`, state, costUsd: n / 10, minutes: n * 2, ...extra });
+const ROUNDS = [
+  round(1, 'caught'),
+  round(2, 'not_caught'),
+  round(3, 'infra_fail'),
+  round(4, 'caught', { disputed: true }),
+  round(5, 'infra_fail'),
+  round(6, 'budget_stop'),
+];
+
+test('every state without a result has a reason in words', () => {
+  const without = [...STATES, ...PREPARATION_STATES].filter((s) => !['caught', 'not_caught'].includes(s));
+  assert.deepEqual(Object.keys(REASON).sort(), without.sort());
+});
+
+test('the overview counts valid, disputed and resultless rounds, with reasons', () => {
+  const o = overview(ROUNDS);
+  assert.equal(o.total, 6);
+  assert.equal(o.valid, 2);
+  assert.equal(o.disputed, 1);
+  assert.equal(o.withoutResult, 3);
+  assert.deepEqual(o.reasons.map((r) => [r.state, r.count]), [['infra_fail', 2], ['budget_stop', 1]]);
+});
+
+test('the overview gives the period, the last round, totals and averages of all rounds', () => {
+  const o = overview([round(3, 'caught'), round(1, 'not_caught')]);
+  assert.equal(o.from, '2026-12-01');
+  assert.equal(o.to, '2026-12-03');
+  assert.equal(o.last, 3);
+  assert.ok(Math.abs(o.cost.total - 0.4) < 1e-9);
+  assert.ok(Math.abs(o.cost.average - 0.2) < 1e-9);
+  assert.equal(o.minutes.total, 8);
+  assert.equal(o.minutes.average, 4);
+});
+
+test('no rounds give no overview, an unknown state stops it', () => {
+  assert.equal(overview([]), null);
+  assert.throws(() => overview([round(1, 'lost')]), /unknown state/);
+  assert.throws(() => sentence(round(1, 'lost')), /unknown state/);
+});
+
+test('the filter puts a disputed round among the rounds without a result', () => {
+  const numbers = (filter) => filterRounds(ROUNDS, filter).map((r) => r.round);
+  assert.deepEqual(numbers('all'), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(numbers('caught'), [1]);
+  assert.deepEqual(numbers('not_caught'), [2]);
+  assert.deepEqual(numbers('other'), [3, 4, 5, 6]);
+  assert.throws(() => filterRounds(ROUNDS, 'some'), /unknown filter/);
+});
+
+test('one sentence says the result of a round', () => {
+  assert.match(sentence(ROUNDS[0]), /chytily/);
+  assert.match(sentence(ROUNDS[1]), /unikla/);
+  assert.match(sentence(ROUNDS[2]), /bez výsledku: selhalo prostředí/);
+  assert.match(sentence(ROUNDS[3]), /vyřazené/);
+});
+
+test('the page address #kolo-N opens round N and nothing else does', () => {
+  assert.equal(roundFromHash('#kolo-5'), 5);
+  assert.equal(roundFromHash('#kolo-12'), 12);
+  for (const hash of ['', '#kola', '#kolo-0', '#kolo-05', '#kolo-5x', '#kolo-']) assert.equal(roundFromHash(hash), null);
+});

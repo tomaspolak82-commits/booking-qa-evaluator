@@ -20,8 +20,9 @@
     <div class="header__inner">
       <a class="header__name" href="#main">Experiment <span class="header__sub">měření kvality testů</span></a>
       <nav class="header__nav" aria-label="Hlavní">
-        <a class="header__link" href="#jak">Jak to funguje</a>
+        <a class="header__link" href="#stav">Stav</a>
         <a class="header__link" href="#kola">Kola</a>
+        <a class="header__link" href="#jak">Jak to funguje</a>
         <a class="header__link" href="https://github.com/tomaspolak82-commits/booking-qa-evaluator">GitHub</a>
         <button class="theme" id="theme" type="button" aria-label="Přepnout světlý a tmavý vzhled">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
@@ -94,11 +95,55 @@
       </figure>
     </section>
 
-    <dl class="stats" id="stats" hidden>
-      <div class="card stat"><dt class="card__label">Cena jednoho kola</dt><dd class="stat__value" id="stat-cost"></dd><dd class="stat__note">průměr za volání umělé inteligence</dd></div>
-      <div class="card stat"><dt class="card__label">Doba jednoho kola</dt><dd class="stat__value" id="stat-time"></dd><dd class="stat__note">průměr od spuštění po výsledek</dd></div>
-      <div class="card stat"><dt class="card__label">Poslední kolo</dt><dd class="stat__value" id="stat-date"></dd><dd class="stat__note" id="stat-date-note"></dd></div>
-    </dl>
+    <section class="section" id="stav" aria-labelledby="stav-title">
+      <h2 class="section__title" id="stav-title">Stav měření</h2>
+      <p class="section__lead" id="stav-lead">Načítám…</p>
+      <dl class="stats" id="counts" data-testid="counts" hidden>
+        <div class="card stat"><dt class="card__label">Platná kola</dt><dd class="stat__value" id="count-valid"></dd><dd class="stat__note">počítají se do výsledku</dd></div>
+        <div class="card stat"><dt class="card__label">Vyřazená ze skóre</dt><dd class="stat__value" id="count-disputed"></dd><dd class="stat__note">ručně, když bylo kolo vadné</dd></div>
+        <div class="card stat"><dt class="card__label">Bez výsledku</dt><dd class="stat__value" id="count-without"></dd><dd class="stat__note" id="count-reasons"></dd></div>
+        <div class="card stat"><dt class="card__label">Spuštěná kola</dt><dd class="stat__value" id="count-total"></dd><dd class="stat__note" id="count-period"></dd></div>
+      </dl>
+      <h3 class="subsection__title">Cena a doba</h3>
+      <dl class="stats" id="costs" data-testid="costs" hidden>
+        <div class="card stat"><dt class="card__label">Průměrná cena kola</dt><dd class="stat__value" id="cost-average"></dd><dd class="stat__note">za volání umělé inteligence</dd></div>
+        <div class="card stat"><dt class="card__label">Cena celkem</dt><dd class="stat__value" id="cost-total"></dd><dd class="stat__note" id="cost-note"></dd></div>
+        <div class="card stat"><dt class="card__label">Průměrná doba kola</dt><dd class="stat__value" id="time-average"></dd><dd class="stat__note">od spuštění po výsledek</dd></div>
+        <div class="card stat"><dt class="card__label">Doba celkem</dt><dd class="stat__value" id="time-total"></dd><dd class="stat__note">součet dob všech kol</dd></div>
+      </dl>
+    </section>
+
+    <section class="section" id="kola" aria-labelledby="kola-title">
+      <h2 class="section__title" id="kola-title">Jednotlivá kola</h2>
+      <p class="section__lead">Jaká chyba to byla, tu schválně není. Kdo testy píše, nesmí ji znát, jinak by test napsal přesně na ni.</p>
+      <div class="filter" role="group" aria-label="Zobrazit kola">
+        <button class="filter__button" type="button" data-filter="all" aria-pressed="true">Všechna</button>
+        <button class="filter__button" type="button" data-filter="caught" aria-pressed="false">Chycené</button>
+        <button class="filter__button" type="button" data-filter="not_caught" aria-pressed="false">Uniklé</button>
+        <button class="filter__button" type="button" data-filter="other" aria-pressed="false">Bez výsledku a vyřazená</button>
+      </div>
+      <div class="card table-card">
+        <table class="table">
+          <caption class="table__caption" id="rounds-caption" aria-live="polite"></caption>
+          <thead><tr><th scope="col">Kolo</th><th scope="col">Datum</th><th scope="col">Výsledek</th><th scope="col" class="table__number">Cena</th><th scope="col" class="table__number">Doba</th></tr></thead>
+          <tbody id="rounds"></tbody>
+        </table>
+        <p class="table__empty" id="rounds-empty" hidden>Takové kolo zatím nebylo.</p>
+      </div>
+    </section>
+
+    <section class="section detail" id="detail" data-testid="detail" aria-labelledby="detail-title" hidden>
+      <div class="card detail__card">
+        <p class="card__label">Detail kola</p>
+        <h2 class="section__title" id="detail-title" tabindex="-1"></h2>
+        <p class="detail__sentence" id="detail-sentence"></p>
+        <dl class="detail__facts" id="detail-facts"></dl>
+        <div class="detail__actions">
+          <button class="button button--primary" id="detail-play" type="button">Přehrát v rentgenu</button>
+          <a class="button" href="#kola">Zpět na všechna kola</a>
+        </div>
+      </div>
+    </section>
 
     <section class="section" id="jak">
       <h2 class="section__title">Jak to funguje</h2>
@@ -111,21 +156,10 @@
       </ol>
     </section>
 
-    <section class="section" id="kola">
-      <h2 class="section__title">Jednotlivá kola</h2>
-      <p class="section__lead">Jaká chyba to byla, tu schválně není. Kdo testy píše, nesmí ji znát, jinak by test napsal přesně na ni.</p>
-      <div class="card table-card">
-        <table class="table">
-          <thead><tr><th scope="col">Kolo</th><th scope="col">Datum</th><th scope="col">Výsledek</th><th scope="col" class="table__number">Cena</th><th scope="col" class="table__number">Doba</th></tr></thead>
-          <tbody id="rounds"></tbody>
-        </table>
-      </div>
-    </section>
-
     <section class="section">
       <h2 class="section__title">Co z toho nejde vyčíst</h2>
       <div class="card limits">
-        <div><h3 class="limits__title">Jestli testy najdou každou chybu</h3><p>Deset kol je malý vzorek. Proto jsou tu počty, ne procenta.</p></div>
+        <div><h3 class="limits__title">Jestli testy najdou každou chybu</h3><p>Deset kol je malý vzorek. Proto jsou tu počty, ne procenta, a z menšího počtu kol se závěr dělat nedá.</p></div>
         <div><h3 class="limits__title">Jak dobrá je celá sada testů</h3><p>V každém kole běží jen vybrané jádro testů. O zbytku výsledek nic neříká.</p></div>
         <div><h3 class="limits__title">Že je utajení neprůstřelné</h3><p>Stojí na pravidlech pro agenty, kteří testy píšou, ne na oddělených účtech.</p></div>
       </div>

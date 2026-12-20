@@ -1,11 +1,7 @@
 import { SCORE_FROM, score } from './lib/score.js';
+import { drawBelow } from './overview.js';
+import { $, RESULT, element, icon, modifier } from './ui.js';
 
-const $ = (id) => document.getElementById(id);
-const RESULT = { caught: 'chycená', not_caught: 'unikla' };
-const ICON = { caught: 'M5 12.5l4.5 4.5L19 7.5', not_caught: 'M7 7l10 10M17 7L7 17' };
-const usd = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const day = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' });
-const average = (rounds, key) => rounds.reduce((sum, r) => sum + r[key], 0) / rounds.length;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 // One replay of a round, in ms from the start: the copy rises, the layers get their names,
@@ -21,26 +17,6 @@ const VERDICT = {
   caught: (n) => `Kolo ${n}: na kopii s chybou aspoň jeden test selhal. Chyba chycená.`,
   not_caught: (n) => `Kolo ${n}: testy prošly i na kopii s chybou. Chyba unikla.`,
 };
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function icon(state) {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', ICON[state]);
-  svg.append(path);
-  return svg;
-}
-
-const modifier = (state) => (state === 'caught' ? 'caught' : 'missed');
 
 function drawScore({ valid, caught, shown }) {
   $('score-value').textContent = shown
@@ -111,39 +87,6 @@ function drawScene(valid) {
   play(valid.reduce((a, b) => (b.round > a.round ? b : a)));
 }
 
-function drawStats(valid) {
-  if (valid.length === 0) return;
-  const last = valid.reduce((a, b) => (b.round > a.round ? b : a));
-  $('stat-cost').textContent = `${usd.format(average(valid, 'costUsd'))} USD`;
-  $('stat-time').textContent = `${Math.round(average(valid, 'minutes'))} minut`;
-  $('stat-date').textContent = day(last.date);
-  $('stat-date-note').textContent = `kolo č. ${last.round}`;
-  $('stats').hidden = false;
-}
-
-function drawRounds(rounds) {
-  for (const round of [...rounds].sort((a, b) => b.round - a.round)) {
-    const row = element('tr');
-    const head = element('th', 'table__round', `Kolo ${round.round}`);
-    head.scope = 'row';
-    const result = element('td', 'table__result');
-    const known = RESULT[round.state] && round.disputed !== true;
-    const text = round.disputed === true ? 'vyřazené ze skóre' : RESULT[round.state] ? `chyba ${RESULT[round.state]}` : 'bez výsledku';
-    const badge = element('span', `badge badge--${known ? modifier(round.state) : 'none'}`);
-    if (known) badge.append(icon(round.state));
-    badge.append(text);
-    result.append(badge);
-    row.append(
-      head,
-      element('td', 'table__date', day(round.date)),
-      result,
-      element('td', 'table__number', `${usd.format(round.costUsd)} USD`),
-      element('td', 'table__number', `${round.minutes} min`),
-    );
-    $('rounds').append(row);
-  }
-}
-
 drawCopy();
 try {
   const response = await fetch('data/rounds.json', { cache: 'no-cache' });
@@ -152,11 +95,11 @@ try {
   const result = score(rounds);
   drawScore(result);
   drawScene(result.valid);
-  drawStats(result.valid);
-  drawRounds(rounds);
+  drawBelow(rounds, play);
 } catch (error) {
   console.error(error);
   scene.dataset.state = 'error';
   $('score-value').textContent = 'Výsledky se nepodařilo načíst';
   $('score-note').textContent = 'Zkuste stránku obnovit.';
+  $('stav-lead').textContent = 'Výsledky se nepodařilo načíst.';
 }
