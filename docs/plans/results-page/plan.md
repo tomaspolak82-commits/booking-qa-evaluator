@@ -33,6 +33,8 @@
 
 Stav měření (platná, vyřazená, bez výsledku) → části aplikace s počty chycených a uniklých, „vyzkoušeno X ze 13“ → srovnání podle modelu a podle verze testů → cena, doba, období → tabulka všech kol → detail kola na adrese `#kolo-5` → jak to funguje ve čtyřech krocích → co z výsledků nejde vyčíst.
 
+Později (Tomáš 2026-12-20): při desítkách kol jiné rozdělení tabulky kol a dlaždic pod rentgenem (třeba stránkování nebo jen posledních N kol), dnes se nemění.
+
 ## Struktura a přístupnost
 
 - `header`, `nav`, `main`, `section` s nadpisem, `footer`; jeden `h1`, úrovně nadpisů bez přeskakování; čísla s popiskem v `dl`, kola v `table` s `caption` a `th scope`.
