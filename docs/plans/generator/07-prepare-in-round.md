@@ -3,11 +3,12 @@
 **Cíl:** kolo si vybere oblast a model, vyrobí chyby a zapíše je do soukromého repa dřív, než začne jakýkoli test.
 **Plní:** P3, P4, P7 (opakování), P12 (útrata); bod 16, pravidla R10, R14, R15, R18, R19, R20.
 **Soubory:** vytvořit `runner/prepare-bug.mjs`, `runner/keep.mjs`, `src/ledger.js` a jejich testy; změnit `runner/start.mjs`, `src/round-inputs.js` (režimy `rehearsal` a `live`), `src/public-summary.js`, `.github/workflows/round.yml`, `runs-repo/.github/workflows/round.yml`, `tests/workflows.test.js`, `docs/architecture.md`.
-**Přebírá:** `generateMutant`, `apiFailure`, `pickArea({ areas, history, random })`, `pickModel({ models, area, history })`, `areaProblems(areas, files)` (`files` = `{ cesta: text }` aplikace na `APP_COMMIT`), `config/models.json`.
+**Přebírá:** z kroku 6a `generateMutant({ …, earlier, used, onMade })`, `checkMutant({ models, sources, mutant, madeBy, keys, fetch, limits })` a `ApiError.skipped`; `apiFailure`, `pickArea({ areas, history, random })`, `pickModel({ models, area, history })`, `areaProblems(areas, files)` (`files` = `{ cesta: text }` aplikace na `APP_COMMIT`), `config/models.json`.
 **Předává:** `prepared.json` kola = `{ area, model, attemptsUsed, costUsd, candidates }`, v soukromém repu i jako artefakt pro `measure`; `ledger.json` = všechny vyrobené chyby s otiskem, oblastí, modelem, zdůvodněním, původem (`live`, `rehearsal`, `model-trial`) a příznakem `used`; nový job `keep` (jediný další s `contents: write`) mezi `start` a `measure`.
 
 ## Pozor
-- Zapsaná chyba má stav `unchecked`, `confirmed` nebo `rejected`. Opakované kolo `confirmed` použije, u `unchecked` dokončí jen kontrolu, `rejected` přeskočí. Test na přerušení po každé fázi.
+- Zapsaná chyba má stav `unchecked`, `confirmed` nebo `rejected`. Opakované kolo `confirmed` použije, u `unchecked` dokončí jen kontrolu, `rejected` přeskočí. Test na přerušení po každé fázi. Zápis hned po výrobě jde přes `onMade`, dokončení kontroly přes `checkMutant`; cena obou se sčítá.
+- `used` = otisky všech chyb z `ledger.json` ze všech oblastí včetně zkoušek modelů, `earlier` jen z vybrané oblasti (roadmapa, řádek 2).
 - Job `start` má limit 10 minut, ale jedno volání trvá až 3 minuty a pokusy jsou 3. Se zálohami má jeden pokus až 3 volání výroby a 3 kontroly (kontroluje jen jiná řada), tedy nejhůř 18 minut. Spočítat nejdelší cestu a limit zvýšit i s rezervou na zápis.
 - n8n musí poznat `config_error` (zastavit) od `api_unavailable` (opakovat), i když kolo nemá souhrn. Navrhnout bezpečný stav pokusu bez obsahu chyby a doplnit `config_error` do tabulky stavů v architektuře.
 - Rozpočet se kontroluje před voláním podle nejvyšší možné ceny, ne podle dosavadní útraty.
@@ -16,7 +17,7 @@
 - Volání odmítnuté dřív, než model začal pracovat (429, 503), se dnes počítá horní mezí ceny. Rozhodnout, jestli je v rozpočtu počítat za nulu; opakovaný výpadek by jinak mohl měření zastavit kvůli útratě, která nevznikla.
 
 ## Postup
-(doplnit při uzavření kroku 6)
+(doplnit při uzavření kroku 6a)
 
 ## Hotovo, když
 - [ ] testy `every-generated-mutant-is-recorded`, `retry-reuses-prepared-mutant`, `config-error-is-not-retried`, `generator-cost-always-recorded` zelené

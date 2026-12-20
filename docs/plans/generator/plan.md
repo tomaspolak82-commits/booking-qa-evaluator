@@ -28,10 +28,12 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 4a | [Workflow zkoušky modelů](04a-trial-workflow.md) | test: log bez obsahu chyby, job s klíčem nespouští cizí kód | 4b | hotový |
 | 4c | [Ověření záloh a vyhodnocení zkoušky](04c-backup-check-and-score.md) | test: zavolá se každý model v každé roli; výsledek zkoušky se spočítá bez zobrazení chyb | 4a | hotový |
 | 5 | [Zkouška modelů](05-model-trial.md) | Tomáš přečte zdůvodnění bez jmen modelů a rozhodne; známe cenu jedné chyby | 4c, Tomáš: klíč, „pushni“, posouzení | hotový |
-| 6 | [Kontrola souladu](06-conformity-check.md) | nálezy proti zadání a architektuře, nebo žádné | 5 | čeká |
-| 7 | [Příprava chyby v kole](07-prepare-in-round.md) | test: opakované kolo použije stejnou chybu a nezaplatí novou; chyba je zapsaná dřív, než začnou testy | 6 | čeká |
+| 6 | [Kontrola souladu](06-conformity-check.md) | nálezy proti zadání a architektuře, nebo žádné | 5 | hotový |
+| 6a | [Rozhraní generátoru pro kolo](06a-generator-interface.md) | test: zaplacená chyba se předá k zápisu před kontrolou; stejná chyba z jiné oblasti neprojde | 6 | čeká |
+| 6b | [Ukládání dat u OpenAI](06b-data-retention.md) | zadání, architektura a nastavení si neodporují | 6, Tomáš: smí OpenAI text uložit kvůli zneužití | čeká na Tomáše |
+| 7 | [Příprava chyby v kole](07-prepare-in-round.md) | test: opakované kolo použije stejnou chybu a nezaplatí novou; chyba je zapsaná dřív, než začnou testy | 6a | čeká |
 | 8 | [Měření s vyrobenou chybou](08-measure-generated.md) | test: rozbitá čistá aplikace není „neplatné“; po nesestavené chybě přijde na řadu další | 7 | čeká |
-| 9 | [Kolo nanečisto v Actions](09-rehearsal.md) | celé kolo s vymyšlenou chybou doběhne, log je čistý, útrata zapsaná | 8, Tomáš: „pushni“ a spuštění | čeká |
+| 9 | [Kolo nanečisto v Actions](09-rehearsal.md) | celé kolo s vymyšlenou chybou doběhne, log je čistý, útrata zapsaná | 6b, 8, Tomáš: „pushni“ a spuštění | čeká |
 | 10 | [Kontrola celku](10-final-check.md) | zadání bod po bodu s důkazem, `/code-review` bez nálezů k opravě | 9 | čeká |
 
 ## Předpoklady a otázky
