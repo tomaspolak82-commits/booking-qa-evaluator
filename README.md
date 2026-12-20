@@ -35,7 +35,9 @@ Cíl: předvést malé softwarové firmě testování, AI a automatizaci jako je
 
 ## Stav
 
-Rozpracováno. Celé kolo s chybou od umělé inteligence běží v GitHub Actions: 20. 12. 2026 proběhla tři kola nanečisto, která se do skóre nepočítají. První ostré kolo běželo tentýž den, prvních pět platných se spouští ručně podle [návodu](docs/live-rounds.md). Řízení přes n8n a veřejná stránka s výsledky teprve vzniknou.
+**Průběžný výsledek: jádro sady testů chytilo 4 z 5 chyb, které předem neznalo** (ostrá kola 1 až 5, 20. 12. 2026). Každou chybu i výsledek posoudil člověk nad podklady, které připravila AI: všech pět chyb uznal jako reálné a se všemi výsledky souhlasil ([tabulka](docs/live-rounds.md#posouzení-platných-kol)). Pět kol je málo na závěr o kvalitě testů, skóre se bude uvádět až od deseti. Jedno kolo trvalo asi 20 minut a volání AI v něm stálo průměrně 0,10 USD.
+
+Celé kolo běží v GitHub Actions a zatím se spouští bez plánovače, podle [návodu](docs/live-rounds.md). Další plán je řízení přes n8n a veřejná stránka s výsledky.
 
 Zadání je v `docs/spec.md`, architektura v `docs/architecture.md`, rozhodnutí v `docs/decisions.md`. Testy: `npm test` (Node 24.16.0).
 

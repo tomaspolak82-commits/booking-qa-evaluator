@@ -37,6 +37,8 @@ Pokračuje se částmi 3 až 5, když platí všechno (důvod v `docs/decisions.
 
 Počet chycených chyb mezi podmínky nepatří, i 0 z 5 je platný výsledek.
 
+**Vyhodnocení 2026-12-20: všech pět podmínek je splněných.** Reálných chyb 5 z 5, nesouhlas s verdiktem žádný ([tabulka](live-rounds.md#posouzení-platných-kol)), každý `log-check` bez nálezu, spuštěno 5 kol, 10 kol měsíčně vychází asi na 1 USD a 230 minut. O pokračování částmi 3 až 5 rozhodne Tomáš.
+
 ## Doplnit do plánu dalších částí
 
 - Část 3: n8n kolo nezveřejní a další nespustí, dokud `log-check` neskončí bez nálezu; souhrn vzniká dřív. Při prvním spuštění převezme číslo posledního ostrého kola a útratu ručních kol.
