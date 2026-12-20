@@ -10,7 +10,7 @@
 - [x] Po [druhém názoru](../../second-opinion-2026-12-20-structure.md): kontrolor píše důvod (`checkReason`), název běhu obsahuje režim.
 - [x] Nový pin ve volajícím `round.yml` v tomto repu.
 - [ ] Tomáš „pushni“ veřejné repo, `ci.yml` projde. Před pushem projít neodeslané commity a pustit `gitleaks`.
-- [ ] `round.yml` uložit do soukromého repa přes web GitHubu (na Tomášův pokyn) a porovnat blob.
+- [ ] `round.yml` uložit do soukromého repa přes web GitHubu (Tomáš schválil 2026-12-20, stejně jako spuštění kola) a porovnat blob.
 - [ ] Kolo `rehearsal` č. 3, `attempt` 1, `suite_commit` = aktuální `main` repa QA Suite (2026-12-20: `4dea74ea65b11cebfb8d35762223265832e9003a`).
 - [ ] Log číst, až když `log-check` skončí bez nálezu.
 
