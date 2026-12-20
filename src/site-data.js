@@ -7,15 +7,27 @@ import { PREPARATION_STATES } from './public-summary.js';
 const ALLOWED_STATES = [...STATES, ...PREPARATION_STATES];
 const LIVE_RUN = /^Round (\d+) \(live\), attempt (\d+)$/;
 
+// The review of a round by a person (docs/live-rounds.md, "Posouzení platných kol"), set by hand like `disputed`:
+// only two yes/no answers, in a fixed order, so no words about the bug can ride along.
+function checkedReview(round, state, review) {
+  const answers = review !== null && typeof review === 'object' ? Object.keys(review).sort() : [];
+  if (answers.join() !== 'agrees,realistic' || typeof review.realistic !== 'boolean' || typeof review.agrees !== 'boolean') {
+    throw new Error(`round ${round}: the review must be two yes/no answers, realistic and agrees`);
+  }
+  if (state !== 'caught' && state !== 'not_caught') throw new Error(`round ${round}: a round in state ${state} has no result to review`);
+  return { realistic: review.realistic, agrees: review.agrees };
+}
+
 // The day in Prague, the page shows it so.
 const pragueDay = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague' }).format(new Date(iso));
 
 // status: the parsed status.json. runs: [{ displayTitle, conclusion, startedAt, updatedAt }] of the private repository.
-// previous: the rows on the page now; only `disputed` is taken from them, it is set by hand.
+// previous: the rows on the page now; only `disputed` and `review` are taken from them, both are set by hand.
 // Returns { rows, waiting }: waiting are the rounds without a result yet.
 export function siteRows({ status, runs, previous = [] }) {
   if (!Array.isArray(status?.rounds)) throw new Error('status.json has no list of rounds');
   const disputed = new Set(previous.filter((row) => row.disputed === true).map((row) => row.round));
+  const reviews = new Map(previous.filter((row) => Object.hasOwn(row, 'review')).map((row) => [row.round, row.review]));
   const rows = [];
   const waiting = [];
   for (const { round, state, costUsd } of status.rounds) {
@@ -37,6 +49,7 @@ export function siteRows({ status, runs, previous = [] }) {
     if (!Number.isFinite(minutes) || minutes < 0) throw new Error(`round ${round}: the run has no valid times`);
     const row = { round, date: pragueDay(startedAt), state, costUsd: Math.round(costUsd * 1e6) / 1e6, minutes };
     if (disputed.has(round)) row.disputed = true;
+    if (reviews.has(round)) row.review = checkedReview(round, state, reviews.get(round));
     rows.push(row);
   }
   rows.sort((a, b) => a.round - b.round);

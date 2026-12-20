@@ -62,7 +62,7 @@ Do podmínky „nejvýš 8 spuštěných“ ([roadmapa](roadmap.md)) se počíta
 
 ## Posouzení platných kol
 
-Zapisuje session evaluatoru podle bloku, který dodá člověk. Z tabulky se počítají první dvě podmínky pro rozhodnutí po 5 platných kolech ([roadmapa](roadmap.md)).
+Zapisuje session evaluatoru podle bloku, který dodá člověk. Z tabulky se počítají první dvě podmínky pro rozhodnutí po 5 platných kolech ([roadmapa](roadmap.md)). Stejné dvě odpovědi zapíše session i do `site/data/rounds.json` jako `"review": {"realistic":true,"agrees":true}`, z nich stránka počítá kartu „Posouzeno člověkem“; shodu s tabulkou hlídá `tests/score.test.js`.
 
 | Kolo | Posouzeno | Stav | Chyba je reálná | Souhlas s výsledkem |
 |---|---|---|---|---|

@@ -34,9 +34,25 @@ test('an unknown state is an error, not a skipped round', () => {
   assert.throws(() => score(rounds('caught', 'oops')), /round 2 has an unknown state/);
 });
 
+test('the reviews on the page match the table of reviews in docs/live-rounds.md', () => {
+  const data = JSON.parse(readFileSync(new URL('../site/data/rounds.json', import.meta.url), 'utf8'));
+  const doc = readFileSync(new URL('../docs/live-rounds.md', import.meta.url), 'utf8');
+  const table = [...doc.matchAll(/^\| (\d+) \| [^|]+ \| `(\w+)` \| ([^|]+) \| ([^|]+) \|$/gm)]
+    .map(([, round, state, realistic, agrees]) => ({ round: Number(round), state, review: { realistic: realistic.trim().startsWith('ano'), agrees: agrees.trim().startsWith('ano') } }));
+  assert.ok(table.length > 0, 'the table of reviews was not found');
+  const onPage = data.rounds.filter((r) => Object.hasOwn(r, 'review')).map(({ round, state, review }) => ({ round, state, review }));
+  assert.deepEqual(onPage, table);
+});
+
 test('the data of the page have only public fields', () => {
   const data = JSON.parse(readFileSync(new URL('../site/data/rounds.json', import.meta.url), 'utf8'));
-  const allowed = ['round', 'date', 'suiteCommit', 'suiteDate', 'state', 'costUsd', 'minutes', 'disputed'];
-  for (const round of data.rounds) assert.deepEqual(Object.keys(round).filter((k) => !allowed.includes(k)), []);
+  const allowed = ['round', 'date', 'suiteCommit', 'suiteDate', 'state', 'costUsd', 'minutes', 'disputed', 'review'];
+  for (const round of data.rounds) {
+    assert.deepEqual(Object.keys(round).filter((k) => !allowed.includes(k)), []);
+    if (Object.hasOwn(round, 'review')) {
+      assert.deepEqual(Object.keys(round.review), ['realistic', 'agrees']);
+      assert.ok(Object.values(round.review).every((answer) => typeof answer === 'boolean'));
+    }
+  }
   score(data.rounds);
 });

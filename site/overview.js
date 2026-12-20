@@ -14,15 +14,15 @@ function drawOverview(rounds) {
   }
   const period = o.from === o.to ? day(o.from) : `${day(o.from)} – ${day(o.to)}`;
   const warning = o.valid < FEW_ROUNDS ? ` Z ${o.valid} ${plural(o.valid, 'platného kola', 'platných kol', 'platných kol')} se závěr o kvalitě testů dělat nedá.` : '';
-  $('stav-lead').textContent = `Období ${period}, poslední je kolo č. ${o.last}.${warning}`;
+  const started = `${o.total} ${plural(o.total, 'spuštěné kolo', 'spuštěná kola', 'spuštěných kol')}`;
+  $('stav-lead').textContent = `Období ${period}, ${started}, poslední je kolo č. ${o.last}.${warning}`;
   $('count-valid').textContent = String(o.valid);
+  $('count-confirmed').textContent = `${o.confirmed} z ${o.valid}`;
   $('count-disputed').textContent = String(o.disputed);
   $('count-without').textContent = String(o.withoutResult);
   $('count-reasons').textContent = o.reasons.length > 0
     ? o.reasons.map((r) => `${r.count}× ${r.text}`).join(', ')
     : 'žádné kolo neskončilo bez výsledku';
-  $('count-total').textContent = String(o.total);
-  $('count-period').textContent = period;
   $('clean-runs-value').textContent = o.cleanRuns.total > 0 ? `${o.cleanRuns.passed} z ${o.cleanRuns.total}` : 'zatím žádný';
   const time = o.minutes.total >= 120 ? `${Math.round(o.minutes.total / 60)}\u00a0h` : `${Math.round(o.minutes.total)}\u00a0min`;
   $('cost-total').textContent = `${usd.format(o.cost.total)} USD`;

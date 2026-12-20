@@ -38,6 +38,8 @@ export function overview(rounds) {
   const sum = (key) => rounds.reduce((total, r) => total + r[key], 0);
   const last = rounds.reduce((a, b) => (b.round > a.round ? b : a));
   const missed = valid.filter((r) => r.state === 'not_caught').length;
+  // A person found the bug real and agreed with the result (docs/live-rounds.md); disputed rounds are not in `valid`.
+  const confirmed = valid.filter((r) => r.review?.realistic === true && r.review?.agrees === true).length;
   // A clean run of the tests on the app without a bug: it passed in every round with a verdict (disputed ones too) and
   // failed in a baseline_test_fail round. Other states end before the clean run or say nothing about it.
   const cleanPassed = rounds.filter((r) => r.state === 'caught' || r.state === 'not_caught').length;
@@ -47,6 +49,7 @@ export function overview(rounds) {
     valid: valid.length,
     caught: valid.length - missed,
     missed,
+    confirmed,
     cleanRuns: { passed: cleanPassed, total: cleanPassed + cleanFailed },
     // What one bug the tests missed cost, counting every round run, since each was paid for. Null until one is missed.
     costPerMissed: missed > 0 ? sum('costUsd') / missed : null,

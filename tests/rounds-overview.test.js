@@ -37,6 +37,27 @@ test('the overview counts caught and missed bugs of valid rounds and clean runs 
   assert.deepEqual(o.cleanRuns, { passed: 3, total: 4 });
 });
 
+test('a valid round counts as confirmed only when a person found the bug real and agreed with the result', () => {
+  const yes = { review: { realistic: true, agrees: true } };
+  const o = overview([
+    round(1, 'caught', yes),
+    round(2, 'not_caught', yes),
+    round(3, 'caught'), // not reviewed yet
+    round(4, 'caught', { review: { realistic: true, agrees: false } }),
+    round(5, 'caught', { ...yes, disputed: true }), // out of the score
+    round(6, 'infra_fail'),
+  ]);
+  assert.equal(o.valid, 4);
+  assert.equal(o.confirmed, 2);
+});
+
+test('one disagreement keeps the card from saying all valid rounds are confirmed', () => {
+  const rounds = Array.from({ length: 10 }, (_, i) => round(i + 1, 'caught', { review: { realistic: true, agrees: i !== 6 } }));
+  const o = overview(rounds);
+  assert.equal(o.valid, 10);
+  assert.equal(o.confirmed, 9);
+});
+
 test('the cost of one missed bug counts every round run, and is null before any bug is missed', () => {
   const o = overview([round(1, 'caught'), round(2, 'not_caught'), round(3, 'infra_fail'), round(4, 'not_caught')]);
   assert.ok(Math.abs(o.costPerMissed - 1.0 / 2) < 1e-9);

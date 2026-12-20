@@ -25,6 +25,33 @@ test('a round without a result waits and a disputed round stays disputed', () =>
   assert.deepEqual(waiting, [3]);
 });
 
+test('the review of a round, set by hand, stays and keeps its two answers only', () => {
+  const status = { rounds: [{ round: 2, state: 'not_caught', costUsd: 0.1 }, { round: 3, state: 'caught', costUsd: 0.1 }] };
+  const runs = [run(2, 1, '2026-12-20T10:00:00Z', '2026-12-20T10:18:00Z'), run(3, 1, '2026-12-20T11:00:00Z', '2026-12-20T11:18:00Z')];
+  const { rows } = siteRows({ status, runs, previous: [{ round: 2, review: { agrees: true, realistic: false } }] });
+  assert.deepEqual(rows[0].review, { realistic: false, agrees: true });
+  assert.equal(Object.hasOwn(rows[1], 'review'), false);
+});
+
+test('a review with anything but two yes/no answers stops the update, so no text about the bug gets to the page', () => {
+  const status = { rounds: [{ round: 2, state: 'caught', costUsd: 0.1 }] };
+  const runs = [run(2, 1, '2026-12-20T10:00:00Z', '2026-12-20T10:18:00Z')];
+  for (const review of [
+    { realistic: true, agrees: true, note: 'the booking form keeps a cancelled slot' },
+    { realistic: 'ano', agrees: true },
+    { realistic: true },
+    'ano',
+  ]) {
+    assert.throws(() => siteRows({ status, runs, previous: [{ round: 2, review }] }), /two yes\/no answers/);
+  }
+});
+
+test('a round without a result cannot have a review', () => {
+  const status = { rounds: [{ round: 2, state: 'infra_fail', costUsd: 0.1 }] };
+  const runs = [run(2, 1, '2026-12-20T10:00:00Z', '2026-12-20T10:18:00Z')];
+  assert.throws(() => siteRows({ status, runs, previous: [{ round: 2, review: { realistic: true, agrees: true } }] }), /no result to review/);
+});
+
 test('a state that is not a known state stops the update, so no text gets to the page', () => {
   const status = { rounds: [{ round: 1, state: 'the bug was in the booking form', costUsd: 0.1 }] };
   assert.throws(() => siteRows({ status, runs: [run(1, 1, '2026-12-20T10:00:00Z', '2026-12-20T10:18:00Z')] }), /known states/);
