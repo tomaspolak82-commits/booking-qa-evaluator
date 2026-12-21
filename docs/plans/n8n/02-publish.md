@@ -13,16 +13,17 @@
 - [x] `publish-rounds.yml`: jen `workflow_dispatch`, `contents: write`, vstup přes proměnnou prostředí, před commitem `npm test`, souběh po jednom.
 - [x] `pages.yml`: navíc `workflow_run` po úspěšném `publish-rounds.yml`; zápis z workflow totiž podle dokumentace GitHubu událost `push` nespustí.
 - [x] `watchdog.yml`: pondělí a čtvrtek mimo celou hodinu, práh 5 dní, zpráva s větou pro novou session bez cest z PC. Zapne se až v kroku 5, do té doby jen ruční spuštění.
-- [ ] Vypsat Tomášovi commity, které odejdou, a počkat na slovo „push“. Potom workflow spustit s dnešními daty.
+- [x] Vypsat Tomášovi commity, které odejdou, a počkat na slovo „push“. Potom workflow spustit s dnešními daty.
 
 ## Hotovo, když
 - [x] `npm test` → 0 fail
-- [ ] běh `publish-rounds.yml` s dnešními daty → `success`, žádný nový commit, stránka beze změny
-- [ ] ruční běh `watchdog.yml` s prahem 0 dní spadne a Tomášovi přijde e-mail od GitHubu
+- [x] běh `publish-rounds.yml` s dnešními daty → `success`, žádný nový commit, stránka beze změny
+- [x] ruční běh `watchdog.yml` s prahem 0 dní spadne a Tomášovi přijde e-mail od GitHubu
 
 ## Výsledek
-2026-12-21: workflow a skripty hotové, `npm test` → 509 pass, 0 fail, `actionlint` bez chyby (jen varování na `try`, stejné jako u ostatních workflow). Místně: s dnešními daty zůstal `rounds.json` bajt po bajtu stejný, se dvěma vymyšlenými koly navíc prošly všechny testy. Zbývá push a dva běhy na GitHubu.
+2026-12-21: workflow a skripty hotové, `npm test` → 509 pass, 0 fail, `actionlint` bez chyby (jen varování na `try`, stejné jako u ostatních workflow). Místně: s dnešními daty zůstal `rounds.json` bajt po bajtu stejný, se dvěma vymyšlenými koly navíc prošly všechny testy. Na GitHubu: `publish-rounds.yml` (běh 50830407815) `success`, `rounds=10 added=0`, žádný commit, vstup v logu není, `pages.yml` se spustil sám a `rounds.json` na webu je bajt po bajtu stejný. `watchdog.yml` s prahem 0 (běh 50830404113) spadl a e-mail přišel do minuty.
 
 - Odchylka: vstup jde ze souboru události (`GITHUB_EVENT_PATH`), ne přes proměnnou prostředí; ta by byla ve veřejném logu.
 - Odchylka: `runs` smí mít jen ostrá kola (`Round N (live), attempt M`), jiný název vstup odmítne. Kolo bez běhu v seznamu si nechá datum a dobu ze stránky.
+- Mez: zápis s opravdovým novým kolem (commit z workflow) proběhne poprvé až s kolem 11.
 - Mez: stejná data commit neudělají, `pages.yml` ale stránku zveřejní znovu ve stejné podobě.
