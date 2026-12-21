@@ -77,4 +77,4 @@ Proti P10, P11, R3, R4, R6 a A12 (agent `critic`, nálezy ověřené v kódu). S
 
 - **Opraveno:** test `published-score-matches-round-records` (R6); data stránky přijmou jen povolené hodnoty, ne volný text (`checkSiteData`, R3, R4); přesný popis, kdo co dělá; poznámka o změnách bez vlivu na chování.
 - **Odloženo, protože chybí data nebo část 3:** verze sady u kola, výsledky podle modelů, export n8n, předvedení od e-mailu po důkaz.
-- **Neopravené drobnosti:** hlavní číslo samo neříká „jádro“ a období, README nemá veřejný název z P11, chybí datum poslední změny dat, čísla v README se s daty porovnávají ručně, `leak-check.mjs` nemá termín.
+- **Další vylepšení:** hlavní číslo samo neříká „jádro“ a období, README nemá veřejný název z P11, chybí datum poslední změny dat, čísla v README se s daty porovnávají ručně, `leak-check.mjs` nemá termín.
