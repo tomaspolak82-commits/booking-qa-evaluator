@@ -2,10 +2,10 @@
 (() => {
   const root = document.documentElement;
   let saved = null;
-  // Storage may be blocked by the browser; the page then follows the system theme.
+  // Storage may be blocked by the browser; the page then stays dark.
   try { saved = localStorage.getItem('theme'); } catch { saved = null; }
-  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  root.dataset.theme = dark ? 'dark' : 'light';
+  // Dark is the default whatever the system theme is; only the visitor's own choice of light changes it.
+  root.dataset.theme = saved === 'light' ? 'light' : 'dark';
   addEventListener('DOMContentLoaded', () => {
     document.getElementById('theme').addEventListener('click', () => {
       root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
