@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STATES } from '../src/verdict.js';
 import { PREPARATION_STATES } from '../src/public-summary.js';
+import { checkSiteData } from '../src/site-data.js';
 import { score } from '../site/lib/score.js';
 
 const rounds = (...states) => states.map((state, i) => ({ round: i + 1, state }));
@@ -46,13 +47,6 @@ test('the reviews on the page match the table of reviews in docs/live-rounds.md'
 
 test('the data of the page have only public fields', () => {
   const data = JSON.parse(readFileSync(new URL('../site/data/rounds.json', import.meta.url), 'utf8'));
-  const allowed = ['round', 'date', 'suiteCommit', 'suiteDate', 'state', 'costUsd', 'minutes', 'disputed', 'review'];
-  for (const round of data.rounds) {
-    assert.deepEqual(Object.keys(round).filter((k) => !allowed.includes(k)), []);
-    if (Object.hasOwn(round, 'review')) {
-      assert.deepEqual(Object.keys(round.review), ['realistic', 'agrees']);
-      assert.ok(Object.values(round.review).every((answer) => typeof answer === 'boolean'));
-    }
-  }
+  checkSiteData(data);
   score(data.rounds);
 });

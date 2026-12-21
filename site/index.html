@@ -155,7 +155,7 @@
 
     <section class="section" id="jak" aria-labelledby="jak-title">
       <h2 class="section__title" id="jak-title">Jak prověřujeme automatické testy</h2>
-      <p class="section__lead">Do zkušební kopie aplikace schválně vložíme chybu a&nbsp;sledujeme, jestli ji automatické testy odhalí, i&nbsp;když o&nbsp;ní předem nevědí: tzv.&nbsp;mutační testování. Každý krok dělá někdo jiný, takže nikdo nekontroluje sám sebe. Značka v&nbsp;rohu kroku říká kdo.</p>
+      <p class="section__lead">Do zkušební kopie aplikace schválně vložíme chybu a&nbsp;sledujeme, jestli ji automatické testy odhalí, i&nbsp;když o&nbsp;ní předem nevědí: tzv.&nbsp;mutační testování. Chybu vymýšlí jiná AI než ta, která píše testy, a&nbsp;výsledek posuzuje člověk. Značka v&nbsp;rohu kroku říká kdo.</p>
       <ol class="steps">
         <li class="card step">
           <p class="who" aria-hidden="true"><span class="who__mark" title="Gemini Flash">G</span><span class="who__swap">⇄</span><span class="who__mark" title="DeepSeek Flash">D</span></p>
@@ -165,7 +165,7 @@
         <li class="card step">
           <p class="who" aria-hidden="true"><span class="who__mark" title="Claude">C</span></p>
           <h3 class="step__title">Nejdřív bez chyby</h3>
-          <p>148 testů, které napsal Claude (Anthropic) podle scénářů autora projektu, proklikne kopii aplikace. Musí projít všechny, jinak by pozdější selhání nic nedokazovalo.</p>
+          <p>148 testů, které napsal Claude (Anthropic) podle požadavků schválených autorem projektu, proklikne kopii aplikace. Musí projít všechny, jinak by pozdější selhání nic nedokazovalo.</p>
         </li>
         <li class="card step">
           <p class="who" aria-hidden="true"><span class="who__mark" title="Claude">C</span></p>
@@ -190,7 +190,8 @@
       <div class="card limits">
         <div><h3 class="limits__title">Na spolehlivý odhad je zatím brzy</h3><p id="estimate">Z&nbsp;prvních kol jde jen hrubě odhadnout, jak často testy chybu chytí. Každé další kolo odhad zpřesní. Proto uvádíme počty, ne procenta.</p></div>
         <div><h3 class="limits__title">Prověřujeme jen 148 z&nbsp;861 testů</h3><p>Mutační testování děláme jen na jádru sady, tedy na 148 testech hlavních funkcí. Zbylých 713 testů v&nbsp;měření neběží, takže nevíme, jestli by chytily i&nbsp;chyby, které jádru unikly.</p></div>
-        <div><h3 class="limits__title">Chybu předem nezná nikdo</h3><p>Aplikace je rozdělená na 13 oblastí. Oblast kola vybere program a&nbsp;konkrétní chybu v&nbsp;ní vymyslí AI, obojí až během kola. Předem ji tak nezná autor projektu ani AI, která podle jeho scénářů píše testy (Claude&nbsp;Code). Jinak by mohla napsat test přímo na ni.</p></div>
+        <div><h3 class="limits__title">Uniklá chyba nemusí být vina testů</h3><p>Vložená změna občas chování aplikace ve skutečnosti nezmění a&nbsp;žádný test ji chytit nemůže. Proto ji předem kontroluje druhá AI a&nbsp;výsledek posuzuje člověk, úplně vyloučit to ale nejde.</p></div>
+        <div><h3 class="limits__title">Chybu předem nezná nikdo</h3><p>Aplikace je rozdělená na 13 oblastí. Oblast kola vybere program a&nbsp;konkrétní chybu v&nbsp;ní vymyslí AI, obojí až během kola. Předem ji tak nezná autor projektu ani AI, která píše testy (Claude&nbsp;Code). Jinak by mohla napsat test přímo na ni.</p></div>
         <div><h3 class="limits__title">Utajení je co nejtěsnější, ne neprůstřelné</h3><p>Chyby vznikají až na GitHubu a&nbsp;jejich popisy leží jen v&nbsp;soukromém úložišti. AI, která píše testy, má čtení úložiště i&nbsp;záznamů z&nbsp;běhů zablokované a&nbsp;po každém kole program prohledá záznamy, jestli v&nbsp;nich popis chyby neprosákl. Jistotu to nedává: blokace jsou pravidla v&nbsp;nastavení AI, ne oddělené účty, a&nbsp;jinak napsaný příkaz by jimi projít mohl.</p></div>
       </div>
     </section>

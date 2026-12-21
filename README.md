@@ -74,4 +74,5 @@ Agenti, kteří píšou testy v booking-qa-suite, nesmí vědět, jaké chyby se
 ## Co měření neříká
 
 - **Měří jen jádro testů,** tedy vybrané testy, které běží v každém kole. O zbytku sady výsledek nic neříká.
+- **Uniklá chyba nemusí být vina testů.** Vložená změna občas chování aplikace ve skutečnosti nezmění a žádný test ji chytit nemůže. Předem ji proto kontroluje druhý model a výsledek posuzuje člověk, úplně vyloučit to ale nejde.
 - **Slepota stojí na pravidlech pro agenty, ne na oddělených účtech.** Nastavení Claude Code blokuje agentům známé cesty k chybám a k záznamům kol. Úplná ochrana to není, příkaz napsaný jinak by projít mohl.

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { score } from '../site/lib/score.js';
-import { siteFile, siteRows } from '../src/site-data.js';
+import { checkSiteData, siteFile, siteRows } from '../src/site-data.js';
 
 const run = (round, attempt, startedAt, updatedAt, conclusion = 'success') =>
   ({ displayTitle: `Round ${round} (live), attempt ${attempt}`, conclusion, startedAt, updatedAt });
@@ -68,6 +68,22 @@ test('the file has one round per line and parses back to the rows', () => {
   const text = siteFile(rows);
   assert.equal(text, '{\n  "rounds": [\n    { "round": 1, "date": "2026-12-20", "state": "caught", "costUsd": 0.086124, "minutes": 17 }\n  ]\n}\n');
   assert.deepEqual(JSON.parse(text).rounds, rows);
+});
+
+test('text written by hand into rounds.json is refused in every place and not repeated', () => {
+  const row = { round: 1, date: '2026-12-20', state: 'caught', costUsd: 0.1, minutes: 17 };
+  const text = 'the cancelled slot stays blocked';
+  checkSiteData({ rounds: [{ ...row, disputed: true, review: { realistic: true, agrees: false } }] });
+  const damaged = [
+    { rounds: [row], note: text },
+    ...['round', 'date', 'suiteCommit', 'suiteDate', 'state', 'costUsd', 'minutes', 'disputed', 'review', 'note'].map((field) => ({ rounds: [{ ...row, [field]: text }] })),
+    { rounds: [{ round: 1 }] },
+  ];
+  for (const data of damaged) assert.throws(() => checkSiteData(data), (error) => !error.message.includes(text));
+});
+
+test('a mark disputed in another form stops the update instead of getting lost', () => {
+  assert.throws(() => siteRows({ status: { rounds: [] }, runs: [], previous: [{ round: 1, disputed: 'yes' }] }), /only be true/);
 });
 
 // The whole way of the data: the records of the private repository (status.json) -> rounds.json -> the score on the page (R6).

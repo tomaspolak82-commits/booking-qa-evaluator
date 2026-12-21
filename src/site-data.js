@@ -18,6 +18,33 @@ function checkedReview(round, state, review) {
   return { realistic: review.realistic, agrees: review.agrees };
 }
 
+// Every field that may be on the page and the only values it may have, so that no words about a bug can be written by hand.
+const isAmount = (value) => Number.isFinite(value) && value >= 0;
+const isDay = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const ROW = {
+  round: (value) => Number.isInteger(value) && value >= 1,
+  date: isDay,
+  suiteCommit: (value) => typeof value === 'string' && /^[0-9a-f]{40}$/.test(value),
+  suiteDate: isDay,
+  state: (value) => ALLOWED_STATES.includes(value),
+  costUsd: isAmount,
+  minutes: isAmount,
+  disputed: (value) => value === true,
+  review: (value, { round, state }) => Boolean(checkedReview(round, state, value)),
+};
+const REQUIRED = ['round', 'date', 'state', 'costUsd', 'minutes'];
+
+// Throws when rounds.json has anything else than the public data. The message never repeats a value: it is printed to the log.
+export function checkSiteData(data) {
+  if (Object.keys(data).join() !== 'rounds' || !Array.isArray(data.rounds)) throw new Error('rounds.json may have only the list of rounds');
+  data.rounds.forEach((row, i) => {
+    const fields = Object.keys(row);
+    if (fields.some((field) => !Object.hasOwn(ROW, field))) throw new Error(`row ${i + 1}: a field that is not public`);
+    for (const field of REQUIRED) if (!fields.includes(field)) throw new Error(`row ${i + 1}: ${field} is missing`);
+    for (const field of fields) if (!ROW[field](row[field], row)) throw new Error(`row ${i + 1}: ${field} does not have an allowed value`);
+  });
+}
+
 // The day in Prague, the page shows it so.
 const pragueDay = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague' }).format(new Date(iso));
 
@@ -26,6 +53,8 @@ const pragueDay = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/
 // Returns { rows, waiting }: waiting are the rounds without a result yet.
 export function siteRows({ status, runs, previous = [] }) {
   if (!Array.isArray(status?.rounds)) throw new Error('status.json has no list of rounds');
+  // A mark in another form would be lost without a word and the round would stay in the score (R3).
+  if (previous.some((row) => Object.hasOwn(row, 'disputed') && row.disputed !== true)) throw new Error('disputed may only be true');
   const disputed = new Set(previous.filter((row) => row.disputed === true).map((row) => row.round));
   const reviews = new Map(previous.filter((row) => Object.hasOwn(row, 'review')).map((row) => [row.round, row.review]));
   const rows = [];
