@@ -8,6 +8,7 @@
 
 ## Postup
 - [ ] `siteRows`: kolo se `state` `null` a `tested` `true` je kolo bez výsledku (`infra_fail`), ne čekající. Test.
+- [ ] `siteRows`: kolo se `state` `config_error` na stránku nepatří (spec, sekce 5 bod 16), dnes by se tam dostalo. Test.
 - [ ] `runner/publish-rounds.mjs`: ověří vstup, spočítá řádky, zachová `review` a `disputed`, zkontroluje přes `checkSiteData`. Kolo, které na stránce už je, nesmí ze vstupu zmizet. Stejná data = žádný commit. Do logu jen počty.
 - [ ] `publish-rounds.yml`: jen `workflow_dispatch`, `contents: write`, vstup přes proměnnou prostředí, před commitem `npm test`, souběh po jednom.
 - [ ] `pages.yml`: navíc `workflow_run` po úspěšném `publish-rounds.yml`; zápis z workflow totiž podle dokumentace GitHubu událost `push` nespustí.

@@ -40,6 +40,9 @@ const PATTERNS = [
   'git *pull*booking-qa-evaluator-runs*',
   'git *remote*booking-qa-evaluator-runs*',
   'git *archive*booking-qa-evaluator-runs*',
+  // Data of the runs of n8n and its tables.
+  '*/api/v1/executions*',
+  '*/api/v1/data-tables*',
 ];
 
 test('.claude/settings.json is valid JSON with a deny list', () => {

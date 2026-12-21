@@ -313,3 +313,11 @@
 - **Proč:** GitHub Pages umí z větve zveřejnit jen kořen nebo složku `docs/`, stránka je v `site/`. Testy před zveřejněním zastaví data s polem, které na stránku nepatří (R4). Workflow má jen oprávnění ke zveřejnění, do žádného repa nezapisuje (A8).
 - **Co to stojí, když je to špatně:** jeden workflow navíc; když selžou testy, stránka zůstane na poslední dobré verzi.
 - **Přehodnotit:** s n8n, které bude data stránky doplňovat samo.
+
+## 2026-12-21 n8n rozhoduje podle stavu na GitHubu (Tomáš schválil)
+
+- **Co:** (1) n8n čte ze soukromého repa `status.json` místo `summaries/`, k tomu seznam běhů a joby posledního kola; do obsahu žádného repa nezapisuje, jen spouští workflow. Mění A7. (2) O každém tiku rozhoduje jedna funkce `n8n/code/decide.js` ze skutečného stavu na GitHubu, tabulka n8n drží jen to, co tam není. (3) Session nesmí číst běhy a datové tabulky n8n přes jeho API. (4) Hlídač čeká 5 hodin místo 4.
+- **Proč:** (1) v `summaries/` chybí, jestli začaly testy, jestli selhal klíč jedné služby a kolik stály pokusy bez výsledku; `status.json` to má a nemá oblast ani obsah chyby. (2) ztráta tabulky nemůže spustit testy podruhé ani ohlásit staré kolo a pravidla jdou otestovat se simulovaným časem. (3) v historii běhů by mohlo být víc, než session smí vědět. (4) součet limitů jobů je 240 minut a fronta potřebuje rezervu.
+- **Útrata na začátku měsíce:** `status.json` vzniká jen po kole, takže prvního dne v měsíci je vždy z minulého. Když v novém měsíci žádné kolo ani zkouška modelů neběžely, útrata měsíce je prokazatelně nula a kolo se spustí; jinak se bez čerstvého běhu Status nespustí nic.
+- **Co to stojí, když je to špatně:** selže-li běh Status, další kolo počká na jeho ruční spuštění. Ověření modelů (`model-check.yml`) útratu neukládá, v rozpočtu chybí; hlídá ji limit na klíči.
+- **Přehodnotit:** po prvních 5 kolech spuštěných z n8n.

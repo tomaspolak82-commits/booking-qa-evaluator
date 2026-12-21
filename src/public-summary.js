@@ -1,4 +1,4 @@
-// Public summary of a round, the only thing n8n reads (docs/architecture.md, A4). Every value comes from a closed list
+// Public summary of a round (docs/architecture.md, A4). Every value comes from a closed list
 // or has a fixed format, so no text about the bug can get through.
 import { STATES } from './verdict.js';
 

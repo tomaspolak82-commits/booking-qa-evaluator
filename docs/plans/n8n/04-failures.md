@@ -7,6 +7,7 @@
 **Předává:** ověřené e-maily všech druhů z `kind`.
 
 ## Postup
+- [ ] E-mail `budget` rozliší tři případy: strop, kolo narazilo na vlastní limit (`stopped` je `null`), útrata není známá, protože selhal běh Status (akce: pustit workflow Status a pak tlačítko).
 - [ ] doplnit při uzavření kroku 3
 
 ## Hotovo, když

@@ -23,7 +23,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 ## Kroky
 | # | Krok | Co půjde vidět nebo ověřit | Závisí na | Stav |
 |---|---|---|---|---|
-| 1 | [Rozhodování tiku](01-decide.md) | testy přehrají kolo, výpadek, strop i zastavení se simulovaným časem | – | čeká |
+| 1 | [Rozhodování tiku](01-decide.md) | testy přehrají kolo, výpadek, strop i zastavení se simulovaným časem | – | hotový |
 | 2 | [Zápis na stránku a hlídač zvenku](02-publish.md) | spuštění se stejnými daty nechá stránku beze změny | Tomáš: push | čeká |
 | 3 | [Zkušební kolo z n8n](03-trial.md) | tlačítko v n8n spustí zkušební kolo a přijde e-mail `[TEST]` | 1, Tomáš: dva tokeny | čeká |
 | 4 | [E-maily a výpadky](04-failures.md) | tři druhy e-mailů, výpadek 30 minut bez e-mailu | 3 | čeká |
@@ -45,4 +45,5 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 5. Zápis na stránku selže: e-mail o výsledku odejde jednou, zápis se zkusí znovu (krok 1, naživo krok 5).
 
 ## Rozhodnutí během práce
-Zatím žádná.
+- Smlouva s workflow (popis v hlavičce `n8n/code/decide.js`): paměť se uloží před akcí. Workflow samo zapisuje jen `current.runId` po spuštění a `published` po úspěšném zápisu na stránku. Tlačítko zapisuje jen `request`.
+- `status.json` z minulého měsíce: `docs/decisions.md`, „n8n rozhoduje podle stavu na GitHubu“.
