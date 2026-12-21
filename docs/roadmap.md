@@ -43,6 +43,8 @@ Počet chycených chyb mezi podmínky nepatří, i 0 z 5 je platný výsledek.
 
 ## Doplnit do plánu dalších částí
 
+- Část 3: všechny body tabulky „Do plánu části 3“ v [druhém názoru z 2026-12-21](second-opinion-2026-12-21-n8n.md).
+- Část 3: kolo, které začalo testy a nemá souhrn (`state` je `null`, `tested` je `true`), se na stránku nedostane a chybí i jeho cena. Ukázat ho jako kolo bez výsledku.
 - Část 3: n8n kolo nezveřejní a další nespustí, dokud `log-check` neskončí bez nálezu; souhrn vzniká dřív. Při prvním spuštění převezme číslo posledního ostrého kola a útratu ručních kol.
 - Část 3: oblast, ve které se chyby nedaří vyrobit, by se po použití ostatních 12 losovala pořád dokola. Po opakovaném `invalid` ve stejné oblasti ji má posoudit Tomáš.
 - Část 3: ruční opakování jobu `keep` vrátí chybu odmítnutou po sestavení zpátky mezi potvrzené.

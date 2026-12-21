@@ -70,3 +70,11 @@ Scénáře a test casy píše Tomáš, stránka je na ně jen připravená:
 | 2 | Zbytek stránky z dat, která jsou k dispozici | všechny oddíly na 360, 768 a 1280 px bez přetékání | hotový 2026-12-20: stav měření, cena a doba, tabulka s filtrem, zvýraznění řádku z adresy `#kolo-N` (samostatný detail kola zrušen 2026-12-20); oddíly podle modelů a verzí testů přibudou, až budou v datech (podle částí aplikace ne) |
 | 3 | Data po kole | `node scripts/update-site-data.mjs` doplní `site/data/rounds.json`; `tests/score.test.js` pustí jen povolená pole | hotový 2026-12-20 skriptem, který po kole pouští session; workflow na GitHubu se nestaví, automatika přijde s n8n (Tomáš 2026-12-20) |
 | 4 | Zveřejnění na GitHub Pages | Tomáš stránku schválil a dal pokyn k pushi | hotový 2026-12-21: Tomáš stránku schválil, `.github/workflows/pages.yml` ji po testech zveřejní při změně `site/` na `main`, adresa https://tomaspolak82-commits.github.io/booking-qa-evaluator/ je hned pod nadpisem README |
+
+## Kontrola souladu (2026-12-21)
+
+Proti P10, P11, R3, R4, R6 a A12 (agent `critic`, nálezy ověřené v kódu). Skóre na stránce odpovídá záznamům kol 1 až 10: `update-site-data.mjs` nad skutečným `status.json` data nezměnil.
+
+- **Opraveno:** test `published-score-matches-round-records` (R6); data stránky přijmou jen povolené hodnoty, ne volný text (`checkSiteData`, R3, R4); přesný popis, kdo co dělá; poznámka o změnách bez vlivu na chování.
+- **Odloženo, protože chybí data nebo část 3:** verze sady u kola, výsledky podle modelů, export n8n, předvedení od e-mailu po důkaz.
+- **Neopravené drobnosti:** hlavní číslo samo neříká „jádro“ a období, README nemá veřejný název z P11, chybí datum poslední změny dat, čísla v README se s daty porovnávají ručně, `leak-check.mjs` nemá termín.
