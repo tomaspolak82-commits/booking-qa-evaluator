@@ -1,6 +1,7 @@
 // The data of the public page from status.json and the list of runs (docs/plans/results-page/plan.md, "Data"; spec R4).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { score } from '../site/lib/score.js';
 import { siteFile, siteRows } from '../src/site-data.js';
 
 const run = (round, attempt, startedAt, updatedAt, conclusion = 'success') =>
@@ -67,4 +68,23 @@ test('the file has one round per line and parses back to the rows', () => {
   const text = siteFile(rows);
   assert.equal(text, '{\n  "rounds": [\n    { "round": 1, "date": "2026-12-20", "state": "caught", "costUsd": 0.086124, "minutes": 17 }\n  ]\n}\n');
   assert.deepEqual(JSON.parse(text).rounds, rows);
+});
+
+// The whole way of the data: the records of the private repository (status.json) -> rounds.json -> the score on the page (R6).
+test('published-score-matches-round-records', () => {
+  const records = (states) => ({
+    status: { rounds: states.map((state, i) => ({ round: i + 1, state, costUsd: 0.1 })) },
+    runs: states.map((_, i) => run(i + 1, 1, '2026-12-20T10:00:00Z', '2026-12-20T10:18:00Z')),
+  });
+  const published = (states, disputed = []) =>
+    score(JSON.parse(siteFile(siteRows({ ...records(states), previous: disputed.map((round) => ({ round, disputed: true })) }).rows)).rounds);
+
+  // Rounds 1 to 7 caught, 8 to 10 not caught, 11 to 13 without a valid result, 14 without any result yet.
+  const states = [...Array(7).fill('caught'), ...Array(3).fill('not_caught'), 'invalid', 'infra_fail', 'baseline_test_fail', null];
+  const all = published(states);
+  assert.deepEqual([all.caught, all.valid.length, all.shown], [7, 10, true]);
+
+  // A disputed round leaves both numbers, and with 9 valid rounds the score is hidden again.
+  const withoutOne = published(states, [2]);
+  assert.deepEqual([withoutOne.caught, withoutOne.valid.length, withoutOne.shown], [6, 9, false]);
 });
