@@ -50,6 +50,14 @@ Počet chycených chyb mezi podmínky nepatří, i 0 z 5 je platný výsledek.
 - Část 3: ruční opakování jobu `keep` vrátí chybu odmítnutou po sestavení zpátky mezi potvrzené.
 - Část 4: přehled podle verzí testů je jen popis historie. Že se testy zlepšují, nedokazuje, každá verze dostala jiné chyby.
 
+## Nápad po části 5: testy z uniklých chyb
+
+Vize (Tomáš 2026-12-21): podle chyb, které testy nezachytily, se sada postupně doplňuje a celý systém se zlepšuje. Podobně to dělá Meta: AI vyrobí chybu, kterou současné testy nechytí, a napíše unit test, který ji chytí ([Mutation-Guided LLM-based Test Generation at Meta](https://arxiv.org/abs/2501.12862), 2025, licence CC BY 4.0).
+
+- Další kolo se vždy měří na nové chybě, už použitá do měření nepatří (R5).
+- Před plánem rozhodnout, jak se vyhodnocená chyba smí dostat k autorům testů. Dnešní pravidla slepoty to zakazují (R11).
+- Test doplnit na úrovni, kam patří: chybu v izolované logice unit testem, chybu v průchodu aplikací E2E testem.
+
 ## Obsah veřejné stránky (zadání pro část 4)
 
 Tomáš 2026-12-20: stránka má být hodně srozumitelná i pro člověka mimo IT, stejně jako úvod README a `docs/rehearsal-result.html`. Původně měla dvě úrovně, celkové výsledky a stránku jednoho kola; samostatný detail kola nahradil řádek tabulky (`docs/decisions.md`, „Detail kola nahrazuje řádek tabulky“). Platné provedení je v [plánu stránky](plans/results-page/plan.md).
