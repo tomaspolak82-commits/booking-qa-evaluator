@@ -321,3 +321,10 @@
 - **Útrata na začátku měsíce:** `status.json` vzniká jen po kole, takže prvního dne v měsíci je vždy z minulého. Když v novém měsíci žádné kolo ani zkouška modelů neběžely, útrata měsíce je prokazatelně nula a kolo se spustí; jinak se bez čerstvého běhu Status nespustí nic.
 - **Co to stojí, když je to špatně:** selže-li běh Status, další kolo počká na jeho ruční spuštění. Ověření modelů (`model-check.yml`) útratu neukládá, v rozpočtu chybí; hlídá ji limit na klíči.
 - **Přehodnotit:** po prvních 5 kolech spuštěných z n8n.
+
+## 2026-12-21 Kola na stránku zapisuje workflow tohoto repa (Tomáš schválil v plánu, mění A8)
+
+- **Co:** (1) `publish-rounds.yml` smí zapsat do tohoto repa jediný soubor, `site/data/rounds.json`. (2) Vstup čte ze souboru události, ne z proměnné prostředí. (3) Kolo ze stránky nesmí zmizet a výsledek chyceno / nechyceno se nesmí změnit. (4) Kolo, jehož běh už není v seznamu běhů, si nechá datum a dobu, které na stránce má; platí i pro `scripts/update-site-data.mjs`. (5) Hlídač zvenku běží v pondělí a ve čtvrtek s prahem 5 dní místo denně s prahem 4 dny.
+- **Proč:** (1) n8n nemusí mít právo zapisovat obsah repa a pravidla řádků zůstávají v testovaném kódu. (2) GitHub vypisuje proměnné kroku do logu a log tohoto repa je veřejný. (3) chyba ve vstupu nesmí přepsat zveřejněnou historii. (4) n8n čte posledních 100 běhů, starší kola by jinak po čase zápis zablokovala. (5) kola jsou po 3 dnech; denní běh by o jednom tichu poslal zbytečně mnoho e-mailů.
+- **Co to stojí, když je to špatně:** kolo, které zápis odmítne, zastaví i zápis dalších, dokud ho člověk nevyřeší; na stránce mezitím zůstává poslední správný stav.
+- **Přehodnotit:** po prvních 5 kolech spuštěných z n8n.

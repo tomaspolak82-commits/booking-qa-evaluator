@@ -1,6 +1,7 @@
 name: Pages
 
 # Publishes the folder site/ as the public results page (docs/plans/results-page/plan.md, step 4).
+# A commit made by a workflow does not start `push`, so the rounds stored by publish-rounds.yml start it by `workflow_run`.
 # The tests run first: among them the check that site/data/rounds.json has only public fields (R4).
 on:
   push:
@@ -8,6 +9,9 @@ on:
     paths:
       - 'site/**'
       - '.github/workflows/pages.yml'
+  workflow_run:
+    workflows: [Publish rounds]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -20,6 +24,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

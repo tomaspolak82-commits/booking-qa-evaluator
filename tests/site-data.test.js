@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { score } from '../site/lib/score.js';
-import { checkSiteData, siteFile, siteRows } from '../src/site-data.js';
+import { checkSiteData, daysSinceLastRound, publishedRows, siteFile, siteRows } from '../src/site-data.js';
 
 const run = (round, attempt, startedAt, updatedAt, conclusion = 'success') =>
   ({ displayTitle: `Round ${round} (live), attempt ${attempt}`, conclusion, startedAt, updatedAt });
@@ -24,6 +24,24 @@ test('a round without a result waits and a disputed round stays disputed', () =>
   const { rows, waiting } = siteRows({ status, runs, previous: [{ round: 2, disputed: true }] });
   assert.equal(rows[0].disputed, true);
   assert.deepEqual(waiting, [3]);
+});
+
+test('a round that began its tests and has no result is an environment failure, not a waiting one', () => {
+  const status = { rounds: [{ round: 2, state: null, tested: true, costUsd: 0.1 }, { round: 3, state: null, tested: false, costUsd: 0.1 }] };
+  const { rows, waiting } = siteRows({ status, runs: [run(2, 1, '2026-12-20T10:00:00Z', '2026-12-20T10:18:00Z', 'failure')] });
+  assert.deepEqual(rows.map(({ round, state }) => [round, state]), [[2, 'infra_fail']]);
+  assert.deepEqual(waiting, [3]);
+});
+
+test('a round with a wrong setup is not on the page', () => {
+  const status = { rounds: [{ round: 2, state: 'config_error', tested: false, costUsd: 0 }] };
+  assert.deepEqual(siteRows({ status, runs: [run(2, 1, '2026-12-20T10:00:00Z', '2026-12-20T10:01:00Z', 'failure')] }), { rows: [], waiting: [] });
+});
+
+test('a round whose run is no longer in the list keeps the date and the minutes it has on the page', () => {
+  const status = { rounds: [{ round: 2, state: 'caught', tested: true, costUsd: 0.1 }] };
+  const previous = [{ round: 2, date: '2026-12-20', state: 'caught', costUsd: 0.1, minutes: 18 }];
+  assert.deepEqual(siteRows({ status, runs: [], previous }).rows, previous);
 });
 
 test('the review of a round, set by hand, stays and keeps its two answers only', () => {
@@ -103,4 +121,63 @@ test('published-score-matches-round-records', () => {
   // A disputed round leaves both numbers, and with 9 valid rounds the score is hidden again.
   const withoutOne = published(states, [2]);
   assert.deepEqual([withoutOne.caught, withoutOne.valid.length, withoutOne.shown], [6, 9, false]);
+});
+
+// --- The input of publish-rounds.yml ---------------------------------------------
+
+const PAGE = [{ round: 1, date: '2026-12-20', state: 'caught', costUsd: 0.1, minutes: 18, review: { realistic: true, agrees: true } }];
+const input = (rounds, runs) => ({
+  rounds: rounds.map(([round, state, tested = true]) => ({ round, state, tested, costUsd: 0.1 })),
+  runs: runs ?? rounds.map(([round]) => run(round, 1, '2026-12-20T10:00:00Z', '2026-12-20T10:18:00Z')),
+});
+
+test('a new round is added and the earlier ones keep their review and their mark disputed', () => {
+  const previous = [{ ...PAGE[0], disputed: true }];
+  const rows = publishedRows({ data: input([[1, 'caught'], [2, 'not_caught']]), previous });
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows[0], previous[0]);
+  assert.equal(rows[1].state, 'not_caught');
+});
+
+test('the same data give the same file', () => {
+  const rows = publishedRows({ data: input([[1, 'caught']]), previous: PAGE });
+  assert.equal(siteFile(rows), siteFile(publishedRows({ data: input([[1, 'caught']]), previous: rows })));
+});
+
+test('a round on the page cannot disappear', () => {
+  for (const rounds of [[], [[2, 'caught']], [[1, null, false]], [[1, 'config_error', false]]]) {
+    assert.throws(() => publishedRows({ data: input(rounds), previous: PAGE }), /round 1: it is on the page and would disappear/);
+  }
+});
+
+test('a result on the page cannot change', () => {
+  for (const state of ['not_caught', 'infra_fail']) {
+    const previous = [{ round: 1, date: '2026-12-20', state: 'caught', costUsd: 0.1, minutes: 18 }];
+    assert.throws(() => publishedRows({ data: input([[1, state]]), previous }), /round 1: its result on the page would change/);
+  }
+});
+
+test('an input in another form is refused and its text is not repeated', () => {
+  const text = 'the cancelled slot stays blocked';
+  const good = input([[1, 'caught']]);
+  const damaged = [
+    null, text, [], {}, { ...good, note: text }, { rounds: good.rounds }, { rounds: text, runs: [] }, { rounds: [null], runs: [] },
+    ...['round', 'state', 'tested', 'costUsd', 'note'].map((field) => ({ ...good, rounds: [{ ...good.rounds[0], [field]: text }] })),
+    { ...good, rounds: [{ round: 1, state: 'caught', costUsd: 0.1 }] },
+    { ...good, rounds: [good.rounds[0], good.rounds[0]] },
+    ...['displayTitle', 'conclusion', 'startedAt', 'updatedAt', 'note'].map((field) => ({ ...good, runs: [{ ...good.runs[0], [field]: text }] })),
+    { ...good, runs: [{ ...good.runs[0], displayTitle: 'Round 1 (rehearsal), attempt 1' }] },
+  ];
+  for (const data of damaged) {
+    assert.throws(() => publishedRows({ data, previous: PAGE }), (error) => error.constructor === Error && !error.message.includes(text), JSON.stringify(data));
+  }
+});
+
+test('the days since the last round are counted by the day in Prague', () => {
+  const rows = [{ round: 2, date: '2026-12-20' }, { round: 1, date: '2026-12-17' }];
+  assert.equal(daysSinceLastRound(rows, '2026-12-20T22:59:00Z'), 0);
+  assert.equal(daysSinceLastRound(rows, '2026-12-20T23:01:00Z'), 1);
+  assert.equal(daysSinceLastRound([{ round: 1, date: '2027-03-27' }], '2027-03-29T10:00:00Z'), 2);
+  assert.throws(() => daysSinceLastRound([], '2026-12-20T10:00:00Z'), /no round/);
+  assert.throws(() => daysSinceLastRound(rows, '2026-12-19T10:00:00Z'), /future/);
 });

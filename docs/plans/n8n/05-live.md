@@ -7,6 +7,7 @@
 **Předává:** měření v provozu, první kolo z plánu.
 
 ## Postup
+- [ ] `watchdog.yml`: do `on:` přidat `schedule` s `cron: '23 6 * * 1,4'` (pondělí a čtvrtek, UTC); e-mail o padlém běhu chodí tomu, kdo řádek naposledy změnil. Test, že plán ve workflow je.
 - [ ] doplnit při uzavření kroku 4. Před zapnutím popsat Tomášovi dopad (co poběží, cena, co se objeví na stránce, vypínač) a počkat na jeho souhlas.
 
 ## Hotovo, když

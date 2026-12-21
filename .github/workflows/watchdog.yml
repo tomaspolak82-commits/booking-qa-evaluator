@@ -1,0 +1,44 @@
+name: Watchdog
+
+# The check from outside (docs/architecture.md, "n8n"): when no round was added to the page for too long, the run fails and GitHub sends
+# a mail about it. It works also when n8n is down. The plan (Monday and Thursday) is turned on with the automatic rounds
+# (docs/plans/n8n/05-live.md); until then it starts only by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      max_days:
+        description: Days since the last round that are still all right
+        required: false
+        default: '5'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  watchdog:
+    name: Last round on the page
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+
+      # A run by the plan has no input.
+      - name: Check the last round
+        env:
+          ROUNDS_FILE: ${{ github.workspace }}/site/data/rounds.json
+          MAX_DAYS: ${{ inputs.max_days || '5' }}
+          ERROR_FILE: ${{ runner.temp }}/error/watchdog-error.log
+        run: node runner/watchdog.mjs
+
+      - name: Say what to do
+        if: failure()
+        run: echo "::error title=Na stránce dlouho nepřibylo kolo::Otevři okno Claude Code ve složce repa booking-qa-evaluator a napiš - Hlídač zvenku hlásí, že na stránce dlouho nepřibylo kolo. Zjisti proč podle docs/live-rounds.md a navrhni opravu."

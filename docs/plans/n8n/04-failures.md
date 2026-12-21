@@ -8,6 +8,7 @@
 
 ## Postup
 - [ ] E-mail `budget` rozliší tři případy: strop, kolo narazilo na vlastní limit (`stopped` je `null`), útrata není známá, protože selhal běh Status (akce: pustit workflow Status a pak tlačítko).
+- [ ] Neúspěšný `publish-rounds.yml`: `decide` ho chce znovu každý tik, GitHub by tak posílal e-mail o padlém běhu každých 15 minut. Opakování omezit a po posledním poslat jeden e-mail.
 - [ ] doplnit při uzavření kroku 3
 
 ## Hotovo, když

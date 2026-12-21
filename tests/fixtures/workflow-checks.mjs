@@ -15,6 +15,8 @@ export const WRITERS = {
   [`${PRIVATE}model-trial.yml`]: { trial: ['contents: write'] },
   [`${PUBLIC}status.yml`]: { status: ['contents: write'] },
   [`${PRIVATE}status.yml`]: { status: ['contents: write'] },
+  // The only one that writes to this repository: the rounds on the page (checkPublish).
+  [`${PUBLIC}publish-rounds.yml`]: { publish: ['contents: write'] },
   // Publishing the results page needs these two; it writes no repository.
   [`${PUBLIC}pages.yml`]: { deploy: ['pages: write', 'id-token: write'] },
 };
@@ -269,6 +271,38 @@ export function checkStatus({ path, text }) {
   return findings;
 }
 
+// The rounds on the page are written to this public repository: one job, only its script and the tests, one stored file, and the input
+// neither in the environment nor in a script, because GitHub would print it to the public log.
+export const PUBLISH = `${PUBLIC}publish-rounds.yml`;
+
+export function checkPublish({ path, text }) {
+  if (path !== PUBLISH) return [];
+  const findings = [];
+  const jobs = jobsOf(text);
+  const lines = jobs.flatMap((job) => job.lines.map((line) => line.text));
+  const programs = lines.map((line) => line.replace(/^run: /, '')).filter((line) => /\b(node|npm|npx|bash)\s/.test(line));
+  if (jobs.length !== 1 || programs.join() !== 'npm ci --ignore-scripts,node runner/publish-rounds.mjs,npm test') {
+    findings.push(`${path}: runs something else than its script and then the tests`);
+  }
+  const at = (start) => lines.findIndex((line) => line.startsWith(start));
+  if (at('run: npm test') > at('git commit')) findings.push(`${path}: stores the rounds before the tests`);
+  if (lines.filter((line) => /^git (add|commit)\b/.test(line)).join() !== 'git add -- site/data/rounds.json,git commit --quiet -m "Publish the finished rounds"') {
+    findings.push(`${path}: stores other files`);
+  }
+  if (lines.some((line) => /\binputs\b|github\.event\b|toJSON/.test(line))) findings.push(`${path}: the input would be in the log`);
+  if (eventsOf(text).join() !== 'workflow_dispatch:') findings.push(`${path}: must start only by workflow_dispatch`);
+  return findings;
+}
+
+// The check from outside only reads the page.
+export const WATCHDOG = `${PUBLIC}watchdog.yml`;
+
+export function checkWatchdog({ path, text }) {
+  if (path !== WATCHDOG) return [];
+  const programs = jobsOf(text).flatMap((job) => job.lines).map((line) => line.text.replace(/^run: /, '')).filter((line) => /^(node|npm|npx|bash)\s/.test(line));
+  return programs.join() === 'node runner/watchdog.mjs' ? [] : [`${path}: runs something else than its script`];
+}
+
 // The job record can write: it runs only store.mjs, which checks the artifact and never replaces a stored result
 // (tests/store.test.js); any other copying would go around it. log-check has the secrets, so it runs only its script, and it must
 // look also at a round that ended without tests.
@@ -307,9 +341,13 @@ export function checkActions({ path, text }) {
   return used.filter((line) => !allowed.test(line)).map((line) => `${path}: ${line.trim()}`);
 }
 
+function eventsOf(text) {
+  const { lines } = block(linesOf(text), 'on') ?? { lines: [] };
+  return lines.filter((line) => line.indent === lines[0].indent).map((line) => line.text);
+}
+
 export function checkTrigger({ path, text }) {
   if (!CALLED_ONLY.includes(path)) return [];
-  const { lines } = block(linesOf(text), 'on') ?? { lines: [] };
-  const events = lines.filter((line) => line.indent === lines[0].indent).map((line) => line.text);
+  const events = eventsOf(text);
   return events.length === 1 && events[0] === 'workflow_call:' ? [] : [`${path}: must start only by workflow_call`];
 }

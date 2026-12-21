@@ -1,0 +1,80 @@
+name: Publish rounds
+
+# Writes the finished rounds to the public page (docs/architecture.md, "n8n"). Started by n8n; the same data make no commit.
+# It is the only workflow that writes to this repository, and only the file site/data/rounds.json. pages.yml then publishes the page.
+on:
+  workflow_dispatch:
+    inputs:
+      data:
+        description: 'JSON: { rounds: [{ round, state, tested, costUsd }], runs: [{ displayTitle, conclusion, startedAt, updatedAt }] }, live rounds only'
+        required: true
+        type: string
+
+permissions: {}
+
+# One at a time. A newer one waits and the one in progress is never cancelled.
+concurrency:
+  group: publish-rounds
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.16.0'
+
+      - name: Install the dependencies
+        run: npm ci --ignore-scripts
+
+      # The script reads the input from the file of the event: a value in `env:` would be printed to the public log.
+      - name: Write the rounds
+        env:
+          ROUNDS_FILE: ${{ github.workspace }}/site/data/rounds.json
+          ERROR_FILE: ${{ runner.temp }}/error/publish-error.log
+        run: node runner/publish-rounds.mjs
+
+      # With the new data: among the tests is the check that the page has only public fields (R4).
+      - name: Run the tests
+        run: npm test
+
+      - name: Store the rounds
+        run: |
+          code=0
+          git add -- site/data/rounds.json
+          if git diff --cached --quiet; then echo "nothing to store"; exit "$code"; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --quiet -m "Publish the finished rounds"
+          # Somebody else may have pushed to main in the meantime.
+          for try in 1 2 3; do
+            git pull --quiet --rebase origin main && git push --quiet origin HEAD:main && exit "$code"
+            sleep 5
+          done
+          echo "the rounds were not stored"
+          exit 1
+
+      # Only fixed texts of src/site-data.js, never a value from the input.
+      - name: Upload the error
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: publish
+          path: ${{ runner.temp }}/error/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7

@@ -10,6 +10,7 @@ import {
   PUBLIC, PRIVATE, OWNER, checkPermissions, checkCheckouts, PUSH, checkPushes, checkPin, checkMeasureIsolated, checkStart,
   checkKeep, TRIAL, CHECK, SCORE, jobNamed, WITH_SECRETS, checkSecrets, checkTrialGenerate, checkTrialBuild, KEEP_TRIAL,
   checkTrialRecord, checkModelCheck, checkScore, STATUS, checkStatus, checkRecord, checkScripts, checkActions, checkTrigger,
+  PUBLISH, checkPublish, WATCHDOG, checkWatchdog,
 } from './fixtures/workflow-checks.mjs';
 import { linesOf, under, block, jobsOf, stepsOf, valueOf } from './fixtures/workflow-yaml.mjs';
 
@@ -31,6 +32,9 @@ const check = files.find((f) => f.path === CHECK);
 const score = files.find((f) => f.path === SCORE);
 const status = files.find((f) => f.path === STATUS);
 const statusCaller = files.find((f) => f.path === `${PRIVATE}status.yml`);
+const publish = files.find((f) => f.path === PUBLISH);
+const watchdog = files.find((f) => f.path === WATCHDOG);
+const pages = files.find((f) => f.path === `${PUBLIC}pages.yml`);
 const ci = files.find((f) => f.path === `${PUBLIC}ci.yml`);
 
 test('the round workflows are read the way the checks expect', () => {
@@ -41,6 +45,8 @@ test('the round workflows are read the way the checks expect', () => {
   assert.deepEqual(jobsOf(check.text).map((j) => [j.name, stepsOf(j).length]), [['check', 5]]);
   assert.deepEqual(jobsOf(score.text).map((j) => [j.name, stepsOf(j).length]), [['score', 5]]);
   assert.deepEqual(jobsOf(status.text).map((j) => [j.name, stepsOf(j).length]), [['status', 5]]);
+  assert.deepEqual(jobsOf(publish.text).map((j) => [j.name, stepsOf(j).length]), [['publish', 7]]);
+  assert.deepEqual(jobsOf(watchdog.text).map((j) => [j.name, stepsOf(j).length]), [['watchdog', 4]]);
 });
 
 test('no-write-access-to-other-repos', () => {
@@ -89,6 +95,14 @@ test('the status is made after every round, also a failed one', () => {
   assert.deepEqual(lines.map((line) => line.text), ['workflow_run:', 'workflows: [Round]', 'types: [completed]', 'workflow_dispatch:']);
   assert.equal(caller.text.match(/^name: (.*)$/m)[1], 'Round');
   assert.equal(valueOf(jobNamed(statusCaller.text, 'status').lines, 'if'), undefined);
+});
+test('the rounds on the page are written only by their script, after the tests', () => assert.deepEqual(files.flatMap(checkPublish), []));
+test('the check from outside runs only its script', () => assert.deepEqual(files.flatMap(checkWatchdog), []));
+test('the page is published after the rounds were stored, and not after a failure', () => {
+  const { lines } = block(block(linesOf(pages.text), 'on').lines, 'workflow_run');
+  assert.deepEqual(lines.map((line) => line.text), ['workflows: [Publish rounds]', 'types: [completed]']);
+  assert.equal(publish.text.match(/^name: (.*)$/m)[1], 'Publish rounds');
+  assert.equal(valueOf(jobNamed(pages.text, 'deploy').lines, 'if'), "github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'");
 });
 test('actions are only the known ones at a full commit', () => assert.deepEqual(files.flatMap(checkActions), []));
 test('a round is stored only by store.mjs and its logs are always checked', () => assert.deepEqual(files.flatMap(checkRecord), []));
@@ -212,6 +226,17 @@ const PLANTED = [
   ['everything stored by the status', checkStatus, status, 'git add --force -- status.json rounds', 'git add --all'],
   ['the history printed by the status', checkStatus, status, ' > "$DAYS_FILE"', ''],
   ['a key for the status', checkSecrets, status, 'RUNS_DIR: ${{ github.workspace }}/runs', 'KEY: ${{ secrets.GEMINI_API_KEY }}'],
+  ['the input of the page in the environment', checkPublish, publish, 'ROUNDS_FILE: ${{ github.workspace }}/site/data/rounds.json', 'DATA: ${{ inputs.data }}'],
+  ['the whole event in the environment', checkPublish, publish, 'ROUNDS_FILE: ${{ github.workspace }}/site/data/rounds.json', 'DATA: ${{ toJSON(github) }}'],
+  ['the rounds stored without the tests', checkPublish, publish, '        run: npm test', '        run: echo "skipped"'],
+  ['everything stored with the rounds', checkPublish, publish, 'git add -- site/data/rounds.json', 'git add --all'],
+  ['other files committed with the rounds', checkPublish, publish, 'git commit --quiet', 'git commit --all --quiet'],
+  ['another script in the job that writes the page', checkPublish, publish, 'code=0', 'node runner/round.mjs'],
+  ['another start of the publishing', checkPublish, publish, '  workflow_dispatch:', '  pull_request_target:\n  workflow_dispatch:'],
+  ['push of the page to another address', checkPushes, publish, PUSH, `git push https://github.com/${OWNER}/massage-booking`],
+  ['one more write permission for the page', checkPermissions, publish, 'contents: write', 'contents: write\n      actions: write'],
+  ['write in the check from outside', checkPermissions, watchdog, 'contents: read', 'contents: write'],
+  ['another script in the check from outside', checkWatchdog, watchdog, 'node runner/watchdog.mjs', 'node runner/publish-rounds.mjs'],
   ['another pin of the status', checkPin, statusCaller, /evaluator_commit: \w{40}/, `evaluator_commit: ${'0'.repeat(40)}`],
   ['manual start of the status in the public repository', checkTrigger, status, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],
   ['manual start of the check in the public repository', checkTrigger, check, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],

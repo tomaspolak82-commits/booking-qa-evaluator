@@ -24,7 +24,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | # | Krok | Co půjde vidět nebo ověřit | Závisí na | Stav |
 |---|---|---|---|---|
 | 1 | [Rozhodování tiku](01-decide.md) | testy přehrají kolo, výpadek, strop i zastavení se simulovaným časem | – | hotový |
-| 2 | [Zápis na stránku a hlídač zvenku](02-publish.md) | spuštění se stejnými daty nechá stránku beze změny | Tomáš: push | čeká |
+| 2 | [Zápis na stránku a hlídač zvenku](02-publish.md) | spuštění se stejnými daty nechá stránku beze změny | Tomáš: push | čeká na Tomáše |
 | 3 | [Zkušební kolo z n8n](03-trial.md) | tlačítko v n8n spustí zkušební kolo a přijde e-mail `[TEST]` | 1, Tomáš: dva tokeny | čeká |
 | 4 | [E-maily a výpadky](04-failures.md) | tři druhy e-mailů, výpadek 30 minut bez e-mailu | 3 | čeká |
 | 5 | [Ostrý start](05-live.md) | první kolo spuštěné plánem je na stránce | 2, 4, Tomáš: zapne workflow | čeká |
