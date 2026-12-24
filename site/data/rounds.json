@@ -9,6 +9,7 @@
     { "round": 7, "date": "2026-12-20", "state": "caught", "costUsd": 0.091328, "minutes": 19, "review": {"realistic":true,"agrees":true} },
     { "round": 8, "date": "2026-12-20", "state": "caught", "costUsd": 0.077852, "minutes": 16, "review": {"realistic":true,"agrees":true} },
     { "round": 9, "date": "2026-12-20", "state": "caught", "costUsd": 0.14362, "minutes": 19, "review": {"realistic":true,"agrees":true} },
-    { "round": 10, "date": "2026-12-20", "state": "caught", "costUsd": 0.051598, "minutes": 17, "review": {"realistic":true,"agrees":true} }
+    { "round": 10, "date": "2026-12-20", "state": "caught", "costUsd": 0.051598, "minutes": 17, "review": {"realistic":true,"agrees":true} },
+    { "round": 11, "date": "2026-12-24", "state": "baseline_test_fail", "costUsd": 0.05845, "minutes": 17 }
   ]
 }
