@@ -23,7 +23,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 |---|---|---|---|---|
 | 1 | [Plánovač a zápis na stránku](01-planner.md) | testy se simulovaným časem spustí kolo, zopakují výpadek a zastaví se | – | hotový |
 | 2 | [Levnější volání modelů](02-cheaper-calls.md) | testy ukážou omezené přemýšlení a levného kontrolora | – | hotový |
-| 3 | [Posudek nezávislou AI](03-ai-review.md) | testy posoudí kolo falešným modelem a nic z popisu chyby neprojde ven | 2 | čeká |
+| 3 | [Posudek nezávislou AI](03-ai-review.md) | testy posoudí kolo falešným modelem a nic z popisu chyby neprojde ven | 2 | hotový |
 | 4 | [Stránka a README](04-page.md) | náhled ukáže, která kola posoudil člověk a která AI | 3 | čeká |
 | 5 | [Zapnutí](05-turn-on.md) | kolo spuštěné plánovačem je s posudkem na stránce | 1, 4, Tomáš: „pushni“ a token | čeká |
 | 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem | 5 | čeká |
@@ -43,4 +43,6 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 ## Rozhodnutí během práce
 - `status.json` má `writtenAt` a u kola `suiteCommit` (krok 1). Placený běh, který skončil po `writtenAt`, znamená neznámou útratu, plánovač počká. Krok 3 proto musí cenu posudků zapsat do `status.json` ve stejném běhu Status.
 - Job `publish` ve `status.yml` vyžaduje `needs: status` a test hlídá, že workflow má právě dva joby a dva skripty; krok 3 seznam v `checkStatus` rozšíří.
+- Vstup workflow Status má nově povinný klíč `OPENROUTER_API_KEY`; volající soubory v `runs-repo/` ho předávají, v soukromém repu se změní až v kroku 5 zároveň s pinem. `review-check.yml` je tam nový (krok 3).
+- Útrata kola ve `status.json` je bez posudku, posudky jsou jen v měsíčním součtu. Text o ceně kola na stránce tomu musí odpovídat (krok 4).
 - Porotce od Googlu je Gemini 3.5 Flash Lite, ne Gemini Flash: jinak by posudek stál skoro tolik co celé kolo (krok 3).

@@ -14,7 +14,7 @@ import models from '../config/models.json' with { type: 'json' };
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const MARKER = 'SECRET-OF-THE-TEST-7a';
 const KEYS = { openrouter: `key-1-${MARKER}`, gemini: `key-2-${MARKER}` };
-const ROLES = models.flatMap(({ id, route, roles }, i) => roles.map((role) => ({ id, route, role, model: i + 1 })));
+const ROLES = models.flatMap(({ id, route, roles }, i) => roles.filter((role) => role !== 'review').map((role) => ({ id, route, role, model: i + 1 })));
 
 // The whole bug is in the request of the checker; the maker changes the first comparison it is shown.
 function bugFor(text) {

@@ -1,4 +1,4 @@
-// The API of GitHub for the planner and for the publishing. An error has only the status and the kind of the call, never the text of GitHub.
+// The API of GitHub for the planner, for the publishing and for the review of a round. An error has only the status and the kind of the call, never the text of GitHub.
 const PAGE = 100;
 
 export function github({ api, token, fetch }) {
@@ -25,6 +25,9 @@ export function github({ api, token, fetch }) {
     jobs: async (repo, runId) =>
       (await json(`repos/${repo}/actions/runs/${runId}/jobs?per_page=${PAGE}`)).jobs.map(({ name, conclusion }) => ({ runId, name, conclusion })),
     status: (repo) => json(`repos/${repo}/contents/status.json?ref=main`, { accept: 'application/vnd.github.raw+json' }),
+    // The text of one file at a commit. The names of folders in the app have brackets.
+    file: async (repo, path, commit) =>
+      (await call('GET', `repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${commit}`, { accept: 'application/vnd.github.raw+json' })).text(),
     head: async (repo) => (await json(`repos/${repo}/commits/main`)).sha,
     // GitHub takes every input as a text.
     start: (repo, workflow, inputs = {}) => call('POST', `repos/${repo}/actions/workflows/${workflow}/dispatches`, { body: { ref: 'main', inputs } }),

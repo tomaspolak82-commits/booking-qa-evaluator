@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import areas from '../config/areas.json' with { type: 'json' };
 import models from '../config/models.json' with { type: 'json' };
+import { isConfirmed } from '../src/ai-review.js';
 import { buildStatus, daysOf } from '../src/round-status.js';
 
 const script = fileURLToPath(new URL('../runner/status.mjs', import.meta.url));
@@ -40,15 +41,22 @@ const round = (n, state, change = {}) => ({
   [`summaries/${n}.json`]: summary(n, state),
 });
 
-function run(files, days = [`day ${MONTH}-02`, '', ...Object.keys(files)].join('\n')) {
+const answer = (change = {}) => ({
+  reviewedBy: { family: 'gpt-luna', model: '~openai/gpt-luna-latest', version: null }, reason: `${MARKER} reason`,
+  effectReal: 'yes', realistic: 'yes', verdictFits: 'yes', gap: 'none', ...change,
+});
+
+// reviews: what the job review uploaded, null when nothing.
+function run(files, { reviews = null, days = [`day ${MONTH}-02`, '', ...Object.keys(files)].join('\n') } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'evaluator-status-'));
-  for (const [name, value] of Object.entries({ ...files, '../days.txt': days })) {
+  for (const [name, value] of Object.entries({ ...files, '../days.txt': days, ...(reviews && { '../reviews.json': reviews }) })) {
     const file = join(root, 'runs', name);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value));
   }
   const { status, stdout, stderr } = spawnSync(process.execPath, [script], {
-    encoding: 'utf8', env: { ...process.env, RUNS_DIR: join(root, 'runs'), DAYS_FILE: join(root, 'days.txt'), ERROR_FILE: join(root, 'error/e.log') },
+    encoding: 'utf8', env: { ...process.env, RUNS_DIR: join(root, 'runs'), DAYS_FILE: join(root, 'days.txt'), ERROR_FILE: join(root, 'error/e.log'),
+      REVIEWS: reviews ? '1' : '', REVIEWS_FILE: join(root, 'reviews.json') },
   });
   assert.ok(!(stdout + stderr).includes(MARKER), 'the bug leaked to the output');
   const text = (name) => (existsSync(join(root, 'runs', name)) ? readFileSync(join(root, 'runs', name), 'utf8') : null);
@@ -60,15 +68,15 @@ test('the status says the states, the prices and the failed keys and nothing abo
     ...round(1, 'caught'), ...round(2, 'not_caught', { failures: [{ kind: 'x', skipped: [skippedKey] }] }),
     'rehearsals/1/prepared.json': prepared({ costUsd: 0.5 }), 'model-trials/1/mutants.json': { costUsd: 1, attempts: [] },
   });
-  assert.deepEqual([code, output], [0, 'status: ok rounds=2 prompts=2\n']);
+  assert.deepEqual([code, output], [0, 'status: ok rounds=2 prompts=2 reviews=0\n']);
   assert.ok(!text('status.json').includes(MARKER) && !text('status.json').includes(area));
   const { writtenAt, ...stored } = JSON.parse(text('status.json'));
   assert.ok(Math.abs(Date.now() - Date.parse(writtenAt)) < 60_000);
   assert.deepEqual(stored, {
     month: { month: MONTH, costUsd: 2 },
     rounds: [
-      { round: 1, state: 'caught', tested: true, costUsd: 0.25, suiteCommit: SUITE, failedKeys: [] },
-      { round: 2, state: 'not_caught', tested: true, costUsd: 0.25, suiteCommit: SUITE, failedKeys: ['gemini'] },
+      { round: 1, state: 'caught', tested: true, costUsd: 0.25, suiteCommit: SUITE, failedKeys: [], review: null },
+      { round: 2, state: 'not_caught', tested: true, costUsd: 0.25, suiteCommit: SUITE, failedKeys: ['gemini'], review: null },
     ],
   });
 });
@@ -111,4 +119,58 @@ test('a price counts in the month of the last change of its file', () => {
   assert.deepEqual(status(paid).month, { month: '2026-12', costUsd: 1 });
   assert.throws(() => status([{ path: 'rounds/3/prepared.json', costUsd: 1 }]), /no day/);
   assert.throws(() => daysOf('rounds/1/prepared.json'));
+});
+
+// --- The review of the AI --------------------------------------------------------
+
+const stored = (text, n) => JSON.parse(text(`rounds/${n}/review.json`));
+const reviewsIn = (text) => JSON.parse(text('status.json')).rounds.map(({ review }) => review);
+
+test('R4: a new review is stored whole, the status says only whether the round is confirmed, and its price counts today', () => {
+  const reviews = [{ round: 12, costUsd: 0.01, review: answer() }, { round: 13, costUsd: 0.02, review: answer({ realistic: 'unsure' }) }];
+  const { code, output, text } = run({ ...round(11, 'caught'), ...round(12, 'caught'), ...round(13, 'not_caught') }, { reviews });
+  assert.deepEqual([code, output], [0, 'status: ok rounds=3 prompts=3 reviews=2\n']);
+  assert.deepEqual([stored(text, 12), stored(text, 13), text('rounds/11/review.json')], [...reviews, null]);
+  assert.deepEqual(reviewsIn(text), [null, { by: 'ai', confirmed: true }, { by: 'ai', confirmed: false }]);
+  assert.ok(!text('status.json').includes(MARKER) && !/reason|gap|luna/.test(text('status.json')));
+  assert.ok(Math.abs(JSON.parse(text('status.json')).month.costUsd - 0.78) < 1e-9);
+});
+
+test('a round nobody has answered about stays without a review and its price adds up', () => {
+  const failed = (costUsd) => ({ round: 12, costUsd, review: null });
+  const before = { ...round(12, 'caught'), 'rounds/12/review.json': failed(0.03) };
+  const again = run(before, { reviews: [failed(0.01)] });
+  assert.deepEqual([stored(again.text, 12), reviewsIn(again.text)], [failed(0.04), [null]]);
+  const done = run(before, { reviews: [{ round: 12, costUsd: 0.01, review: answer() }] });
+  assert.deepEqual([stored(done.text, 12).costUsd, reviewsIn(done.text)], [0.04, [{ by: 'ai', confirmed: true }]]);
+  assert.ok(Math.abs(JSON.parse(done.text('status.json')).month.costUsd - 0.29) < 1e-9);
+});
+
+test('a finished review is never replaced and stays in the status without a new one', () => {
+  const first = { round: 12, costUsd: 0.01, review: answer() };
+  const files = { ...round(12, 'caught'), 'rounds/12/review.json': first };
+  for (const reviews of [null, [], [{ round: 12, costUsd: 1, review: answer({ effectReal: 'no' }) }]]) {
+    const { code, output, text } = run(files, { reviews });
+    assert.deepEqual([code, output], [0, 'status: ok rounds=1 prompts=1 reviews=0\n']);
+    assert.deepEqual([stored(text, 12), reviewsIn(text)], [first, [{ by: 'ai', confirmed: true }]]);
+  }
+});
+
+test('a damaged review is an error and nothing is written', () => {
+  const files = { ...round(11, 'caught'), ...round(12, 'caught'), ...round(13, 'invalid') };
+  const good = { round: 12, costUsd: 0.01, review: answer() };
+  const bad = [
+    [{ ...good, note: MARKER }], [{ ...good, costUsd: undefined }], [{ ...good, round: 11 }], [{ ...good, round: 13 }], [{ ...good, round: 99 }], [good, good],
+    [{ ...good, review: answer({ verdictFits: MARKER }) }], [{ ...good, review: answer({ gap: MARKER }) }], [{ ...good, review: answer({ reason: ' ' }) }], [null], good,
+  ];
+  for (const reviews of bad) {
+    const { code, output, text } = run(files, { reviews });
+    assert.deepEqual([code, output, text('status.json'), text('rounds/12/review.json')], [1, 'error: unhandled\n', null, null]);
+  }
+  assert.equal(run({ ...files, 'rounds/12/review.json': { ...good, costUsd: null } }).code, 1);
+});
+
+test('only three times yes confirms a round', () => {
+  assert.equal(isConfirmed(answer()), true);
+  for (const name of ['effectReal', 'realistic', 'verdictFits']) for (const value of ['no', 'unsure']) assert.equal(isConfirmed(answer({ [name]: value })), false);
 });

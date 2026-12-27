@@ -15,7 +15,7 @@
     "family": "deepseek-flash",
     "vendor": "deepseek",
     "route": "openrouter",
-    "roles": ["bug", "check"],
+    "roles": ["bug", "check", "review"],
     "backup": false,
     "effort": "low",
     "providers": ["together/us", "fireworks/us"],
@@ -26,7 +26,7 @@
     "family": "gpt-luna",
     "vendor": "openai",
     "route": "openrouter",
-    "roles": ["check"],
+    "roles": ["check", "review"],
     "backup": true,
     "effort": "low",
     "providers": ["openai"],
@@ -62,5 +62,16 @@
     "backup": true,
     "effort": "low",
     "maxPrice": { "prompt": 6, "completion": 30 }
+  },
+  {
+    "id": "google/gemini-3.5-flash-lite",
+    "family": "gemini-flash-lite",
+    "vendor": "google",
+    "route": "openrouter",
+    "roles": ["review"],
+    "backup": true,
+    "effort": "low",
+    "providers": ["google-vertex/global"],
+    "maxPrice": { "prompt": 0.4, "completion": 3 }
   }
 ]

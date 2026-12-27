@@ -329,6 +329,13 @@
 - **Co to stojí, když je to špatně:** kolo, které zápis odmítne, zastaví i zápis dalších, dokud ho člověk nevyřeší; na stránce mezitím zůstává poslední správný stav.
 - **Přehodnotit:** po prvních 5 kolech spuštěných z n8n.
 
+## 2026-12-27 Jak posuzuje nezávislá AI (mění A3, A8 a A9)
+
+- **Co:** (1) posuzují tři modely, z každé firmy jeden: GPT Luna, DeepSeek Flash a Gemini 3.5 Flash Lite. V kole rozhoduje ten, jehož firma chybu nevyrobila ani nekontrolovala. (2) Gemini Flash Lite je v nastavení konkrétní verze; A3 to dovoluje jen modelu, který nic jiného než posudek nedělá. (3) Posudek je samostatný job workflow Status se stropem 0,10 USD na běh. Když selže, stav kola se zapíše stejně. (4) Na stránku se nic neposílá, dokud kontrola logů nepotvrdí, že v nich není text chyby ani posudku. (5) Porotce se každý měsíc zkouší na 6 vymyšlených kolech, z toho 3 vadných. (6) Knihovna Claude API z pravidel vypadla, kritik se nestaví.
+- **Proč:** (1) nikdo nemá známkovat vlastní práci. (2) OpenRouter řadový název pro Flash Lite nemá a posudek od Gemini Flash by stál skoro tolik co celé kolo. (3) nedostupná AI nesmí zastavit měření. (5) porotce, který všechno odkývá, by nic nehlídal.
+- **Co to stojí, když je to špatně:** levný porotce může vadné kolo potvrdit nebo dobré zpochybnit. Skóre to nezmění, kolo dostane jen štítek. Vypnutou verzi Gemini ukáže měsíční zkouška, kola do opravy čekají neposouzená.
+- **Přehodnotit:** když porotce neprojde měsíční zkouškou (náhrada `google/gemini-3.8-flash`), nebo když OpenRouter zavede řadu pro Flash Lite.
+
 ## 2026-12-27 Nízké přemýšlení a GPT Luna jako kontrolor
 
 - **Co:** všechny modely dostávají nízké přemýšlení (`effort: low`). Chybu od DeepSeeku kontroluje GPT Luna, Gemini Flash už nekontroluje. Kontrolor firmy, která chybu vyrobila, je až poslední v pořadí. Limity tokenů zůstávají.

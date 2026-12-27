@@ -1,0 +1,21 @@
+name: Review check
+
+# Tries the models that review the rounds on invented rounds: every month, because a family may get a new version, and by hand after a
+# change of the models. All code is in the public repository booking-qa-evaluator, pinned to one commit; evaluator_commit must be the
+# same commit as the pin in `uses:` (tests/workflows.test.js there).
+on:
+  schedule:
+    - cron: '47 5 2 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    permissions: {}
+    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/review-check.yml@ffffffffffffffffffffffffffffffffffffffff
+    with:
+      evaluator_commit: ffffffffffffffffffffffffffffffffffffffff
+    # One by one, never all of them.
+    secrets:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

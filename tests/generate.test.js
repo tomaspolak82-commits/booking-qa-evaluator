@@ -422,7 +422,7 @@ test('a checker of the company that made the bug is asked only after all the oth
 
 test('every model has its company and thinks little', () => {
   for (const { id, vendor, effort } of allModels) {
-    assert.equal(vendor, id.startsWith('gemini-') ? 'google' : id.slice(1).split('/')[0], id);
+    assert.equal(vendor, id.startsWith('gemini-') ? 'google' : id.split('/')[0].replace('~', ''), id);
     assert.equal(effort, 'low', id);
   }
 });

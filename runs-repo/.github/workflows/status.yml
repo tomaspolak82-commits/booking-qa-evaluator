@@ -1,8 +1,8 @@
 name: Status
 
 # Runs by itself after every round, also a failed one, and may be started by hand. It writes status.json, which says only states and
-# prices, and the texts for the review of valid rounds, and sends the states to the public page. All code is in the public repository booking-qa-evaluator, pinned to one
-# commit; evaluator_commit must be the same commit as the pin in `uses:` (tests/workflows.test.js there).
+# prices, lets an independent AI review the valid rounds and sends the states to the public page. All code is in the public repository
+# booking-qa-evaluator, pinned to one commit; evaluator_commit must be the same commit as the pin in `uses:` (tests/workflows.test.js there).
 on:
   workflow_run:
     workflows: [Round]
@@ -26,4 +26,5 @@ jobs:
       evaluator_commit: 1cf125e685b8602ca08e2abb215bc22e6f11d35e
     # One by one, never all of them.
     secrets:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}

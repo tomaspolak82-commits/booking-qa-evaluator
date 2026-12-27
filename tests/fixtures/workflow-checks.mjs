@@ -24,7 +24,7 @@ export const WRITERS = {
   [`${PUBLIC}pages.yml`]: { deploy: ['pages: write', 'id-token: write'] },
 };
 // Workflows of the public repository that only the private one may start.
-export const CALLED_ONLY = ['round.yml', 'model-trial.yml', 'model-check.yml', 'trial-score.yml', 'status.yml', 'plan-round.yml', 'critic.yml', 'disputes.yml'].map((name) => PUBLIC + name);
+export const CALLED_ONLY = ['round.yml', 'model-trial.yml', 'model-check.yml', 'trial-score.yml', 'status.yml', 'plan-round.yml', 'review-check.yml'].map((name) => PUBLIC + name);
 
 export function permissionProblems(where, permissions, allowed) {
   if (permissions.value === '{}') return [];
@@ -130,16 +130,18 @@ export const START_READS = [
   '/model-trials/',
 ];
 
+// The paths a checkout takes, empty when it takes everything.
+function sparsePaths(step) {
+  const at = step.findIndex((line) => line.text === 'sparse-checkout: |');
+  return at === -1 || valueOf(step, 'sparse-checkout-cone-mode') !== 'false' ? [] : under(step, at).map((line) => line.text);
+}
+
 // The job start has the keys: it runs no code of the suite or the app, only its own scripts.
 export function checkStart({ path, text }) {
   if (path !== `${PUBLIC}round.yml`) return [];
   const job = jobNamed(text, 'start');
   const own = privateCheckouts(job);
-  const paths = (step) => {
-    const at = step.findIndex((line) => line.text === 'sparse-checkout: |');
-    return at === -1 ? [] : under(step, at).map((line) => line.text);
-  };
-  const sparse = (step) => paths(step).join() === START_READS.join() && valueOf(step, 'sparse-checkout-cone-mode') === 'false';
+  const sparse = (step) => sparsePaths(step).join() === START_READS.join();
   const findings = own.length === 1 && own.every(sparse) ? [] : [`${path} start: checks out more than its round and the earlier bugs`];
   const expected = ['node evaluator/runner/start.mjs', 'npm ci --ignore-scripts', WITH_SECRETS[path].start];
   const install = stepsOf(job).find((step) => valueOf(step, 'run')?.startsWith('npm'));
@@ -164,6 +166,7 @@ export function checkKeep({ path, text }) {
 
 export const TRIAL = `${PUBLIC}model-trial.yml`;
 export const CHECK = `${PUBLIC}model-check.yml`;
+export const REVIEW_CHECK = `${PUBLIC}review-check.yml`;
 export const SCORE = `${PUBLIC}trial-score.yml`;
 export const STATUS = `${PUBLIC}status.yml`;
 export const jobNamed = (text, name) => jobsOf(text).find((job) => job.name === name);
@@ -176,7 +179,10 @@ export const WITH_SECRETS = {
   [`${PUBLIC}round.yml`]: { start: 'node evaluator/runner/prepare-bug.mjs', 'log-check': 'node evaluator/runner/log-check.mjs' },
   [TRIAL]: { generate: 'node evaluator/runner/model-trial.mjs', 'log-check': 'node evaluator/runner/trial-log-check.mjs' },
   [CHECK]: { check: 'node evaluator/runner/model-check.mjs' },
-  [STATUS]: { publish: 'node evaluator/runner/publish-input.mjs' },
+  [REVIEW_CHECK]: { check: 'node evaluator/runner/review-check.mjs' },
+  [STATUS]: {
+    review: 'node evaluator/runner/review.mjs', 'log-check': 'node evaluator/runner/review-log-check.mjs', publish: 'node evaluator/runner/publish-input.mjs',
+  },
 };
 
 export function checkSecrets({ path, text }) {
@@ -234,16 +240,16 @@ export function checkTrialRecord({ path, text }) {
   return findings;
 }
 
-// The check of the models has the keys, so it sees no other repository and runs only its script.
+// The two checks of the models have the keys, so they see no other repository and run only their script.
 export function checkModelCheck({ path, text }) {
-  if (path !== CHECK) return [];
+  if (path !== CHECK && path !== REVIEW_CHECK) return [];
   const jobs = jobsOf(text);
   const [job] = jobs;
   const findings = [];
   if (jobs.length !== 1 || block(job.lines, 'permissions')?.value !== '{}') findings.push(`${path}: one job with permissions {} is expected`);
   if (privateCheckouts(job).length > 0) findings.push(`${path}: checks out the private repository`);
   const install = stepsOf(job).find((step) => valueOf(step, 'run')?.startsWith('npm'));
-  if (scriptsOf(job).join() !== `npm ci --ignore-scripts,${WITH_SECRETS[CHECK].check}` || valueOf(install, 'working-directory') !== 'evaluator') {
+  if (scriptsOf(job).join() !== `npm ci --ignore-scripts,${WITH_SECRETS[path].check}` || valueOf(install, 'working-directory') !== 'evaluator') {
     findings.push(`${path}: runs something else than its script`);
   }
   return findings;
@@ -261,20 +267,37 @@ export function checkScore({ path, text }) {
   return findings;
 }
 
-// The status sees all rounds and can write: one script, nothing installed, and only its own files are stored. The job publish has the token
-// of the page, so it only reads and does not check out the rounds.
+// The status sees all rounds and can write: one script, nothing installed, and only its own files are stored. The job review has the key of the
+// models, so it only reads the rounds and runs its script. The job publish has the token of the page, so it does not check out the rounds,
+// and it must wait for clean logs also when the review failed.
+export const STATUS_IFS = {
+  status: '${{ !cancelled() }}', 'log-check': '${{ !cancelled() }}',
+  publish: "${{ !cancelled() && needs.status.result == 'success' && needs.log-check.result == 'success' }}",
+};
+const STATUS_NEEDS = { status: 'review', 'log-check': '[review, status]', publish: '[review, status, log-check]' };
+const STATUS_READS = { review: ['/rounds/', '/summaries/'], 'log-check': ['/rounds/*/prepared.json', '/rounds/*/review.json'] };
+
 export function checkStatus({ path, text }) {
   if (path !== STATUS) return [];
   const jobs = jobsOf(text);
   const lines = jobs.flatMap((job) => job.lines.map((line) => line.text));
   const findings = [];
   const programsOf = (job) => job.lines.map((line) => line.text.replace(/^run: /, '')).filter((line) => /\b(node|npm|npx|bash)\s/.test(line)).join();
-  const expected = { status: 'node ../evaluator/runner/status.mjs', publish: WITH_SECRETS[STATUS].publish };
+  const own = WITH_SECRETS[STATUS];
+  const expected = { review: `npm ci --ignore-scripts,${own.review}`, status: 'node ../evaluator/runner/status.mjs', 'log-check': own['log-check'], publish: own.publish };
   if (jobs.map(({ name }) => name).join() !== Object.keys(expected).join() || jobs.some((job) => programsOf(job) !== expected[job.name])) {
-    findings.push(`${path}: runs something else than its two scripts`);
+    findings.push(`${path}: runs something else than its scripts`);
   }
+  for (const job of jobs) {
+    const where = `${path} ${job.name}`;
+    if (valueOf(job.lines, 'needs') !== STATUS_NEEDS[job.name] || block(job.lines, 'if')?.value !== STATUS_IFS[job.name]) findings.push(`${where}: runs at a wrong time`);
+    const reads = STATUS_READS[job.name];
+    if (reads && (privateCheckouts(job).length !== 1 || sparsePaths(privateCheckouts(job)[0]).join() !== reads.join())) findings.push(`${where}: checks out something else`);
+  }
+  const upload = stepsOf(jobNamed(text, 'review') ?? { lines: [{ indent: 0, text: '' }] }).find((step) => valueOf(step, 'path') === 'reviews/reviews.json');
+  if (valueOf(upload ?? [], 'if') !== 'always()') findings.push(`${path} review: does not upload the paid reviews after a failure`);
   const publish = jobNamed(text, 'publish');
-  if (publish && (privateCheckouts(publish).length > 0 || valueOf(publish.lines, 'needs') !== 'status')) findings.push(`${path} publish: sees the rounds or does not wait for the status`);
+  if (publish && privateCheckouts(publish).length > 0) findings.push(`${path} publish: sees the rounds`);
   if (lines.filter((line) => line.startsWith('git add')).join() !== 'git add --force -- status.json rounds') findings.push(`${path}: stores other files`);
   // The names of the files are no secret, but the log has only counts (A5).
   if (lines.some((line) => line.startsWith('git log') && !line.endsWith('> "$DAYS_FILE"'))) findings.push(`${path}: prints the history`);

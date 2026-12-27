@@ -1,5 +1,6 @@
 // Asks every model once in each of its roles, so that a wrong key, a refused schema or a missing model is found before it is
 // needed: the backups are otherwise called only during an outage. Everything sent is invented here, nothing is stored.
+// The role review has its own check, which looks also at what the model answers (review-check.mjs).
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import limits from '../config/limits.json' with { type: 'json' };
@@ -37,7 +38,7 @@ export async function checkModels({ models, limits, keys, fetch, log }) {
   const results = [];
   const spent = () => results.reduce((sum, { costUsd }) => sum + costUsd, 0);
   for (const [i, model] of models.entries()) {
-    for (const role of model.roles) {
+    for (const role of model.roles.filter((name) => Object.hasOwn(OTHER, name))) {
       const { code, answered, http, costUsd } = await ask({ model, role, limits, keys, fetch, budgetUsd: limits.budgetUsd - spent() });
       results.push({ answered, costUsd });
       log(`role ${role}`, code, { model: i + 1, answered: Number(answered), ...(http !== null && { http }), cost: rounded(costUsd) });

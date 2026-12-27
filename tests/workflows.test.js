@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import limits from '../config/limits.json' with { type: 'json' };
 import {
   PUBLIC, PRIVATE, OWNER, EVALUATOR, checkPermissions, checkCheckouts, PUSH, checkPushes, checkPin, checkMeasureIsolated, checkStart,
-  checkKeep, TRIAL, CHECK, SCORE, jobNamed, WITH_SECRETS, checkSecrets, checkTrialGenerate, checkTrialBuild, KEEP_TRIAL,
+  checkKeep, TRIAL, CHECK, REVIEW_CHECK, SCORE, jobNamed, WITH_SECRETS, checkSecrets, checkTrialGenerate, checkTrialBuild, KEEP_TRIAL,
   checkTrialRecord, checkModelCheck, checkScore, STATUS, checkStatus, checkRecord, checkScripts, checkActions, checkTrigger,
   PUBLISH, checkPublish, WATCHDOG, checkWatchdog, PLAN, checkPlan,
 } from './fixtures/workflow-checks.mjs';
@@ -29,6 +29,8 @@ const caller = files.find((f) => f.path === `${PRIVATE}round.yml`);
 const trial = files.find((f) => f.path === TRIAL);
 const trialCaller = files.find((f) => f.path === `${PRIVATE}model-trial.yml`);
 const check = files.find((f) => f.path === CHECK);
+const reviewCheck = files.find((f) => f.path === REVIEW_CHECK);
+const reviewCheckCaller = files.find((f) => f.path === `${PRIVATE}review-check.yml`);
 const score = files.find((f) => f.path === SCORE);
 const status = files.find((f) => f.path === STATUS);
 const statusCaller = files.find((f) => f.path === `${PRIVATE}status.yml`);
@@ -45,8 +47,9 @@ test('the round workflows are read the way the checks expect', () => {
   assert.deepEqual(jobsOf(trial.text).map((j) => [j.name, stepsOf(j).length]), [['generate', 10], ['build', 7], ['record', 7], ['log-check', 5]]);
   assert.deepEqual(jobsOf(trialCaller.text).map((j) => j.name), ['trial']);
   assert.deepEqual(jobsOf(check.text).map((j) => [j.name, stepsOf(j).length]), [['check', 5]]);
+  assert.deepEqual(jobsOf(reviewCheck.text).map((j) => [j.name, stepsOf(j).length]), [['check', 5]]);
   assert.deepEqual(jobsOf(score.text).map((j) => [j.name, stepsOf(j).length]), [['score', 5]]);
-  assert.deepEqual(jobsOf(status.text).map((j) => [j.name, stepsOf(j).length]), [['status', 5], ['publish', 4]]);
+  assert.deepEqual(jobsOf(status.text).map((j) => [j.name, stepsOf(j).length]), [['review', 7], ['status', 6], ['log-check', 6], ['publish', 4]]);
   assert.deepEqual(jobsOf(plan.text).map((j) => [j.name, stepsOf(j).length]), [['plan', 5]]);
   assert.deepEqual(jobsOf(publish.text).map((j) => [j.name, stepsOf(j).length]), [['publish', 7]]);
   assert.deepEqual(jobsOf(watchdog.text).map((j) => [j.name, stepsOf(j).length]), [['watchdog', 4]]);
@@ -90,9 +93,17 @@ test('the secrets are only in the steps that need them', () => assert.deepEqual(
 test('the job with the keys runs no code of the app', () => assert.deepEqual(files.flatMap(checkTrialGenerate), []));
 test('the bugs are built in a job without permissions', () => assert.deepEqual(files.flatMap(checkTrialBuild), []));
 test('a trial is stored by a job without code of the app and never replaced', () => assert.deepEqual(files.flatMap(checkTrialRecord), []));
-test('the check of the models sees nothing but its script', () => assert.deepEqual(files.flatMap(checkModelCheck), []));
+test('the two checks of the models see nothing but their script', () => assert.deepEqual(files.flatMap(checkModelCheck), []));
 test('the score reads only one stored trial', () => assert.deepEqual(files.flatMap(checkScore), []));
 test('the status is made by one script and stores only its files', () => assert.deepEqual(files.flatMap(checkStatus), []));
+test('the reviews have time for the longest calls and the paid ones are uploaded', () => {
+  const [job, step] = jobNamed(status.text, 'review').lines.filter((line) => line.text.startsWith('timeout-minutes:')).map((line) => Number(line.text.split(': ')[1]));
+  assert.ok(step * 60_000 > limits.reviewCalls * limits.timeoutMs && job > step);
+});
+test('the reviewers are tried once a month and by hand', () => {
+  const { lines } = block(linesOf(reviewCheckCaller.text), 'on');
+  assert.deepEqual(lines.map((line) => line.text), ['schedule:', "cron: '47 5 2 * *'", 'workflow_dispatch:']);
+});
 test('the status is made after every round, also a failed one', () => {
   const { lines } = block(linesOf(statusCaller.text), 'on');
   assert.deepEqual(lines.map((line) => line.text), ['workflow_run:', 'workflows: [Round]', 'types: [completed]', 'workflow_dispatch:']);
@@ -239,7 +250,7 @@ const PLANTED = [
   ['the app built in the status', checkStatus, status, 'node ../evaluator/runner/status.mjs', 'npm ci && node ../evaluator/runner/status.mjs'],
   ['everything stored by the status', checkStatus, status, 'git add --force -- status.json rounds', 'git add --all'],
   ['the history printed by the status', checkStatus, status, ' > "$DAYS_FILE"', ''],
-  ['a key for the status', checkSecrets, status, 'RUNS_DIR: ${{ github.workspace }}/runs', 'KEY: ${{ secrets.GEMINI_API_KEY }}'],
+  ['a key for the status', checkSecrets, status, 'DAYS_FILE: ${{ github.workspace }}/days.txt', 'KEY: ${{ secrets.GEMINI_API_KEY }}'],
   ['the input of the page in the environment', checkPublish, publish, 'ROUNDS_FILE: ${{ github.workspace }}/site/data/rounds.json', 'DATA: ${{ inputs.data }}'],
   ['the whole event in the environment', checkPublish, publish, 'ROUNDS_FILE: ${{ github.workspace }}/site/data/rounds.json', 'DATA: ${{ toJSON(github) }}'],
   ['the rounds stored without the tests', checkPublish, publish, '        run: npm test', '        run: echo "skipped"'],
@@ -252,9 +263,23 @@ const PLANTED = [
   ['write in the check from outside', checkPermissions, watchdog, 'contents: read', 'contents: write'],
   ['another script in the check from outside', checkWatchdog, watchdog, 'node runner/watchdog.mjs', 'node runner/publish-rounds.mjs'],
   ['the rounds in the job with the token of the page', checkStatus, status, /( {2}publish:\n[^]*?) {10}repository: .*\n/, (_, before) => before],
-  ['publishing without the status', checkStatus, status, '    needs: status\n', ''],
+  ['publishing without the status', checkStatus, status, 'needs: [review, status, log-check]', 'needs: [review, log-check]'],
+  ['publishing without clean logs', checkStatus, status, " && needs.log-check.result == 'success'", ''],
+  ['no publishing after a failed review', checkStatus, status, "${{ !cancelled() && needs.status.result == 'success'", "${{ needs.status.result == 'success'"],
+  ['no status after a failed review', checkStatus, status, '    needs: review\n    if: ${{ !cancelled() }}\n', '    needs: review\n'],
+  ['the log of the status left out', checkStatus, status, 'needs: [review, status]\n', 'needs: review\n'],
+  ['paid reviews not uploaded after a failure', checkStatus, status, /        id: upload\n        if: always\(\)\n/, '        id: upload\n'],
+  ['everything of the private repository in the review', checkStatus, status, '            /summaries/\n', '            /summaries/\n            /ledger.json\n'],
+  ['the app installed in the review', checkStatus, status, 'npm ci --ignore-scripts', 'npm ci'],
+  ['another script with the key of the reviewers', checkStatus, status, 'node evaluator/runner/review.mjs', 'node evaluator/runner/round.mjs'],
+  ['the key for the installation in the review', checkSecrets, status,
+    '        run: npm ci --ignore-scripts', '        env:\n          KEY: ${{ secrets.OPENROUTER_API_KEY }}\n        run: npm ci --ignore-scripts'],
+  ['write in the review', checkPermissions, status, 'contents: read', 'contents: write'],
+  ['the private repository in the check of the reviewers', checkModelCheck, reviewCheck, / {10}repository: .*\n/, ''],
+  ['another script in the check of the reviewers', checkModelCheck, reviewCheck, 'node evaluator/runner/review-check.mjs', 'node evaluator/runner/review.mjs'],
+  ['manual start of the check of the reviewers in the public repository', checkTrigger, reviewCheck, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],
   ['another script with the token of the page', checkStatus, status, 'node evaluator/runner/publish-input.mjs', 'node evaluator/runner/status.mjs'],
-  ['the token of the page in the job that writes', checkSecrets, status, 'RUNS_DIR: ${{ github.workspace }}/runs', 'PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}'],
+  ['the token of the page in the job that writes', checkSecrets, status, 'DAYS_FILE: ${{ github.workspace }}/days.txt', 'PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}'],
   ['another script in the planner', checkPlan, plan, 'node evaluator/runner/plan-round.mjs', 'node evaluator/runner/round.mjs'],
   ['the rounds in the planner', checkPlan, plan, `          repository: ${EVALUATOR}\n`, ''],
   ['a secret in the planner', checkSecrets, plan, 'GITHUB_TOKEN: ${{ github.token }}', 'KEY: ${{ secrets.PUBLISH_TOKEN }}'],

@@ -29,10 +29,8 @@ const PARTS = [
   { name: 'docs', prefix: 'docs/' },
 ];
 
-const SDK = '@anthropic-ai/sdk';
 const PARSER = '@babel/parser';
 const GENERATOR_FILE = 'runner/generate.mjs';
-const CRITIC_FILE = 'runner/critic.mjs';
 
 export function partOf(file) {
   if (ROOT_FILES.includes(file)) return 'root';
@@ -52,8 +50,7 @@ function importRule(file, part, target) {
     case 'runner':
       if (target.kind === 'builtin') return null;
       if (target.kind === 'local' && ['logic', 'config'].includes(target.part)) return null;
-      if (target.kind === 'package' && target.name === SDK && file === CRITIC_FILE) return null;
-      return 'runner/ may import only src/, config/, Node built-ins and the SDK in critic';
+      return 'runner/ may import only src/, config/ and Node built-ins';
     case 'scripts':
       if (target.kind === 'builtin') return null;
       if (target.kind === 'local' && target.part === 'logic') return null;
@@ -146,14 +143,15 @@ export function checkA2(files) {
 }
 
 // A3: the address of every service only in its own file. The name of a secret is only in the file
-// that uses it and in the workflows that pass it on. No bug comes from a model of Claude or from the company DeepSeek.
+// that uses it and in the workflows that pass it on. No model of Claude and no call to the company DeepSeek. A model is a family; one version
+// is allowed only for a model that does nothing but review, because its family has no name of its own.
 const MODELS_FILE = 'config/models.json';
 const SECRETS = {
   GENERATOR_PROMPT: GENERATOR_FILE, OPENROUTER_API_KEY: GENERATOR_FILE, GEMINI_API_KEY: GENERATOR_FILE,
   PUBLISH_TOKEN: 'runner/publish-input.mjs',
 };
 const ADDRESSES = {
-  'api.anthropic.com': CRITIC_FILE,
+  'api.anthropic.com': null, // nobody may call it
   'openrouter.ai': 'runner/openrouter.mjs',
   'generativelanguage.googleapis.com': 'runner/gemini.mjs',
 };
@@ -164,9 +162,6 @@ export function checkA3(files) {
   const findings = [];
   for (const { path: file, text } of files) {
     if (file.startsWith('tests/') || file.startsWith('docs/')) continue;
-    if (file !== CRITIC_FILE && CODE_EXT.test(file) && importsOf(text).some((s) => packageName(s) === SDK)) {
-      findings.push(`A3: ${file} imports ${SDK}`);
-    }
     for (const [address, only] of Object.entries(ADDRESSES)) {
       if (file !== only && text.includes(address)) findings.push(`A3: ${file} contains ${address}`);
     }
@@ -179,11 +174,11 @@ export function checkA3(files) {
 }
 
 function modelFindings(models) {
-  return models.flatMap(({ id, family, route, providers }) => {
+  return models.flatMap(({ id, family, route, roles, providers }) => {
     const found = [];
     if (/claude|anthropic/i.test(`${id} ${family}`)) found.push(`A3: ${MODELS_FILE} has the model ${id}`);
     if (!Object.hasOwn(FAMILY, route)) return [...found, `A3: ${MODELS_FILE}: ${id} has an unknown route`];
-    if (!FAMILY[route].test(id)) found.push(`A3: ${MODELS_FILE}: ${id} is one version, not a family`);
+    if (!FAMILY[route].test(id) && roles?.join() !== 'review') found.push(`A3: ${MODELS_FILE}: ${id} is one version, not a family`);
     if (route !== 'openrouter') return found;
     if (!Array.isArray(providers) || providers.length === 0) found.push(`A3: ${MODELS_FILE}: ${id} has no providers`);
     else if (providers.some((p) => /^deepseek\b/i.test(p))) found.push(`A3: ${MODELS_FILE}: ${id} goes to the company DeepSeek`);
@@ -211,8 +206,8 @@ export function checkA5(files) {
   return findings;
 }
 
-// A9: only the two allowed dependencies, pinned to an exact version.
-const A9_ALLOWED = [SDK, PARSER];
+// A9: only the one allowed dependency, pinned to an exact version.
+const A9_ALLOWED = [PARSER];
 
 export function checkA9(files) {
   const pkg = files.find((f) => f.path === 'package.json');
@@ -297,7 +292,6 @@ test('A1 allows imports permitted by the table', () => {
   const ok = [
     f('src/verdict.js', "import { parse } from '@babel/parser';\nimport { x } from './state.js';"),
     f('runner/round.mjs', "import { verdict } from '../src/verdict.js';\nimport fs from 'node:fs';"),
-    f('runner/critic.mjs', "import Anthropic from '@anthropic-ai/sdk';"),
     f('runner/round.mjs', "import limits from '../config/limits.json' with { type: 'json' };"),
     f('site/app.js', "import { score } from './lib/score.js';"),
     f('tests/x.test.js', "import { run } from '../runner/exec.mjs';"),
@@ -314,12 +308,9 @@ test('A2 catches file system, processes and network in src/ and site/lib/', () =
   assert.deepEqual(checkA2([f('site/app.js', "const r = await fetch('data/rounds.json');")]), []);
 });
 
-test('A3 catches the Claude API outside critic.mjs', () => {
-  assert.equal(checkA3([f('runner/generate.mjs', "import Anthropic from '@anthropic-ai/sdk';")]).length, 1);
-  assert.equal(checkA3([f('runner/round.mjs', "import Anthropic from '@anthropic-ai/sdk';")]).length, 1);
+test('A3 catches the Claude API anywhere', () => {
   assert.equal(checkA3([f('src/plan-round.js', "const u = 'https://api.anthropic.com/v1/messages';")]).length, 1);
   assert.equal(checkA3([f('config/limits.json', '{"url": "https://api.anthropic.com/v1"}')]).length, 1);
-  assert.deepEqual(checkA3([f('runner/critic.mjs', "import Anthropic from '@anthropic-ai/sdk';")]), []);
 });
 
 test('A3 catches the address of a service and the secrets of the generator outside their files', () => {
@@ -351,6 +342,7 @@ test('A3 catches a model of Claude, one version, a model without providers and t
     { id: '~google/x-latest' },
     { id: '~deepseek/x-latest', providers: ['together/us', 'deepseek'] },
     { id: 'google/x-4', providers: ['google-vertex/global'] },
+    { id: 'google/x-4', roles: ['check', 'review'], providers: ['google-vertex/global'] },
     { id: 'gemini-3.8-flash', route: 'gemini' },
     { id: '~google/gemini-flash-latest', route: 'gemini' },
     { id: '~x/y-latest', route: 'other', providers: ['x'] },
@@ -358,6 +350,7 @@ test('A3 catches a model of Claude, one version, a model without providers and t
   for (const model of bad) assert.equal(checkA3(list(model)).length, 1, JSON.stringify(model));
   assert.deepEqual(checkA3(list({ id: '~deepseek/x-latest', providers: ['together/us'] })), []);
   assert.deepEqual(checkA3(list({ id: 'gemini-flash-latest', route: 'gemini' })), []);
+  assert.deepEqual(checkA3(list({ id: 'google/x-4', roles: ['review'], providers: ['google-vertex/global'] })), []);
 });
 
 test('A5 catches output and processes in runner/ outside log.mjs and exec.mjs', () => {
@@ -374,9 +367,9 @@ test('A5 catches output and processes in runner/ outside log.mjs and exec.mjs', 
 test('A9 catches other dependencies and loose versions', () => {
   const pkg = (deps) => [f('package.json', JSON.stringify(deps))];
   assert.equal(checkA9(pkg({ dependencies: { 'left-pad': '1.3.0' } })).length, 1);
-  assert.equal(checkA9(pkg({ dependencies: { '@anthropic-ai/sdk': '^1.0.0' } })).length, 1);
+  assert.equal(checkA9(pkg({ dependencies: { '@babel/parser': '^8.1.7' } })).length, 1);
   assert.equal(checkA9(pkg({ devDependencies: { '@babel/parser': '~8.1.7' } })).length, 1);
-  assert.deepEqual(checkA9(pkg({ dependencies: { '@anthropic-ai/sdk': '1.2.3', '@babel/parser': '8.1.7' } })), []);
+  assert.deepEqual(checkA9(pkg({ dependencies: { '@babel/parser': '8.1.7' } })), []);
 });
 
 test('A14 catches paths from a PC, not addresses and relative paths', () => {

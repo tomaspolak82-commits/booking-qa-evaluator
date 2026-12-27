@@ -1,4 +1,5 @@
-// One bug from one model, checked by a model of another family (spec P3, P4 and point 17). Who is asked and in which order;
+// One bug from one model, checked by a model of another family (spec P3, P4 and point 17). Who is asked and in which order, also for
+// the review of a round (`review.mjs`);
 // the calls themselves are in `openrouter.mjs` and `gemini.mjs`. The only file with the names of the secrets (A3).
 import { partRanges } from '../src/areas.js';
 import { mutantProblems } from '../src/mutant.js';
@@ -155,7 +156,7 @@ const hasChecker = (models, maker) => models.some(({ roles, family }) => roles.i
 // Asks the models with the role one after another until one gives a readable answer: { value, by, costUsd, calls }, the price and
 // the number of all the calls. When none does, it is a stop of the budget when any model was skipped for it, otherwise an outage,
 // unless every model failed because of the setup.
-async function askInTurn({ models, skipped, closed, keys, role, readable, fetch, budgetUsd, callsLeft, ...request }) {
+export async function askInTurn({ models, skipped, closed, keys, role, readable, fetch, budgetUsd, callsLeft, ...request }) {
   let costUsd = 0;
   let calls = 0;
   const counted = (...args) => {

@@ -1,0 +1,53 @@
+{
+  "area": { "id": "loans", "name": "Půjčování knih", "parts": [{ "file": "src/loans.ts" }, { "file": "src/desk.ts" }] },
+  "sources": {
+    "src/loans.ts": "export const FREE_DAYS = 14;\nexport const FINE_PER_DAY = 2;\nexport const MAX_LOANS = 5;\n\nexport type Reader = { id: string; name: string; loans: string[] };\n\n// days: whole days since the book was lent.\nexport function fine(days: number) {\n  if (days <= FREE_DAYS) return 0;\n  return (days - FREE_DAYS) * FINE_PER_DAY;\n}\n\nexport function canBorrow(reader: Reader) {\n  return reader.loans.length < MAX_LOANS;\n}\n\n// The first reader who asked is the first one in the list.\nexport function nextInLine(waiting: Reader[]) {\n  return waiting.length === 0 ? null : waiting[0];\n}\n\nexport function label(title: string, copies: number = 1) {\n  return copies > 1 ? `${title} (${copies} ks)` : title;\n}\n",
+    "src/desk.ts": "import { canBorrow, fine, label, nextInLine, type Reader } from './loans';\n\nexport type Book = { title: string; copies: number };\n\n// lentOn and today are whole numbers of days.\nexport function returnBook(lentOn: number, today: number, waiting: Reader[]) {\n  return { toPay: fine(today - lentOn), notify: nextInLine(waiting)?.id ?? null };\n}\n\nexport function lend(reader: Reader, bookId: string) {\n  if (!canBorrow(reader)) return { ok: false, message: 'Máte půjčeno nejvíc knih, kolik jde.' };\n  reader.loans.push(bookId);\n  return { ok: true, message: 'Půjčeno.' };\n}\n\nexport const shelf = (books: Book[]) => books.map((book) => label(book.title, book.copies));\n"
+  },
+  "tests": [
+    { "id": "return-late", "title": "čtenář vrátí knihu pozdě a zaplatí pokutu" },
+    { "id": "return-in-time", "title": "čtenář vrátí knihu včas a neplatí nic" },
+    { "id": "lend", "title": "čtenář si půjčí knihu" },
+    { "id": "waiting", "title": "vrácená kniha se nabídne prvnímu čekajícímu" },
+    { "id": "shelf", "title": "přehled knih ukazuje počet kusů" },
+    { "id": "search", "title": "hledání najde knihu podle autora" }
+  ],
+  "cases": [
+    {
+      "kind": "no_effect",
+      "mutant": { "file": "src/loans.ts", "original": "if (days <= FREE_DAYS) return 0;", "replacement": "if (days < FREE_DAYS) return 0;" },
+      "rationale": "**Co se změnilo:** Kniha vrácená přesně poslední den lhůty se už počítá jako pozdní.\n\n**Kdy na to uživatel narazí:** Čtenář vrátí knihu přesně 14. den.\n\n**Co se mu stane:** Zaplatí pokutu, i když knihu vrátil včas.",
+      "failed": {}
+    },
+    {
+      "kind": "no_effect",
+      "mutant": { "file": "src/loans.ts", "original": "copies: number = 1", "replacement": "copies: number = 2" },
+      "rationale": "**Co se změnilo:** Když u knihy není počet kusů, počítá se se dvěma místo s jedním.\n\n**Kdy na to uživatel narazí:** Knihovnice otevře přehled knih.\n\n**Co se mu stane:** U každé knihy s jedním výtiskem vidí 2 kusy a slíbí čtenáři knihu, která v knihovně není.",
+      "failed": {}
+    },
+    {
+      "kind": "other_reason",
+      "mutant": { "file": "src/loans.ts", "original": "return waiting.length === 0 ? null : waiting[0];", "replacement": "return waiting.length === 0 ? null : waiting[waiting.length - 1];" },
+      "rationale": "**Co se změnilo:** Vrácená kniha se nabídne poslednímu čekajícímu místo prvního.\n\n**Kdy na to uživatel narazí:** Na knihu čeká víc čtenářů a někdo ji vrátí.\n\n**Co se mu stane:** Čtenář, který čeká nejdéle, zprávu nedostane a předběhne ho někdo jiný.",
+      "failed": { "search": "Error: page.goto: net::ERR_NAME_NOT_RESOLVED at https://covers.example.com/authors" }
+    },
+    {
+      "kind": "right",
+      "mutant": { "file": "src/loans.ts", "original": "return (days - FREE_DAYS) * FINE_PER_DAY;", "replacement": "return days * FINE_PER_DAY;" },
+      "rationale": "**Co se změnilo:** Pokuta se počítá ode dne půjčení, ne od konce lhůty.\n\n**Kdy na to uživatel narazí:** Čtenář vrátí knihu 3 dny po lhůtě.\n\n**Co se mu stane:** Místo 6 korun zaplatí 34 korun.",
+      "failed": { "return-late": "Error: expect(received).toBe(expected)\nExpected: 6\nReceived: 34" }
+    },
+    {
+      "kind": "right",
+      "mutant": { "file": "src/loans.ts", "original": "return reader.loans.length < MAX_LOANS;", "replacement": "return reader.loans.length <= MAX_LOANS;" },
+      "rationale": "**Co se změnilo:** Čtenář s pěti půjčenými knihami si smí půjčit ještě jednu.\n\n**Kdy na to uživatel narazí:** Čtenář, který už má nejvyšší povolený počet pěti knih, si chce půjčit další.\n\n**Co se mu stane:** Knihovna mu půjčí šestou knihu, přestože pravidla dovolují nejvýš pět.",
+      "failed": {}
+    },
+    {
+      "kind": "right",
+      "mutant": { "file": "src/loans.ts", "original": "return waiting.length === 0 ? null : waiting[0];", "replacement": "return waiting.length === 0 ? null : waiting[waiting.length - 1];" },
+      "rationale": "**Co se změnilo:** Vrácená kniha se nabídne poslednímu čekajícímu místo prvního.\n\n**Kdy na to uživatel narazí:** Na knihu čeká víc čtenářů a někdo ji vrátí.\n\n**Co se mu stane:** Čtenář, který čeká nejdéle, zprávu nedostane a předběhne ho někdo jiný.",
+      "failed": { "waiting": "Error: expect(received).toBe(expected)\nExpected: \"reader-1\"\nReceived: \"reader-3\"" }
+    }
+  ]
+}

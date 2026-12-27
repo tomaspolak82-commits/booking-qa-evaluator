@@ -2,10 +2,13 @@
   "attempts": 3,
   "generateTokens": 16000,
   "checkTokens": 8000,
+  "reviewTokens": 8000,
   "timeoutMs": 180000,
   "inputChars": 400000,
   "roundUsd": 2,
   "roundCalls": 30,
+  "reviewUsd": 0.1,
+  "reviewCalls": 10,
   "budgetUsd": 5,
   "minutes": 1000
 }
