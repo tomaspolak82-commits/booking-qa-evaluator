@@ -30,7 +30,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 
 ## Předpoklady a otázky
 - Vlastní e-mail po úspěšném kole nebude; GitHub píše o padlých bězích a `watchdog.yml` hlásí, když 5 dní nepřibylo kolo. Od kroku 1.
-- Odhad kola 0,03 až 0,05 USD i s posudkem není změřený; ukáže ho první kolo v lednu. Od kroku 2.
+- Odhad kola není změřený. Podle velikosti oblastí a ceníku stojí kolo, kde vyrábí Gemini Flash, nejvýš asi 0,08 USD (samotný vstup asi 0,045), kolo s DeepSeekem asi 0,03; průměr asi 0,05. Když kolo s Gemini v lednu přesáhne 0,05 USD, platí přechod na `google/gemini-3.8-flash` z kroku 2.
 - Zlepšování testů z uniklých chyb je další část. Teď se jen ukládá obecný typ mezery. Od kroku 3.
 
 ## Kde to nejspíš selže
@@ -43,3 +43,4 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 ## Rozhodnutí během práce
 - `status.json` má `writtenAt` a u kola `suiteCommit` (krok 1). Placený běh, který skončil po `writtenAt`, znamená neznámou útratu, plánovač počká. Krok 3 proto musí cenu posudků zapsat do `status.json` ve stejném běhu Status.
 - Job `publish` ve `status.yml` vyžaduje `needs: status` a test hlídá, že workflow má právě dva joby a dva skripty; krok 3 seznam v `checkStatus` rozšíří.
+- Porotce od Googlu je Gemini 3.5 Flash Lite, ne Gemini Flash: jinak by posudek stál skoro tolik co celé kolo (krok 3).
