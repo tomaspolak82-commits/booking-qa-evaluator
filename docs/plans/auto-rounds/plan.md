@@ -25,7 +25,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 | 2 | [Levnější volání modelů](02-cheaper-calls.md) | testy ukážou omezené přemýšlení a levného kontrolora | – | hotový |
 | 3 | [Posudek nezávislou AI](03-ai-review.md) | testy posoudí kolo falešným modelem a nic z popisu chyby neprojde ven | 2 | hotový |
 | 4 | [Stránka a README](04-page.md) | náhled ukáže, která kola posoudil člověk a která AI | 3 | hotový |
-| 5 | [Zapnutí](05-turn-on.md) | kolo spuštěné plánovačem je s posudkem na stránce | 1, 4, Tomáš: „pushni“ a token | čeká |
+| 5 | [Zapnutí](05-turn-on.md) | kolo spuštěné plánovačem je s posudkem na stránce | 1, 4, Tomáš: „pushni“ a token | rozdělaný |
 | 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem | 5 | čeká |
 
 ## Předpoklady a otázky

@@ -16,6 +16,12 @@
 - [ ] Ověřit, že se po kole spuštěném plánovačem sám rozběhl Status (`workflow_run`). Dokumentace to u běhu spuštěného přes `GITHUB_TOKEN` neříká. Když ne, pustí ho až další kontrola plánovače a výsledek se na stránce zpozdí; oprava: `round.yml` soukromého repa pustí Status jako poslední job.
 - [ ] Od 1. ledna 2027 nechat plánovač spustit kolo 17 (nebo ho pustit tlačítkem plánovače).
 
+## Rozdělané
+- Hotové: veřejné repo je pushnuté (`cafc050`, CI i Pages prošly, nová stránka je na webu). Piny na `cafc050` jsou v `runs-repo/` (model-check, review-check, round, status, plan-round), v soukromém repu ještě ne.
+- Nejde: zápis workflow přes `gh api` vrací 404, přihlášení `gh` nemá scope `workflow`. Buď ho přidat (`gh auth refresh -h github.com -s workflow`, po nahrání odebrat přes `-r workflow`), nebo soubory vložit na webu GitHubu.
+- Jako první: nahrát `model-check.yml` a `review-check.yml` a pustit je. Až projdou, `status.yml` a `round.yml`, spustit Status. `plan-round.yml` úplně nakonec, jeho nahráním se plánovač zapne.
+- Běh Model check z 2026-12-27 večer (52176984175) prošel ještě se starým pinem, o nových modelech nic neříká.
+
 ## Hotovo, když
 - [ ] kola 12 až 16 mají na stránce posudek AI
 - [ ] kolo 17 spustil plánovač, prošlo bez zásahu a je na stránce i s posudkem
