@@ -100,7 +100,7 @@
       <p class="section__lead" id="stav-lead">Načítám…</p>
       <dl class="stats" id="counts" data-testid="counts" hidden>
         <div class="card stat"><dt class="card__label">Platná kola</dt><dd class="stat__value" id="count-valid"></dd><dd class="stat__note">počítají se do výsledku</dd></div>
-        <div class="card stat"><dt class="card__label">Posouzeno člověkem</dt><dd class="stat__value" id="count-confirmed"></dd><dd class="stat__note">chyba je reálná a&nbsp;výsledek sedí</dd></div>
+        <div class="card stat"><dt class="card__label">Posouzená kola</dt><dd class="stat__value" id="count-reviewed"></dd><dd class="stat__note" id="count-reviewers"></dd></div>
         <div class="card stat"><dt class="card__label">Vyřazená ze skóre</dt><dd class="stat__value" id="count-disputed"></dd><dd class="stat__note">ručně, když bylo kolo vadné</dd></div>
         <div class="card stat"><dt class="card__label">Bez výsledku</dt><dd class="stat__value" id="count-without"></dd><dd class="stat__note" id="count-reasons"></dd></div>
       </dl>
@@ -128,7 +128,7 @@
       <h3 class="subsection__title">Cena a&nbsp;doba</h3>
       <dl class="stats" id="costs" data-testid="costs" hidden>
         <div class="card stat"><dt class="card__label">Cena celkem</dt><dd class="stat__value" id="cost-total"></dd><dd class="stat__note" id="cost-note"></dd></div>
-        <div class="card stat"><dt class="card__label">Průměrná cena kola</dt><dd class="stat__value" id="cost-average"></dd><dd class="stat__note">za volání umělé inteligence</dd></div>
+        <div class="card stat"><dt class="card__label">Průměrná cena kola</dt><dd class="stat__value" id="cost-average"></dd><dd class="stat__note">za volání umělé inteligence, bez posudku</dd></div>
         <div class="card stat"><dt class="card__label">Cena za uniklou chybu</dt><dd class="stat__value" id="cost-missed"></dd><dd class="stat__note">každá ukazuje, kde testy nestačí</dd></div>
         <div class="card stat"><dt class="card__label">Průměrná doba kola</dt><dd class="stat__value" id="time-average"></dd><dd class="stat__note">od spuštění po výsledek</dd></div>
       </dl>
@@ -155,12 +155,12 @@
 
     <section class="section" id="jak" aria-labelledby="jak-title">
       <h2 class="section__title" id="jak-title">Jak prověřujeme automatické testy</h2>
-      <p class="section__lead">Do zkušební kopie aplikace schválně vložíme chybu a&nbsp;sledujeme, jestli ji automatické testy odhalí, i&nbsp;když o&nbsp;ní předem nevědí: tzv.&nbsp;mutační testování. Chybu vymýšlí jiná AI než ta, která píše testy, a&nbsp;výsledek posuzuje člověk. Značka v&nbsp;rohu kroku říká kdo.</p>
+      <p class="section__lead">Do zkušební kopie aplikace schválně vložíme chybu a&nbsp;sledujeme, jestli ji automatické testy odhalí, i&nbsp;když o&nbsp;ní předem nevědí: tzv.&nbsp;mutační testování. Chybu vymýšlí jiná AI než ta, která píše testy, a&nbsp;výsledek posuzuje další nezávislá AI, u&nbsp;prvních deseti kol člověk. Značka v&nbsp;rohu kroku říká kdo.</p>
       <ol class="steps">
         <li class="card step">
           <p class="who" aria-hidden="true"><span class="who__mark" title="Gemini Flash">G</span><span class="who__swap">⇄</span><span class="who__mark" title="DeepSeek Flash">D</span></p>
           <h3 class="step__title">AI vymyslí chybu</h3>
-          <p>Gemini Flash (Google) nebo DeepSeek Flash vymyslí chybu, jakou by mohl udělat programátor, a&nbsp;ten druhý ověří, že opravdu mění chování aplikace. V&nbsp;rolích se střídají.</p>
+          <p>Gemini Flash (Google) nebo DeepSeek Flash, střídavě, vymyslí chybu, jakou by mohl udělat programátor, a&nbsp;AI jiné firmy ověří, že opravdu mění chování aplikace.</p>
         </li>
         <li class="card step">
           <p class="who" aria-hidden="true"><span class="who__mark" title="Claude">C</span></p>
@@ -178,9 +178,9 @@
           <p>Selže-li aspoň jeden test, který předtím prošel, testy chybu chytily. Projdou-li všechny, chyba jim unikla: těchto 148 testů by na&nbsp;ni neupozornilo.</p>
         </li>
         <li class="card step">
-          <p class="who" aria-hidden="true"><span class="who__mark" title="ChatGPT">O</span><span class="who__swap">→</span><span class="who__mark who__mark--human" title="autor projektu">TP</span></p>
-          <h3 class="step__title">Výsledek posoudí člověk</h3>
-          <p>Posudek kola navrhne ChatGPT (OpenAI) a&nbsp;autor projektu rozhodne, jestli by taková chyba mohla skutečně vzniknout a&nbsp;jestli s&nbsp;výsledkem souhlasí.</p>
+          <p class="who" aria-hidden="true"><span class="who__mark" title="GPT Luna">O</span><span class="who__swap">⇄</span><span class="who__mark" title="Gemini Flash Lite">G</span></p>
+          <h3 class="step__title">Výsledek posoudí nezávislá AI</h3>
+          <p>GPT Luna (OpenAI) nebo Gemini Flash Lite (Google), podle toho, čí firma na chybě nepracovala, řekne, jestli by taková chyba mohla vzniknout a&nbsp;jestli výsledek sedí. Kola 1 až 10 posoudil autor projektu.</p>
         </li>
       </ol>
     </section>
@@ -190,7 +190,8 @@
       <div class="card limits">
         <div><h3 class="limits__title">Na spolehlivý odhad je zatím brzy</h3><p id="estimate">Z&nbsp;prvních kol jde jen hrubě odhadnout, jak často testy chybu chytí. Každé další kolo odhad zpřesní. Proto uvádíme počty, ne procenta.</p></div>
         <div><h3 class="limits__title">Prověřujeme jen 148 z&nbsp;861 testů</h3><p>Mutační testování děláme jen na jádru sady, tedy na 148 testech hlavních funkcí. Zbylých 713 testů v&nbsp;měření neběží, takže nevíme, jestli by chytily i&nbsp;chyby, které jádru unikly.</p></div>
-        <div><h3 class="limits__title">Uniklá chyba nemusí být vina testů</h3><p>Vložená změna občas chování aplikace ve skutečnosti nezmění a&nbsp;žádný test ji chytit nemůže. Proto ji předem kontroluje druhá AI a&nbsp;výsledek posuzuje člověk, úplně vyloučit to ale nejde.</p></div>
+        <div><h3 class="limits__title">Uniklá chyba nemusí být vina testů</h3><p>Vložená změna občas chování aplikace ve skutečnosti nezmění a&nbsp;žádný test ji chytit nemůže. Proto ji předem kontroluje druhá AI a&nbsp;výsledek posuzuje další nezávislá AI, úplně vyloučit to ale nejde.</p></div>
+        <div><h3 class="limits__title">Posudek AI člověka plně nenahradí</h3><p>I&nbsp;nezávislá AI se může splést. Proto ji pravidelně zkoušíme na příkladech, z&nbsp;nichž některé jsou schválně vadné. Kolo, které nepotvrdí, má v&nbsp;tabulce štítek „sporné“ a&nbsp;ve skóre zůstává. Vyřadit ho může jen autor projektu.</p></div>
         <div><h3 class="limits__title">Chybu předem nezná nikdo</h3><p>Aplikace je rozdělená na 13 oblastí. Oblast kola vybere program a&nbsp;konkrétní chybu v&nbsp;ní vymyslí AI, obojí až během kola. Předem ji tak nezná autor projektu ani AI, která píše testy (Claude&nbsp;Code). Jinak by mohla napsat test přímo na ni.</p></div>
         <div><h3 class="limits__title">Utajení je co nejtěsnější, ne neprůstřelné</h3><p>Chyby vznikají až na GitHubu a&nbsp;jejich popisy leží jen v&nbsp;soukromém úložišti. AI, která píše testy, má čtení úložiště i&nbsp;záznamů z&nbsp;běhů zablokované a&nbsp;po každém kole program prohledá záznamy, jestli v&nbsp;nich popis chyby neprosákl. Jistotu to nedává: blokace jsou pravidla v&nbsp;nastavení AI, ne oddělené účty, a&nbsp;jinak napsaný příkaz by jimi projít mohl.</p></div>
       </div>
@@ -198,7 +199,7 @@
   </main>
 
   <footer class="footer">
-    <p>Navrhl a&nbsp;výsledky posuzuje Tomáš Polák. Kód píše umělá inteligence.</p>
+    <p>Měření navrhl a&nbsp;řídí Tomáš Polák. Kód píše umělá inteligence.</p>
     <p><a href="https://github.com/tomaspolak82-commits/booking-qa-evaluator">Kód měření</a> <a href="https://tomaspolak82-commits.github.io/booking-qa-suite/">Měřené testy</a></p>
   </footer>
 </body>

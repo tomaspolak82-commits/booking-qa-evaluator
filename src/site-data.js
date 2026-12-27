@@ -7,15 +7,26 @@ import { PREPARATION_STATES } from './public-summary.js';
 const ALLOWED_STATES = [...STATES, ...PREPARATION_STATES];
 export const LIVE_RUN = /^Round (\d+) \(live\), attempt (\d+)$/;
 
-// The review of a round by a person (docs/live-rounds.md, "Posouzení platných kol"), set by hand like `disputed`:
-// only two yes/no answers, in a fixed order, so no words about the bug can ride along.
+// The review of a round: two yes/no answers of a person (docs/live-rounds.md, "Posouzení platných kol"), set by hand like `disputed`,
+// or { by: 'ai', confirmed } from status.json (spec P13). Only these forms, in a fixed order, so no words about the bug can ride along.
 function checkedReview(round, state, review) {
-  const answers = review !== null && typeof review === 'object' ? Object.keys(review).sort() : [];
-  if (answers.join() !== 'agrees,realistic' || typeof review.realistic !== 'boolean' || typeof review.agrees !== 'boolean') {
-    throw new Error(`round ${round}: the review must be two yes/no answers, realistic and agrees`);
-  }
+  const fields = review !== null && typeof review === 'object' ? Object.keys(review).sort().join() : '';
+  const { realistic, agrees, by, confirmed } = review ?? {};
+  const isPerson = fields === 'agrees,realistic' && typeof realistic === 'boolean' && typeof agrees === 'boolean';
+  const isAi = fields === 'by,confirmed' && by === 'ai' && typeof confirmed === 'boolean';
+  if (!isPerson && !isAi) throw new Error(`round ${round}: the review must be two yes/no answers of a person or one of an AI`);
   if (state !== 'caught' && state !== 'not_caught') throw new Error(`round ${round}: a round in state ${state} has no result to review`);
-  return { realistic: review.realistic, agrees: review.agrees };
+  return isPerson ? { realistic, agrees } : { by, confirmed };
+}
+
+// The review for the page, null without one. onPage: the review there now, given: the one from status.json. An AI never replaces
+// a person, and its own review on the page is final like a result: only a person may change it.
+function reviewFor(round, state, onPage, given) {
+  const shown = onPage === undefined ? null : checkedReview(round, state, onPage);
+  if (shown !== null && shown.by !== 'ai') return shown;
+  const review = given === null ? null : checkedReview(round, state, given);
+  if (shown !== null && review?.confirmed !== shown.confirmed) throw new Error(`round ${round}: its review on the page would change`);
+  return review;
 }
 
 // Every field that may be on the page and the only values it may have, so that no words about a bug can be written by hand.
@@ -55,7 +66,7 @@ function timesOf(round, { startedAt, updatedAt }) {
 }
 
 // status: the parsed status.json. runs: [{ displayTitle, conclusion, startedAt, updatedAt }] of the private repository.
-// previous: the rows on the page now. `disputed` and `review` are taken from them, both are set by hand; the date and the minutes
+// previous: the rows on the page now. `disputed` and the review by a person are taken from them, both are set by hand; the date and the minutes
 // only for a round whose run is no longer in the list (the last 100 are read).
 // Returns { rows, waiting }: waiting are the rounds without a result yet. A round with a wrong setup is in neither (spec, section 5, item 16).
 export function siteRows({ status, runs, previous = [] }) {
@@ -67,7 +78,7 @@ export function siteRows({ status, runs, previous = [] }) {
   const onPage = new Map(previous.map((row) => [row.round, row]));
   const rows = [];
   const waiting = [];
-  for (const { round, state: stored, tested, costUsd } of status.rounds) {
+  for (const { round, state: stored, tested, costUsd, review: given = null } of status.rounds) {
     if (!Number.isInteger(round) || round < 1) throw new Error('a round in status.json has no valid number');
     // The tests began, so the round never runs again (R8) and no result will come.
     const state = stored === null && tested === true ? 'infra_fail' : stored;
@@ -87,7 +98,8 @@ export function siteRows({ status, runs, previous = [] }) {
     if (date === undefined) throw new Error(`round ${round}: no finished run of it in the list of runs`);
     const row = { round, date, state, costUsd: Math.round(costUsd * 1e6) / 1e6, minutes };
     if (disputed.has(round)) row.disputed = true;
-    if (reviews.has(round)) row.review = checkedReview(round, state, reviews.get(round));
+    const review = reviewFor(round, state, reviews.get(round), given);
+    if (review !== null) row.review = review;
     rows.push(row);
   }
   rows.sort((a, b) => a.round - b.round);
@@ -106,6 +118,8 @@ const INPUT = {
     state: (value) => value === null || ALLOWED_STATES.includes(value),
     tested: (value) => typeof value === 'boolean',
     costUsd: (value) => value === null || isAmount(value), // null: nothing was paid or stored yet
+    // null: no AI has reviewed the round. A review by a person is only written by hand in this repository.
+    review: (value, { round, state }) => value === null || (value?.by === 'ai' && Boolean(checkedReview(round, state, value))),
   },
   runs: {
     displayTitle: (value) => typeof value === 'string' && LIVE_RUN.test(value),
@@ -123,7 +137,7 @@ function checkInput(data) {
     if (!Array.isArray(data[list])) throw new Error(`${list} is not a list`);
     data[list].forEach((item, i) => {
       if (!hasOnly(item, Object.keys(fields))) throw new Error(`${list} ${i + 1}: other fields than expected`);
-      for (const [field, isValid] of Object.entries(fields)) if (!isValid(item[field])) throw new Error(`${list} ${i + 1}: ${field} does not have an allowed value`);
+      for (const [field, isValid] of Object.entries(fields)) if (!isValid(item[field], item)) throw new Error(`${list} ${i + 1}: ${field} does not have an allowed value`);
     });
   }
   if (new Set(data.rounds.map(({ round }) => round)).size !== data.rounds.length) throw new Error('a round is in the input twice');

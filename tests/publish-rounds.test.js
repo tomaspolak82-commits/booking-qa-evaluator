@@ -11,7 +11,7 @@ import { siteFile } from '../src/site-data.js';
 const script = fileURLToPath(new URL('../runner/publish-rounds.mjs', import.meta.url));
 const MARKER = 'SECRET-OF-THE-TEST-7c';
 const PAGE = siteFile([{ round: 1, date: '2026-12-20', state: 'caught', costUsd: 0.1, minutes: 18, review: { realistic: true, agrees: true } }]);
-const round = (n, state, change = {}) => ({ round: n, state, tested: true, costUsd: 0.1, ...change });
+const round = (n, state, change = {}) => ({ round: n, state, tested: true, costUsd: 0.1, review: null, ...change });
 const run = (n, change = {}) =>
   ({ displayTitle: `Round ${n} (live), attempt 1`, conclusion: 'success', startedAt: '2026-12-20T10:00:00Z', updatedAt: '2026-12-20T10:18:00Z', ...change });
 
@@ -46,6 +46,7 @@ test('a refused input leaves the page as it was and its text is nowhere', () => 
     `{"rounds": ${MARKER}`,
     { ...good, note: MARKER },
     { ...good, rounds: [round(1, MARKER)] },
+    { ...good, rounds: [round(1, 'caught', { review: { by: 'ai', confirmed: true, reason: MARKER } })] },
     { ...good, runs: [run(1, { displayTitle: MARKER })] },
     { rounds: [round(2, 'caught')], runs: [run(2)] },
   ]) {

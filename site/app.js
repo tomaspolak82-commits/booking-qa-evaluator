@@ -1,3 +1,4 @@
+import { isUnconfirmed } from './lib/rounds.js';
 import { SCORE_FROM, score } from './lib/score.js';
 import { drawBelow } from './overview.js';
 import { $, RESULT, element, icon, modifier, usd } from './ui.js';
@@ -22,14 +23,14 @@ const VERDICT = {
 const onePoint = (count) => usd.format(100 / count).replace(/,00$/, '');
 
 // From the reviews in the data (docs/live-rounds.md): the sentence is said only when every valid round has one that agrees.
-const allConfirmed = (valid) => valid.every((r) => r.review?.realistic === true && r.review?.agrees === true);
+const allConfirmed = (valid) => valid.every((r) => r.review !== undefined && !isUnconfirmed(r));
 
 function drawScore({ valid, caught, shown }) {
   $('score-value').textContent = shown
     ? `Testy chytily ${caught} z ${valid.length} chyb`
     : `Zatím ${valid.length} z ${SCORE_FROM} kol`;
   $('score-note').textContent = shown
-    ? (allConfirmed(valid) ? 'Každou chybu posoudil člověk: je reálná a výsledek sedí. ' : '')
+    ? (allConfirmed(valid) ? 'Každou chybu posoudil člověk nebo nezávislá AI: je reálná a výsledek sedí. ' : '')
       + `Jediný jiný výsledek by podíl chycených chyb posunul o ${onePoint(valid.length)}\u00a0procentních bodů.`
     : `Souhrnné číslo se ukáže až po ${SCORE_FROM} platných kolech. Z menšího počtu by neříkalo skoro nic.`;
 }

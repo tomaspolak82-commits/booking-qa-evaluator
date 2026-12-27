@@ -82,7 +82,7 @@ Každý bod: návrh Clauda → odpověď Tomáše (ano / jinak: … / je mi jedn
 |---|---|---|
 | R1 | Kolo bez zeleného čistého běhu nemá výsledek chyceno ani nechyceno. | `round-without-green-baseline-has-no-verdict` |
 | R2 | Chyceno platí, právě když aspoň jeden test prošel na čisté kopii a spadl na kopii s chybou. Test, který spadl na obou, se nepočítá. | `verdict-caught-requires-pass-then-fail` |
-| R3 | Neplatné kolo, selhání prostředí, nesestavení a zpochybněné kolo se nezapočítají do skóre. | `non-valid-rounds-excluded-from-score` |
+| R3 | Neplatné kolo, selhání prostředí, nesestavení a zpochybněné kolo (`disputed`, vyřadil ho Tomáš) se nezapočítají do skóre. Sporné kolo (posudek ho nepotvrdil) se počítá a má na stránce štítek „sporné“. | `non-valid-rounds-excluded-from-score` |
 | R4 | Veřejné výstupy (veřejné repo, stránka, e-mail, log GitHub Actions) neobsahují změnu kódu ani popis chyby. | `public-outputs-have-no-mutant-details` |
 | R5 | Žádná chyba se nepoužije dvakrát. Dvě chyby jsou stejné, když mají stejnou změnu kódu bez ohledu na mezery, odsazení a čísla řádků. | `mutant-fingerprint-never-reused` |
 | R6 | Skóre na stránce = počet chycených / počet platných nezpochybněných kol podle záznamů v soukromém repu; při méně než 10 takových kolech se skóre neukazuje. | `published-score-matches-round-records` |
@@ -92,7 +92,7 @@ Každý bod: návrh Clauda → odpověď Tomáše (ano / jinak: … / je mi jedn
 | R10 | Oblast nové chyby se liší od oblastí posledních 5 použitých chyb (R14); neplatné pokusy se nepočítají. | `area-not-repeated-within-five-rounds` |
 | R11 | Pravidla Claude Code sady blokují známé cesty ke složce evaluatoru, k přepisům jeho sessions a k soukromému repu kol (soubory, `gh`, `git clone`). Úplná ochrana to není; README to přizná jako mez. Sessions evaluatoru nikdy neotevírají obsah ostrých kol. | `suite-session-cannot-read-evaluator` |
 | R12 | Chyba bez úplného zdůvodnění (změna, situace, důsledek) je neplatná. | `mutant-without-rationale-is-invalid` |
-| R13 | Ze soukromého repa jde ven jen číslo, stav a útrata kola a časy jeho běhu; obsah chyby, její zdůvodnění ani posudek nikdy. | `tests/publish-input.test.js` |
+| R13 | Ze soukromého repa jde ven jen číslo, stav a útrata kola, časy jeho běhu a jestli ho AI potvrdila (ano/ne); obsah chyby, její zdůvodnění ani text posudku nikdy. | `tests/publish-input.test.js` |
 
 ### Část 2: generátor (schváleno Tomášem 2026-12-19)
 

@@ -1,5 +1,5 @@
 // Everything below the top screen: the state of the measurement and the table of rounds with a filter.
-import { filterRounds, overview, roundFromHash, wilson } from './lib/rounds.js';
+import { filterRounds, isUnconfirmed, overview, roundFromHash, wilson } from './lib/rounds.js';
 import { $, badge, day, element, plural, usd } from './ui.js';
 
 const FEW_ROUNDS = 10;
@@ -17,7 +17,8 @@ function drawOverview(rounds) {
   const started = `${o.total} ${plural(o.total, 'spuštěné kolo', 'spuštěná kola', 'spuštěných kol')}`;
   $('stav-lead').textContent = `Období ${period}, ${started}, poslední je kolo č. ${o.last}.${warning}`;
   $('count-valid').textContent = String(o.valid);
-  $('count-confirmed').textContent = `${o.confirmed} z ${o.valid}`;
+  $('count-reviewed').textContent = `${o.reviews.person + o.reviews.ai} z ${o.valid}`;
+  $('count-reviewers').textContent = `člověk ${o.reviews.person}, nezávislá AI ${o.reviews.ai}; sporná kola: ${o.reviews.unconfirmed}`;
   $('count-disputed').textContent = String(o.disputed);
   $('count-without').textContent = String(o.withoutResult);
   $('count-reasons').textContent = o.reasons.length > 0
@@ -59,6 +60,8 @@ function drawTable(rounds, filter) {
     head.scope = 'row';
     const result = element('td', 'table__result');
     result.append(badge(round));
+    // It still counts to the score; a round out of the score says only that.
+    if (isUnconfirmed(round) && round.disputed !== true) result.append(element('span', 'badge badge--none', 'sporné'));
     row.append(
       head,
       element('td', 'table__date', day(round.date)),

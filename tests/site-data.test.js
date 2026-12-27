@@ -60,9 +60,31 @@ test('a review with anything but two yes/no answers stops the update, so no text
     { realistic: 'ano', agrees: true },
     { realistic: true },
     'ano',
+    { by: 'ai', confirmed: 'ano' },
+    { by: 'ai', confirmed: true, reason: 'the booking form keeps a cancelled slot' },
+    { by: 'the booking form', confirmed: true },
+    { by: 'ai', realistic: true, agrees: true },
   ]) {
     assert.throws(() => siteRows({ status, runs, previous: [{ round: 2, review }] }), /two yes\/no answers/);
   }
+});
+
+test('a round gets the review by an AI from the status and a review by a person is never replaced', () => {
+  const ai = (confirmed) => ({ by: 'ai', confirmed });
+  const reviewed = (round, review) => ({ round, state: 'caught', costUsd: 0.1, review });
+  const status = { rounds: [reviewed(2, ai(false)), reviewed(3, ai(false)), reviewed(4, null)] };
+  const runs = [2, 3, 4].map((round) => run(round, 1, '2026-12-20T10:00:00Z', '2026-12-20T10:18:00Z'));
+  const person = { realistic: true, agrees: true };
+  const { rows } = siteRows({ status, runs, previous: [{ round: 2, review: person }] });
+  assert.deepEqual(rows.map(({ review }) => review), [person, ai(false), undefined]);
+});
+
+test('a review by an AI that is on the page cannot change or disappear', () => {
+  const runs = [run(3, 1, '2026-12-20T10:00:00Z', '2026-12-20T10:18:00Z')];
+  const previous = [{ round: 3, review: { by: 'ai', confirmed: false } }];
+  const update = (review) => siteRows({ status: { rounds: [{ round: 3, state: 'caught', costUsd: 0.1, review }] }, runs, previous });
+  assert.deepEqual(update({ confirmed: false, by: 'ai' }).rows[0].review, previous[0].review);
+  for (const review of [null, undefined, { by: 'ai', confirmed: true }]) assert.throws(() => update(review), /round 3: its review on the page would change/);
 });
 
 test('a round without a result cannot have a review', () => {
@@ -92,6 +114,7 @@ test('text written by hand into rounds.json is refused in every place and not re
   const row = { round: 1, date: '2026-12-20', state: 'caught', costUsd: 0.1, minutes: 17 };
   const text = 'the cancelled slot stays blocked';
   checkSiteData({ rounds: [{ ...row, disputed: true, review: { realistic: true, agrees: false } }] });
+  checkSiteData({ rounds: [{ ...row, review: { by: 'ai', confirmed: false } }] });
   const damaged = [
     { rounds: [row], note: text },
     ...['round', 'date', 'suiteCommit', 'suiteDate', 'state', 'costUsd', 'minutes', 'disputed', 'review', 'note'].map((field) => ({ rounds: [{ ...row, [field]: text }] })),
@@ -127,7 +150,7 @@ test('published-score-matches-round-records', () => {
 
 const PAGE = [{ round: 1, date: '2026-12-20', state: 'caught', costUsd: 0.1, minutes: 18, review: { realistic: true, agrees: true } }];
 const input = (rounds, runs) => ({
-  rounds: rounds.map(([round, state, tested = true]) => ({ round, state, tested, costUsd: 0.1 })),
+  rounds: rounds.map(([round, state, tested = true]) => ({ round, state, tested, costUsd: 0.1, review: null })),
   runs: runs ?? rounds.map(([round]) => run(round, 1, '2026-12-20T10:00:00Z', '2026-12-20T10:18:00Z')),
 });
 
@@ -162,8 +185,12 @@ test('an input in another form is refused and its text is not repeated', () => {
   const good = input([[1, 'caught']]);
   const damaged = [
     null, text, [], {}, { ...good, note: text }, { rounds: good.rounds }, { rounds: text, runs: [] }, { rounds: [null], runs: [] },
-    ...['round', 'state', 'tested', 'costUsd', 'note'].map((field) => ({ ...good, rounds: [{ ...good.rounds[0], [field]: text }] })),
-    { ...good, rounds: [{ round: 1, state: 'caught', costUsd: 0.1 }] },
+    ...['round', 'state', 'tested', 'costUsd', 'review', 'note'].map((field) => ({ ...good, rounds: [{ ...good.rounds[0], [field]: text }] })),
+    { ...good, rounds: [{ round: 1, state: 'caught', costUsd: 0.1, review: null }] },
+    { ...good, rounds: [{ round: 1, state: 'caught', tested: true, costUsd: 0.1 }] },
+    // A person writes a review only by hand in this repository.
+    { ...good, rounds: [{ ...good.rounds[0], review: { realistic: true, agrees: true } }] },
+    { ...good, rounds: [{ ...good.rounds[0], state: 'infra_fail', review: { by: 'ai', confirmed: true } }] },
     { ...good, rounds: [good.rounds[0], good.rounds[0]] },
     ...['displayTitle', 'conclusion', 'startedAt', 'updatedAt', 'note'].map((field) => ({ ...good, runs: [{ ...good.runs[0], [field]: text }] })),
     { ...good, runs: [{ ...good.runs[0], displayTitle: 'Round 1 (rehearsal), attempt 1' }] },

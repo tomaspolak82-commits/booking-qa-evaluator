@@ -26,6 +26,10 @@ export function filterRounds(rounds, filter) {
   return filter === 'all' ? rounds : rounds.filter((round) => group(round) === filter);
 }
 
+// The review by a person has two answers, the one by an AI has one (docs/live-rounds.md, "Posouzení platných kol").
+const isConfirmed = (review) => (review.by === 'ai' ? review.confirmed === true : review.realistic === true && review.agrees === true);
+export const isUnconfirmed = ({ review }) => review !== undefined && !isConfirmed(review);
+
 export function overview(rounds) {
   if (rounds.length === 0) return null;
   const { valid } = score(rounds);
@@ -38,8 +42,9 @@ export function overview(rounds) {
   const sum = (key) => rounds.reduce((total, r) => total + r[key], 0);
   const last = rounds.reduce((a, b) => (b.round > a.round ? b : a));
   const missed = valid.filter((r) => r.state === 'not_caught').length;
-  // A person found the bug real and agreed with the result (docs/live-rounds.md); disputed rounds are not in `valid`.
-  const confirmed = valid.filter((r) => r.review?.realistic === true && r.review?.agrees === true).length;
+  // Disputed rounds are not in `valid`, a round that the review did not confirm stays there.
+  const reviewed = valid.filter((r) => r.review !== undefined);
+  const byAi = reviewed.filter((r) => r.review.by === 'ai').length;
   // A clean run of the tests on the app without a bug: it passed in every round with a verdict (disputed ones too) and
   // failed in a baseline_test_fail round. Other states end before the clean run or say nothing about it.
   const cleanPassed = rounds.filter((r) => r.state === 'caught' || r.state === 'not_caught').length;
@@ -49,7 +54,7 @@ export function overview(rounds) {
     valid: valid.length,
     caught: valid.length - missed,
     missed,
-    confirmed,
+    reviews: { person: reviewed.length - byAi, ai: byAi, unconfirmed: reviewed.filter(isUnconfirmed).length },
     cleanRuns: { passed: cleanPassed, total: cleanPassed + cleanFailed },
     // What one bug the tests missed cost, counting every round run, since each was paid for. Null until one is missed.
     costPerMissed: missed > 0 ? sum('costUsd') / missed : null,

@@ -22,7 +22,7 @@ export const NO_TESTS = { measure: 'skipped', record: 'skipped' };
 
 const NOT_TESTED = ['api_unavailable', 'config_error', 'budget_stop', null];
 export const entry = (round, state, change = {}) =>
-  ({ round, state, tested: !NOT_TESTED.includes(state), costUsd: 0.1, suiteCommit: SUITE, failedKeys: [], ...change });
+  ({ round, state, tested: !NOT_TESTED.includes(state), costUsd: 0.1, suiteCommit: SUITE, failedKeys: [], review: null, ...change });
 export const statusOf = (rounds, { writtenAt, month = '2027-01', costUsd = 0.5 }) => ({ writtenAt, month: { month, costUsd }, rounds });
 
 // Round 10 began by hand on Monday 2027-01-11 at 14:00 in Prague and everything about it is done.

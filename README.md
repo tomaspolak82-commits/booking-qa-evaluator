@@ -45,15 +45,15 @@ Jak vypadá výsledek jednoho kola, ukazuje [kolo nanečisto](docs/rehearsal-res
 
 ## Technicky
 
-Slepé mutační měření sady testů [booking-qa-suite](https://github.com/tomaspolak82-commits/booking-qa-suite): do kopie rezervačního systému massage-booking se vloží chyba, kterou vymyslí jiný model AI než ten, který píše testy (střídavě Gemini a DeepSeek přes OpenRouter, při výpadku záložní modely), pustí se na ni sada testů a změří se, jestli ji testy chytí. Celé kolo bude řídit automatizace v n8n (spuštění, opakování při selhání prostředí, upozornění s odkazem na report).
+Slepé mutační měření sady testů [booking-qa-suite](https://github.com/tomaspolak82-commits/booking-qa-suite): do kopie rezervačního systému massage-booking se vloží chyba, kterou vymyslí jiný model AI než ten, který píše testy (střídavě Gemini a DeepSeek přes OpenRouter, při výpadku záložní modely), pustí se na ni sada testů a změří se, jestli ji testy chytí. Kola spouští plánovač v GitHub Actions: když kolo kvůli výpadku skončí dřív, než začnou testy, zopakuje ho, a při závažné potíži se vypne a GitHub pošle e-mail.
 
 Cíl: předvést malé softwarové firmě testování, AI a automatizaci jako jeden funkční výrobek.
 
 ## Stav
 
-**Výsledek: jádro sady testů chytilo 8 z 10 chyb, které předem neznalo** (ostrá kola 1 až 10, 20. 12. 2026). Posudek každého kola navrhla AI mimo měření a rozhodl o něm člověk: všech deset chyb uznal jako reálné a se všemi výsledky souhlasil ([tabulka](docs/live-rounds.md#posouzení-platných-kol)). Deset kol je malý vzorek: číslo ukazuje, že měření funguje, přesnější obraz dají další kola. Jedno kolo trvalo průměrně 18 minut a volání AI v něm stálo průměrně 0,09 USD, za všech deset kol dohromady 0,94 USD.
+**Výsledek: jádro sady testů chytilo 8 z 10 chyb, které předem neznalo** (ostrá kola 1 až 10, 20. 12. 2026). Posudek každého kola navrhla AI mimo měření a rozhodl o něm člověk: všech deset chyb uznal jako reálné a se všemi výsledky souhlasil ([tabulka](docs/live-rounds.md#posouzení-platných-kol)). Kola od čísla 12 posuzuje nezávislá AI. Deset kol je malý vzorek: číslo ukazuje, že měření funguje, přesnější obraz dají další kola. Jedno kolo trvalo průměrně 18 minut a volání AI v něm stálo průměrně 0,09 USD, za všech deset kol dohromady 0,94 USD.
 
-Celé kolo běží v GitHub Actions a zatím se spouští bez plánovače, podle [návodu](docs/live-rounds.md). Výsledky ukazuje [veřejná stránka](https://tomaspolak82-commits.github.io/booking-qa-evaluator/) (zdroj ve složce `site/`), další přijde řízení přes n8n ([pořadí částí](docs/roadmap.md)).
+Celé kolo běží v GitHub Actions. Plánovač ho spouští jednou za 3 dny, výsledek posoudí nezávislá AI a zapíše se na [veřejnou stránku](https://tomaspolak82-commits.github.io/booking-qa-evaluator/) (zdroj ve složce `site/`). Co přijde dál, říká [pořadí částí](docs/roadmap.md).
 
 Podrobnosti: [zadání](docs/spec.md), [architektura](docs/architecture.md), [rozhodnutí a jejich důvody](docs/decisions.md). Testy: `npm test` (Node 24.16.0).
 
@@ -61,11 +61,12 @@ Podrobnosti: [zadání](docs/spec.md), [architektura](docs/architecture.md), [ro
 
 | Kdo | Role |
 |---|---|
-| Člověk (Tomáš Polák) | určil cíl a pravidla měření, rozhoduje o postupu a nákladech, posuzuje každé platné kolo: je chyba reálná a výsledek správný? |
+| Člověk (Tomáš Polák) | určil cíl a pravidla měření, rozhoduje o postupu a nákladech, posoudil kola 1 až 10 a jako jediný smí vyřadit vadné kolo ze skóre |
 | Claude Code | navrhuje řešení, píše kód a testy projektu, spouští je a hlídá průběh kol; chyby vložené v ostrých kolech nečte |
-| Gemini a DeepSeek | v ostrém kole jeden model vymyslí chybu a druhý ji zkontroluje, role si střídají |
+| Gemini a DeepSeek | střídavě vymýšlejí chybu pro ostré kolo; zkontroluje ji vždy model jiné firmy |
 | Codex a Gemini | nezávislá kritika plánu a kódu; každý nález se před opravou ověřuje ([příklad](docs/second-opinion-2026-12-20-structure.md)) |
-| ChatGPT | po kole navrhne posudek z připravených podkladů, konečné slovo má člověk |
+| Nezávislý porotce (model od OpenAI, Googlu nebo DeepSeeku) | posuzuje platná kola od čísla 12: je chyba reálná a výsledek správný? Vždy od firmy, která v kole chybu nevymyslela ani nekontrolovala |
+| ChatGPT | navrhl posudky kol 1 až 10, rozhodl o nich člověk |
 
 ## Slepota
 
@@ -74,5 +75,6 @@ Agenti, kteří píšou testy v booking-qa-suite, nesmí vědět, jaké chyby se
 ## Co měření neříká
 
 - **Měří jen jádro testů,** tedy vybrané testy, které běží v každém kole. O zbytku sady výsledek nic neříká.
-- **Uniklá chyba nemusí být vina testů.** Vložená změna občas chování aplikace ve skutečnosti nezmění a žádný test ji chytit nemůže. Předem ji proto kontroluje druhý model a výsledek posuzuje člověk, úplně vyloučit to ale nejde.
+- **Uniklá chyba nemusí být vina testů.** Vložená změna občas chování aplikace ve skutečnosti nezmění a žádný test ji chytit nemůže. Předem ji proto kontroluje druhý model a výsledek posuzuje třetí, nezávislý, úplně vyloučit to ale nejde.
+- **Posudek AI člověka plně nenahradí.** Porotce se proto každý měsíc zkouší na vymyšlených kolech, z nichž polovina je schválně vadná. Kolo, které nepotvrdí, dostane štítek „sporné“ a ve skóre zůstává.
 - **Slepota stojí na pravidlech pro agenty, ne na oddělených účtech.** Nastavení Claude Code blokuje agentům známé cesty k chybám a k záznamům kol. Úplná ochrana to není, příkaz napsaný jinak by projít mohl.

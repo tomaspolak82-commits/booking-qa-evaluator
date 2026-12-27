@@ -24,7 +24,7 @@ Stav (`state`) přečte session evaluatoru ze `status.json`, který po každém 
 
 | `state` | Platné kolo | Co dál |
 |---|---|---|
-| `caught`, `not_caught` | ano | Posouzení podle oddílu „Po každém kole“. U prvního platného kola porovnej i `rationale.md` s podklady (P5). Další kolo má číslo N+1. |
+| `caught`, `not_caught` | ano | Kolo od čísla 12 posoudí samo workflow Status (P13). U prvního platného kola porovnej i `rationale.md` s podklady (P5). Další kolo má číslo N+1. |
 | `invalid` | ne | Žádná ze tří chyb nevyhověla. Další kolo má číslo N+1. |
 | `infra_fail` | ne | Prostředí selhalo během testů. Další kolo má číslo N+1. |
 | `baseline_test_fail` | ne | Testy padají i bez chyby. Další kolo až po opravě v repu QA Suite, číslo N+1. |
@@ -49,7 +49,7 @@ Session evaluatoru sama zjistí výsledky jobů, stav, útratu, vadný klíč (`
 gh api repos/tomaspolak82-commits/booking-qa-evaluator-runs/contents/status.json -H "Accept: application/vnd.github.raw+json"
 ```
 
-Na člověka zbývá posouzení platného kola (`caught`, `not_caught`):
+Platná kola (`caught`, `not_caught`) od čísla 12 posuzuje nezávislá AI ([architektura](architecture.md), oddíl Posudek AI). Kola 1 až 10 posoudil člověk tímto postupem, který zůstává pro ruční kontrolu sporného kola:
 
 1. V soukromém repu otevři `rounds/N/review-prompt.txt` a zkopíruj ho ikonou „Copy raw file“.
 2. Vlož ho do AI mimo měření, do dočasného chatu bez ukládání. Ne do Claude Code ani do jiného nástroje na PC, text by tam zůstal uložený.
@@ -76,7 +76,7 @@ Zapnutí: na stránce workflow Plan round „Enable workflow“ a potom „Run w
 
 ## Posouzení platných kol
 
-Zapisuje session evaluatoru podle bloku, který dodá člověk. Z tabulky se počítají první dvě podmínky pro rozhodnutí po 5 platných kolech ([roadmapa](roadmap.md)). Stejné dvě odpovědi zapíše session i do `site/data/rounds.json` jako `"review": {"realistic":true,"agrees":true}`, z nich stránka počítá kartu „Posouzeno člověkem“; shodu s tabulkou hlídá `tests/score.test.js`.
+Tabulka má jen kola posouzená člověkem, posudky AI ve veřejném repu nejsou. Zapisuje session evaluatoru podle bloku, který dodá člověk. Z tabulky se počítají první dvě podmínky pro rozhodnutí po 5 platných kolech ([roadmapa](roadmap.md)). Stejné dvě odpovědi zapíše session i do `site/data/rounds.json` jako `"review": {"realistic":true,"agrees":true}`, shodu s tabulkou hlídá `tests/score.test.js`. Posudek AI má tam tvar `{"by":"ai","confirmed":true}` a zapisuje ho jen workflow. Stránka z obou počítá kartu „Posouzená kola“.
 
 | Kolo | Posouzeno | Stav | Chyba je reálná | Souhlas s výsledkem |
 |---|---|---|---|---|

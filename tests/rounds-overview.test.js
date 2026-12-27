@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STATES } from '../src/verdict.js';
 import { PREPARATION_STATES } from '../src/public-summary.js';
-import { REASON, filterRounds, overview, roundFromHash, sentence, wilson } from '../site/lib/rounds.js';
+import { REASON, filterRounds, isUnconfirmed, overview, roundFromHash, sentence, wilson } from '../site/lib/rounds.js';
 
 const round = (n, state, extra = {}) => ({ round: n, date: `2026-12-${String(n).padStart(2, '0')}`, state, costUsd: n / 10, minutes: n * 2, ...extra });
 const ROUNDS = [
@@ -37,25 +37,27 @@ test('the overview counts caught and missed bugs of valid rounds and clean runs 
   assert.deepEqual(o.cleanRuns, { passed: 3, total: 4 });
 });
 
-test('a valid round counts as confirmed only when a person found the bug real and agreed with the result', () => {
-  const yes = { review: { realistic: true, agrees: true } };
+test('the overview says who reviewed the valid rounds and how many were not confirmed', () => {
+  const person = (agrees) => ({ review: { realistic: true, agrees } });
+  const ai = (confirmed) => ({ review: { by: 'ai', confirmed } });
   const o = overview([
-    round(1, 'caught', yes),
-    round(2, 'not_caught', yes),
+    round(1, 'caught', person(true)),
+    round(2, 'not_caught', person(false)),
     round(3, 'caught'), // not reviewed yet
-    round(4, 'caught', { review: { realistic: true, agrees: false } }),
-    round(5, 'caught', { ...yes, disputed: true }), // out of the score
-    round(6, 'infra_fail'),
+    round(4, 'caught', ai(true)),
+    round(5, 'not_caught', ai(false)),
+    round(6, 'not_caught', ai(false)),
+    round(7, 'caught', { ...ai(false), disputed: true }), // out of the score
+    round(8, 'infra_fail'),
   ]);
-  assert.equal(o.valid, 4);
-  assert.equal(o.confirmed, 2);
+  assert.equal(o.valid, 6);
+  assert.deepEqual(o.reviews, { person: 2, ai: 3, unconfirmed: 3 });
 });
 
-test('one disagreement keeps the card from saying all valid rounds are confirmed', () => {
-  const rounds = Array.from({ length: 10 }, (_, i) => round(i + 1, 'caught', { review: { realistic: true, agrees: i !== 6 } }));
-  const o = overview(rounds);
-  assert.equal(o.valid, 10);
-  assert.equal(o.confirmed, 9);
+test('a round is unconfirmed only when it has a review that does not agree', () => {
+  for (const review of [{ by: 'ai', confirmed: true }, { realistic: true, agrees: true }]) assert.equal(isUnconfirmed({ review }), false);
+  for (const review of [{ by: 'ai', confirmed: false }, { realistic: false, agrees: true }, { realistic: true, agrees: false }]) assert.equal(isUnconfirmed({ review }), true);
+  assert.equal(isUnconfirmed({}), false);
 });
 
 test('the cost of one missed bug counts every round run, and is null before any bug is missed', () => {

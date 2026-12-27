@@ -31,17 +31,24 @@ test('a disputed round does not count', () => {
   assert.equal(result.shown, false);
 });
 
+test('a round that the review did not confirm stays in the score', () => {
+  const list = caught(10);
+  list[0].review = { by: 'ai', confirmed: false };
+  const result = score(list);
+  assert.deepEqual([result.valid.length, result.caught], [10, 10]);
+});
+
 test('an unknown state is an error, not a skipped round', () => {
   assert.throws(() => score(rounds('caught', 'oops')), /round 2 has an unknown state/);
 });
 
-test('the reviews on the page match the table of reviews in docs/live-rounds.md', () => {
+test('the reviews of a person on the page match the table of reviews in docs/live-rounds.md', () => {
   const data = JSON.parse(readFileSync(new URL('../site/data/rounds.json', import.meta.url), 'utf8'));
   const doc = readFileSync(new URL('../docs/live-rounds.md', import.meta.url), 'utf8');
   const table = [...doc.matchAll(/^\| (\d+) \| [^|]+ \| `(\w+)` \| ([^|]+) \| ([^|]+) \|$/gm)]
     .map(([, round, state, realistic, agrees]) => ({ round: Number(round), state, review: { realistic: realistic.trim().startsWith('ano'), agrees: agrees.trim().startsWith('ano') } }));
   assert.ok(table.length > 0, 'the table of reviews was not found');
-  const onPage = data.rounds.filter((r) => Object.hasOwn(r, 'review')).map(({ round, state, review }) => ({ round, state, review }));
+  const onPage = data.rounds.filter((r) => Object.hasOwn(r, 'review') && r.review.by !== 'ai').map(({ round, state, review }) => ({ round, state, review }));
   assert.deepEqual(onPage, table);
 });
 

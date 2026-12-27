@@ -17,6 +17,14 @@ test('only the public fields of live rounds go out and the other side takes them
   assert.deepEqual(publishedRows({ data, previous: [] }).map(({ round, state }) => [round, state]), [[10, 'caught'], [11, 'caught']]);
 });
 
+test('of a review by an AI only the yes or no goes out', () => {
+  const { runs, status } = finished({ change: { review: { by: 'ai', confirmed: false } } });
+  const rows = publishedRows({ data: publishInput({ status, runs }), previous: [] });
+  assert.deepEqual(rows.map(({ review }) => review), [undefined, { by: 'ai', confirmed: false }]);
+  status.rounds[1].review.reason = MARKER;
+  assert.throws(() => publishedRows({ data: publishInput({ status, runs }), previous: [] }), (error) => !error.message.includes(MARKER));
+});
+
 async function send(change = {}, { token = true, runs, jobs } = {}) {
   const input = finished(change);
   const sent = [];

@@ -11,7 +11,7 @@ const PUBLIC = 'tomaspolak82-commits/booking-qa-evaluator';
 
 // Only the public fields (R4); src/site-data.js checks them once more on the other side. runs: see github.mjs.
 export const publishInput = ({ status, runs }) => ({
-  rounds: status.rounds.map(({ round, state, tested, costUsd }) => ({ round, state, tested, costUsd })),
+  rounds: status.rounds.map(({ round, state, tested, costUsd, review }) => ({ round, state, tested, costUsd, review })),
   runs: runs.filter(({ title }) => LIVE_RUN.test(title))
     .map(({ title, conclusion, startedAt, updatedAt }) => ({ displayTitle: title, conclusion, startedAt, updatedAt })),
 });
