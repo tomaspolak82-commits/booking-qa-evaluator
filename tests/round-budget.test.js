@@ -138,6 +138,6 @@ test('the longest attempts with all the models fit into the calls of a round', a
     assert.equal(madeBy.model, maker.id);
     longest = Math.max(longest, calls);
   }
-  assert.equal(longest, 6);
+  assert.equal(longest, 7);
   assert.ok(limits.attempts * longest <= limits.roundCalls);
 });

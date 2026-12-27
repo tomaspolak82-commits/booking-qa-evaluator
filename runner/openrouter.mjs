@@ -13,7 +13,8 @@ export const askOpenRouter = ({ model, system, user, name, schema, maxTokens, ke
     body: {
       model: model.id,
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
-      max_tokens: maxTokens,
+      max_tokens: maxTokens, // the thinking counts too
+      reasoning: { effort: model.effort },
       response_format: { type: 'json_schema', json_schema: { name, strict: true, schema } },
       provider: { only: model.providers, zdr: true, data_collection: 'deny', require_parameters: true, max_price: model.maxPrice },
     },

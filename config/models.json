@@ -2,44 +2,65 @@
   {
     "id": "~google/gemini-flash-latest",
     "family": "gemini-flash",
+    "vendor": "google",
     "route": "openrouter",
-    "roles": ["bug", "check"],
+    "roles": ["bug"],
     "backup": false,
+    "effort": "low",
     "providers": ["google-vertex/global"],
     "maxPrice": { "prompt": 2, "completion": 10 }
   },
   {
     "id": "~deepseek/deepseek-flash-latest",
     "family": "deepseek-flash",
+    "vendor": "deepseek",
     "route": "openrouter",
     "roles": ["bug", "check"],
     "backup": false,
+    "effort": "low",
     "providers": ["together/us", "fireworks/us"],
     "maxPrice": { "prompt": 0.6, "completion": 2.4 }
   },
   {
-    "id": "~openai/gpt-terra-latest",
-    "family": "gpt-terra",
+    "id": "~openai/gpt-luna-latest",
+    "family": "gpt-luna",
+    "vendor": "openai",
     "route": "openrouter",
     "roles": ["check"],
     "backup": true,
+    "effort": "low",
+    "providers": ["openai"],
+    "maxPrice": { "prompt": 0.4, "completion": 2 }
+  },
+  {
+    "id": "~openai/gpt-terra-latest",
+    "family": "gpt-terra",
+    "vendor": "openai",
+    "route": "openrouter",
+    "roles": ["check"],
+    "backup": true,
+    "effort": "low",
     "providers": ["openai"],
     "maxPrice": { "prompt": 1.5, "completion": 7.5 }
   },
   {
     "id": "gemini-flash-latest",
     "family": "gemini-flash",
+    "vendor": "google",
     "route": "gemini",
     "roles": ["bug"],
     "backup": true,
+    "effort": "low",
     "maxPrice": { "prompt": 2, "completion": 10 }
   },
   {
     "id": "gemini-pro-latest",
     "family": "gemini-pro",
+    "vendor": "google",
     "route": "gemini",
     "roles": ["check"],
     "backup": true,
+    "effort": "low",
     "maxPrice": { "prompt": 6, "completion": 30 }
   }
 ]

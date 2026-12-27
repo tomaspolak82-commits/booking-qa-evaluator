@@ -329,6 +329,13 @@
 - **Co to stojí, když je to špatně:** kolo, které zápis odmítne, zastaví i zápis dalších, dokud ho člověk nevyřeší; na stránce mezitím zůstává poslední správný stav.
 - **Přehodnotit:** po prvních 5 kolech spuštěných z n8n.
 
+## 2026-12-27 Nízké přemýšlení a GPT Luna jako kontrolor
+
+- **Co:** všechny modely dostávají nízké přemýšlení (`effort: low`). Chybu od DeepSeeku kontroluje GPT Luna, Gemini Flash už nekontroluje. Kontrolor firmy, která chybu vyrobila, je až poslední v pořadí. Limity tokenů zůstávají.
+- **Proč:** přemýšlení se platí jako výstup a tvoří většinu ceny. Výrobce a kontrolor od dvou firem nechávají třetí firmu volnou pro posudek kola. Při výpadku celého OpenRouteru dál vyrobí i zkontroluje chybu Google, jinak by výpadek jedné služby kolo zastavil (P7); posudek udělá jiná firma později.
+- **Co to stojí, když je to špatně:** kontrolor s menším přemýšlením může přehlédnout změnu bez následku. Zachytí ji posudek kola, který vidí i výsledek testů. Úspora není změřená, ukáže ji první kolo v lednu.
+- **Přehodnotit:** když kolo stojí přes 0,05 USD (pak `google/gemini-3.8-flash` se zálohou na nejnovější verzi), nebo když odpovědi končí useknuté.
+
 ## 2026-12-27 Plánovač nemá paměť (doplňuje zápis níže, mění A6, A7 a A8)
 
 - **Co:** plánovač rozhoduje jen ze stavu na GitHubu. `status.json` proto nese čas zápisu a u kola commit repa QA Suite. Díl `n8n/` v repu není, pravidla A6 a A7 platí pro plánovač a pro token stránky. Job plánovače má `actions: write`.

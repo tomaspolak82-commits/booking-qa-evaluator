@@ -52,7 +52,7 @@ async function check(answer, change = {}) {
 test('every model is called once in each of its roles and nobody else is', async () => {
   const { code, calls, rows, end } = await check();
   assert.equal(code, 0);
-  assert.equal(new Set(calls.map(({ id }) => id)).size, 5);
+  assert.equal(new Set(calls.map(({ id }) => id)).size, 6);
   assert.deepEqual(calls, ROLES.map(({ id, role, route }) => ({ id, role, route })));
   assert.deepEqual(rows.map(([name, status, { model, answered }]) => [name, status, model, answered]), ROLES.map(({ role, model }) => [`role ${role}`, 'ok', model, 1]));
   assert.deepEqual([end[0], end[1], end[2].roles, end[2].answered], ['model-check', 'done', 7, 7]);
@@ -91,7 +91,7 @@ test('an answer in the right form counts, even when the bug is wrong or the chec
   const { code, rows } = await check(({ role, route }) => (route === 'openrouter'
     ? Response.json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(answers[role]) } }], usage: { cost: 0 } }) : undefined));
   assert.equal(code, 0);
-  assert.deepEqual(rows.slice(0, 2).map(([, status]) => status), ['file_outside_area rationale_missing', 'not_confirmed']);
+  assert.deepEqual(rows.slice(1, 3).map(([, status]) => status), ['file_outside_area rationale_missing', 'not_confirmed']);
 });
 
 test('the log has only the order of the model, codes and the price', async (t) => {
@@ -101,7 +101,7 @@ test('the log has only the order of the model, codes and the price', async (t) =
   t.mock.restoreAll();
   const lines = written.join('').trimEnd().split('\n');
   assert.equal(lines.length, 8);
-  for (const line of lines.slice(0, -1)) assert.match(line, /^role (bug|check): [a-z_ ]+ model=[1-5] answered=[01]( http=\d+)? cost=[\d.]+$/);
+  for (const line of lines.slice(0, -1)) assert.match(line, /^role (bug|check): [a-z_ ]+ model=[1-6] answered=[01]( http=\d+)? cost=[\d.]+$/);
   assert.match(lines.at(-1), /^model-check: failed roles=7 answered=5 cost=[\d.]+$/);
 });
 

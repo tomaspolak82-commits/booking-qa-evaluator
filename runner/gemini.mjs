@@ -14,6 +14,7 @@ export const askGemini = ({ model, system, user, schema, maxTokens, key, fetch, 
       contents: [{ role: 'user', parts: [{ text: user }] }],
       generationConfig: {
         maxOutputTokens: maxTokens,
+        thinkingConfig: { thinkingLevel: model.effort.toUpperCase() },
         responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema } },
       },
     },

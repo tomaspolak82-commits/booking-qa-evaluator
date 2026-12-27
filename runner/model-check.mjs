@@ -53,7 +53,7 @@ async function ask({ model, role, limits, keys, fetch, budgetUsd }) {
   let http = null;
   // The other role is played by a ready answer, so only the call of the checked model goes out. It is on the same route:
   // a key missing for another service must not be blamed on this model.
-  const partner = { id: STAND_IN, family: STAND_IN, route: model.route, roles: [OTHER[role]], providers: [], maxPrice: { prompt: 0, completion: 0 } };
+  const partner = { id: STAND_IN, family: STAND_IN, route: model.route, roles: [OTHER[role]], effort: 'low', providers: [], maxPrice: { prompt: 0, completion: 0 } };
   const watched = async (url, options) => {
     if (url.includes(`/${STAND_IN}:`) || JSON.parse(options.body).model === STAND_IN) return readyAnswer(READY[OTHER[role]]);
     const response = await fetch(url, options);

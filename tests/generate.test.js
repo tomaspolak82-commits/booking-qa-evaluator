@@ -29,6 +29,7 @@ test('both calls use the approved providers only, without storing data, with a l
     assert.equal(body.model, asked.id);
     assert.equal(body.max_tokens, tokens);
     assert.equal(body.stream, undefined);
+    assert.deepEqual(body.reasoning, { effort: 'low' });
     assert.deepEqual(body.provider, {
       only: asked.providers,
       zdr: true,
@@ -136,7 +137,7 @@ const SILENT = {
 test('when a model does not answer, the next one makes the bug and another one checks it', async () => {
   for (const [name, silent] of Object.entries(SILENT)) {
     const { fetch, calls } = fake(silent, () => reply(chat(bug)), yes);
-    const result = await run(fetch, { models: [model, second, third] });
+    const result = await run(fetch, { models: [{ ...model, roles: ['bug', 'check'] }, second, third] });
     assert.deepEqual(result.problems, [], name);
     assert.equal(result.madeBy.model, second.id, name);
     assert.equal(result.checkedBy.model, model.id, name);
@@ -314,18 +315,19 @@ function world(broken) {
   return { fetch, calls };
 }
 const byId = (id) => allModels.find((item) => item.id === id);
-const [geminiFlash, deepseek, terra, directFlash, directPro] = allModels.map(({ id }) => id);
+const [geminiFlash, deepseek, luna, terra, directFlash, directPro] = allModels.map(({ id }) => id);
 const openRouter = (id, url) => !ofGoogle(url);
 const timeout = () => { throw new DOMException('x', 'TimeoutError'); };
 
 // [what does not work, which calls, the maker and the checker when Gemini is first, the same when DeepSeek is first]
 const OUTAGES = [
-  ['nothing', () => false, [geminiFlash, deepseek], [deepseek, geminiFlash]],
-  ['DeepSeek', (id) => id === deepseek, [geminiFlash, terra], [geminiFlash, terra]],
-  ['Google by both routes', (id) => /gemini/.test(id), [deepseek, terra], [deepseek, terra]],
-  ['Gemini by OpenRouter', (id) => id === geminiFlash, [deepseek, terra], [deepseek, terra]],
-  ['the Gemini API', (id, url) => ofGoogle(url), [geminiFlash, deepseek], [deepseek, geminiFlash]],
-  ['OpenAI', (id) => id === terra, [geminiFlash, deepseek], [deepseek, geminiFlash]],
+  ['nothing', () => false, [geminiFlash, deepseek], [deepseek, luna]],
+  ['DeepSeek', (id) => id === deepseek, [geminiFlash, luna], [geminiFlash, luna]],
+  ['Google by both routes', (id) => /gemini/.test(id), [deepseek, luna], [deepseek, luna]],
+  ['Gemini by OpenRouter', (id) => id === geminiFlash, [deepseek, luna], [deepseek, luna]],
+  ['the Gemini API', (id, url) => ofGoogle(url), [geminiFlash, deepseek], [deepseek, luna]],
+  ['GPT Luna', (id) => id === luna, [geminiFlash, deepseek], [deepseek, terra]],
+  ['OpenAI', (id) => /gpt/.test(id), [geminiFlash, deepseek], [deepseek, directPro]],
   ['the whole OpenRouter', openRouter, [directFlash, directPro], [directFlash, directPro]],
 ];
 const KINDS = { 503: down(503), 'a wrong key': down(401), 'a timeout': timeout };
@@ -343,6 +345,9 @@ test('P7: when any one service does not work, the bug has a maker and a checker 
         assert.deepEqual([result.madeBy.model, result.checkedBy.model], expected[i], at);
         assert.deepEqual([result.problems, result.checked], [[], true], at);
         assert.notEqual(result.madeBy.family, result.checkedBy.family, at);
+        // Two companies in a round leave the third one for its review. Only without the whole OpenRouter it is Google twice.
+        const companies = new Set([result.madeBy, result.checkedBy].map(({ model: id }) => byId(id).vendor));
+        assert.equal(companies.size, name === 'the whole OpenRouter' ? 1 : 2, at);
       }
     }
   }
@@ -354,7 +359,7 @@ test('nobody makes a bug: an outage. Nobody checks it: the bug is kept with the 
   const { fetch, calls } = world((id, url, { body }) => body.includes('causes = false') && down(503)());
   const result = await run(fetch, { models: allModels });
   assert.deepEqual([result.mutant, result.problems, result.checked], [bug, ['api_unavailable'], false]);
-  assert.deepEqual(calls.map(({ id }) => id), [geminiFlash, deepseek, terra, directPro]);
+  assert.deepEqual(calls.map(({ id }) => id), [geminiFlash, deepseek, luna, terra, directPro]);
 });
 
 test('R18 config-error-is-not-retried: a wrong key of one service does not stop the round and is in skipped', async () => {
@@ -363,7 +368,7 @@ test('R18 config-error-is-not-retried: a wrong key of one service does not stop 
     const result = await run(fetch, { models: allModels });
     assert.deepEqual(result.problems, []);
     assert.deepEqual(calls.map(({ id }) => id), [geminiFlash, directFlash, directPro], 'OpenRouter is asked only once');
-    assert.deepEqual(result.skipped, [['bug', geminiFlash], ['bug', deepseek], ['check', deepseek], ['check', terra]]
+    assert.deepEqual(result.skipped, [['bug', geminiFlash], ['bug', deepseek], ['check', deepseek], ['check', luna], ['check', terra]]
       .map(([role, id]) => ({ role, model: id, reason: 'config_error' })));
   }
 });
@@ -405,6 +410,21 @@ test('a valid "no" of the checker is final, no backup is asked', async () => {
   const { fetch, calls } = world((id, url, { body }) => body.includes('causes = false') && reply(chat({ causes: false })));
   const result = await run(fetch, { models: allModels });
   assert.deepEqual([result.problems, calls.length], [['not_confirmed'], 2]);
+});
+
+test('a checker of the company that made the bug is asked only after all the others, whatever the order of the models', async () => {
+  const order = [byId(geminiFlash), byId(directPro), byId(terra), byId(deepseek)];
+  const { fetch, calls } = world((id, url, { body }) => body.includes('causes = false') && id !== directPro && down(503)());
+  const result = await run(fetch, { models: order });
+  assert.deepEqual(calls.map(({ id }) => id), [geminiFlash, terra, deepseek, directPro]);
+  assert.equal(result.checkedBy.model, directPro);
+});
+
+test('every model has its company and thinks little', () => {
+  for (const { id, vendor, effort } of allModels) {
+    assert.equal(vendor, id.startsWith('gemini-') ? 'google' : id.slice(1).split('/')[0], id);
+    assert.equal(effort, 'low', id);
+  }
 });
 
 test('the limits keep the promises of the spec', () => {

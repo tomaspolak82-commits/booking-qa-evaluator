@@ -12,7 +12,7 @@ test('R14 every-generated-mutant-is-recorded: onMade gets the paid bug once, bef
   const { fetch, calls } = fake(down(500), () => reply(chat(bug)), down(503), yes);
   const seen = [];
   const onMade = (made) => seen.push({ made, callsBefore: calls.length });
-  const result = await run(fetch, { models: [model, second, third], onMade });
+  const result = await run(fetch, { models: [{ ...model, roles: ['bug', 'check'] }, second, third], onMade });
   assert.equal(seen.length, 1);
   assert.equal(seen[0].callsBefore, 2);
   const { costUsd, madeBy, ...rest } = seen[0].made;

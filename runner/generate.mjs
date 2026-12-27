@@ -47,7 +47,7 @@ export const secretsFromEnv = ({ GENERATOR_PROMPT, OPENROUTER_API_KEY, GEMINI_AP
 });
 
 // `models` in the order of preference: the first one with the role 'bug' that answers makes the bug, the first one with the
-// role 'check' and of another family that answers checks it. A valid "no" of the checker is final, nobody else is asked.
+// role 'check' and of another family that answers checks it; those of the company of the maker are asked last. A valid "no" of the checker is final, nobody else is asked.
 // A model that does not answer is no used attempt; it is listed in `skipped` as { role, model, reason }. A wrong, empty or
 // exhausted key skips the models of its route with the reason 'config_error', the models of the other route are still asked.
 // budgetUsd: how much may still be spent. callsLeft: how many requests may still be sent. A model that does not fit is skipped
@@ -101,9 +101,12 @@ export async function checkMutant({ models, area, sources, mutant, madeBy, keys,
 
 async function askChecker({ models, area, sources, mutant, madeBy, ...request }) {
   const skipped = [];
+  const vendor = models.find(({ family }) => family === madeBy.family)?.vendor;
+  const others = models.filter(({ family }) => family !== madeBy.family);
+  const same = (model) => vendor !== undefined && model.vendor === vendor;
   try {
     const { value, by, costUsd, calls } = await askInTurn({
-      models: models.filter(({ family }) => family !== madeBy.family),
+      models: [...others.filter((model) => !same(model)), ...others.filter(same)],
       ...request, skipped, role: 'check', schema: CHECK, maxTokens: request.limits.checkTokens,
       readable: (answer) => typeof answer?.causes === 'boolean',
       system: CHECK_RULES,

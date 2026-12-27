@@ -44,7 +44,7 @@ test('the request has the instructions, the form of the answer and a limit and i
   assert.deepEqual(JSON.parse(options.body), {
     systemInstruction: { parts: [{ text: 'rules' }] },
     contents: [{ role: 'user', parts: [{ text: 'question' }] }],
-    generationConfig: { maxOutputTokens: TOKENS, responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema } } },
+    generationConfig: { maxOutputTokens: TOKENS, responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema } }, thinkingConfig: { thinkingLevel: 'LOW' } },
     store: false,
   });
 });

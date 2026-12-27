@@ -96,7 +96,7 @@ test('when another model answers for the tried one, the attempt says so', async 
   assert.equal(code, 0);
   for (const a of last.attempts) {
     assert.equal(a.madeBy.family, second.family);
-    assert.equal(a.checkedBy.family, 'gpt-terra');
+    assert.equal(a.checkedBy.family, 'gpt-luna');
   }
   assert.ok(logged.some(([name, reason, { model }]) => name === 'skipped bug' && reason === 'api_unavailable' && model === 1));
   assert.ok(logged.some(([, , numbers]) => numbers.tried === 1 && numbers.made === 2));
