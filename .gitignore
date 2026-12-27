@@ -2,3 +2,6 @@ node_modules/
 
 # secrets
 .env*
+
+# only on this computer
+/docs/security.md
