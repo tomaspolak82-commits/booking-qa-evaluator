@@ -18,7 +18,7 @@
 
 ## Rozdělané
 - Hotové: veřejné repo je pushnuté (`cafc050`, CI i Pages prošly, nová stránka je na webu). Piny na `cafc050` jsou v `runs-repo/` (model-check, review-check, round, status, plan-round), v soukromém repu ještě ne.
-- Nejde: zápis workflow přes `gh api` vrací 404, přihlášení `gh` nemá scope `workflow`. Buď ho přidat (`gh auth refresh -h github.com -s workflow`, po nahrání odebrat přes `-r workflow`), nebo soubory vložit na webu GitHubu.
+- Zápis workflow přes `gh api` vracel 404. Příčina je odstraněná, nahrání ještě nikdo nezkusil. Po nahrání všech pěti souborů a ověření, že běží, dokončit B5 z `docs/security.md`.
 - Jako první: nahrát `model-check.yml` a `review-check.yml` a pustit je. Až projdou, `status.yml` a `round.yml`, spustit Status. `plan-round.yml` úplně nakonec, jeho nahráním se plánovač zapne.
 - Běh Model check z 2026-12-27 večer (52176984175) prošel ještě se starým pinem, o nových modelech nic neříká.
 
