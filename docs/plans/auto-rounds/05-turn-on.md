@@ -1,0 +1,23 @@
+# Krok 5: Zapnutí
+
+**Cíl:** měření běží samo.
+**Plní:** P1, P8, P10, P12.
+**Soubory:** změnit `docs/live-rounds.md`, `docs/roadmap.md`; v soukromém repu `plan-round.yml`, `review-check.yml` (nové), `round.yml`, `status.yml`, `model-check.yml` (pin).
+**Přebírá:** vše z kroků 1 až 4.
+**Předává:** měření v provozu.
+
+## Postup
+- [ ] Token (skill `novy-klic`, vznik schválil Tomáš 2026-12-27): fine-grained, jen repo `booking-qa-evaluator`, jen `Actions: write`, platnost rok s připomínkou. Tomáš ho vloží jako secret `PUBLISH_TOKEN` do soukromého repa; vést ho po jednom kroku. Riziko zapsat do `docs/security.md`.
+- [ ] Ukázat Tomášovi commity, nové věty stránky a dopad: kdy poběží, cena, co se objeví na webu, jak to vypnout (Actions → Plan round → Disable workflow). Počkat na „pushni“.
+- [ ] Push veřejného repa, posunout piny a nahrát workflow do soukromého přes `gh api`.
+- [ ] Hned, bez nového kola: `model-check`, `review-check`, potom Status: posudky kol 12 až 16 a jejich zápis na stránku.
+- [ ] Ověřit, že plánovač smí spustit `round.yml` a vypnout sám sebe s `GITHUB_TOKEN`.
+- [ ] Od 1. ledna 2027 nechat plánovač spustit kolo 17 (nebo ho pustit tlačítkem plánovače).
+
+## Hotovo, když
+- [ ] kola 12 až 16 mají na stránce posudek AI
+- [ ] kolo 17 spustil plánovač, prošlo bez zásahu a je na stránce i s posudkem
+- [ ] `status.json`: cena kola 17 i s posudkem nejvýš 0,05 USD
+
+## Výsledek
+(vyplní se při uzavření)

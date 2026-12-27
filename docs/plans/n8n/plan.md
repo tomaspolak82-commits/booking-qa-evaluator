@@ -1,5 +1,7 @@
 # Automatické spouštění přes n8n: plán
 
+**Plán zrušen 2026-12-27:** kola spouští GitHub Actions, nahrazuje ho [auto-rounds](../auto-rounds/plan.md). Hotové kroky 1 a 2 se v něm použijí.
+
 Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti jen tento soubor, soubor svého kroku a architekturu z řádku Architektura.
 
 **Cíl:** kolo měření se spustí samo jednou za 3 dny nebo tlačítkem, výsledek přijde e-mailem a objeví se na veřejné stránce.
@@ -25,10 +27,10 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 |---|---|---|---|---|
 | 1 | [Rozhodování tiku](01-decide.md) | testy přehrají kolo, výpadek, strop i zastavení se simulovaným časem | – | hotový |
 | 2 | [Zápis na stránku a hlídač zvenku](02-publish.md) | spuštění se stejnými daty nechá stránku beze změny | Tomáš: push | hotový |
-| 3 | [Zkušební kolo z n8n](03-trial.md) | tlačítko v n8n spustí zkušební kolo a přijde e-mail `[TEST]` | 1, Tomáš: dva tokeny | čeká |
-| 4 | [E-maily a výpadky](04-failures.md) | tři druhy e-mailů, výpadek 30 minut bez e-mailu | 3 | čeká |
-| 5 | [Ostrý start](05-live.md) | první kolo spuštěné plánem je na stránce | 2, 4, Tomáš: zapne workflow | čeká |
-| 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem | 5 | čeká |
+| 3 | [Zkušební kolo z n8n](03-trial.md) | tlačítko v n8n spustí zkušební kolo a přijde e-mail `[TEST]` | 1, Tomáš: dva tokeny | zrušený (nahradil ho plán auto-rounds) |
+| 4 | [E-maily a výpadky](04-failures.md) | tři druhy e-mailů, výpadek 30 minut bez e-mailu | 3 | zrušený (nahradil ho plán auto-rounds) |
+| 5 | [Ostrý start](05-live.md) | první kolo spuštěné plánem je na stránce | 2, 4, Tomáš: zapne workflow | zrušený (nahradil ho plán auto-rounds) |
+| 6 | [Kontrola celku](06-final-check.md) | zadání bod po bodu s důkazem | 5 | zrušený (nahradil ho plán auto-rounds) |
 
 ## Předpoklady a otázky
 - `status.json` místo `summaries/` (změna A7): nemá oblast ani obsah chyby. Schvaluje se s plánem, platí od kroku 1.

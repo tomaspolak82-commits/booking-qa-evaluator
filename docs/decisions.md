@@ -328,3 +328,11 @@
 - **Proč:** (1) n8n nemusí mít právo zapisovat obsah repa a pravidla řádků zůstávají v testovaném kódu. (2) GitHub vypisuje proměnné kroku do logu a log tohoto repa je veřejný. (3) chyba ve vstupu nesmí přepsat zveřejněnou historii. (4) n8n čte posledních 100 běhů, starší kola by jinak po čase zápis zablokovala. (5) kola jsou po 3 dnech; denní běh by o jednom tichu poslal zbytečně mnoho e-mailů.
 - **Co to stojí, když je to špatně:** kolo, které zápis odmítne, zastaví i zápis dalších, dokud ho člověk nevyřeší; na stránce mezitím zůstává poslední správný stav.
 - **Přehodnotit:** po prvních 5 kolech spuštěných z n8n.
+
+## 2026-12-27 Kola spouští GitHub Actions a posuzuje je nezávislá AI (Tomáš schválil)
+
+- **Co:** (1) kola spouští plánované workflow v soukromém repu, ne n8n; nahrazuje „Orchestrace přes n8n“ a plán `docs/plans/n8n/`. (2) Každé platné kolo od čísla 12 posoudí po testech AI od firmy, která v něm chybu nevyrobila ani nekontrolovala. Posudek nahrazuje ruční posouzení i měsíčního kritika (P13). (3) Sporné kolo dostane na stránce štítek a zůstane ve skóre; vyřadit ho smí jen Tomáš. (4) Modely dostanou omezené přemýšlení a chybu od DeepSeeku zkontroluje GPT Luna místo Gemini. Výrobci chyb se nemění, skóre pokračuje.
+- **Proč:** cíl zadal Tomáš: kola mají běžet i se vyhodnocovat sama a levněji. Kola, zápis na stránku i hlídač už na GitHubu běží, n8n by přidalo server, tabulku a dva tokeny navíc. Automatické vyřazování sporných kol by skóre zkreslovalo nahoru, protože zpochybnit jde hlavně uniklá chyba. Návrh prošel druhým názorem (Gemini 4 Neon, 2026-12-27); od něj je volba GitHubu, porotce jiné řady a příklady, na kterých se porotce zkouší.
+- **Co to stojí, když je to špatně:** GitHub smí plánovaný běh zpozdit nebo vynechat, proto dvě kontroly za noc a hlídač po 5 dnech. Levný porotce může chybu přehlédnout; hlídají to schválně vadné příklady a stránka říká, která kola posoudila AI. Chybí vlastní e-mail po každém kole.
+- **Čísla:** kolo stojí průměrně 0,10 USD (kola 1 až 16), odhad po změně 0,03 až 0,05 USD i s posudkem, neověřeno. Minuty GitHubu asi 290 měsíčně při 10 kolech.
+- **Přehodnotit:** když kolo v lednu stojí víc než 0,05 USD, když porotce neprojde příklady, nebo když GitHub vynechá víc kol než jedno za měsíc.
