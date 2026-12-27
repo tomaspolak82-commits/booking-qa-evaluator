@@ -19,8 +19,6 @@ const ROOT_FILES = ['README.md', 'package.json', 'package-lock.json', '.gitignor
 const PARTS = [
   { name: 'logic', prefix: 'src/' },
   { name: 'runner', prefix: 'runner/' },
-  { name: 'n8n-code', prefix: 'n8n/code/' },
-  { name: 'n8n', prefix: 'n8n/' },
   { name: 'site', prefix: 'site/' },
   { name: 'config', prefix: 'config/' },
   { name: 'workflows', prefix: '.github/workflows/' },
@@ -56,11 +54,6 @@ function importRule(file, part, target) {
       if (target.kind === 'local' && ['logic', 'config'].includes(target.part)) return null;
       if (target.kind === 'package' && target.name === SDK && file === CRITIC_FILE) return null;
       return 'runner/ may import only src/, config/, Node built-ins and the SDK in critic';
-    case 'n8n-code':
-      return 'n8n/code/ may not import anything (n8n cannot import)';
-    case 'n8n':
-      if (file === 'n8n/deploy.mjs' && target.kind === 'builtin') return null;
-      return 'n8n/ may import only Node built-ins in deploy.mjs';
     case 'scripts':
       if (target.kind === 'builtin') return null;
       if (target.kind === 'local' && target.part === 'logic') return null;
@@ -124,7 +117,7 @@ export function checkA1(files) {
     if (!CODE_EXT.test(file)) continue;
     for (const spec of importsOf(text)) {
       const target = classify(file, spec);
-      if (target.kind === 'local' && target.part === part && part !== 'n8n-code') continue;
+      if (target.kind === 'local' && target.part === part) continue;
       if (target.kind === 'local' && target.part === null) {
         findings.push(`A1: ${file} imports ${spec}, which is outside every part`);
         continue;
@@ -152,10 +145,13 @@ export function checkA2(files) {
   return findings;
 }
 
-// A3: the address of every service only in its own file. The names of the secrets are only
-// in runner/generate.mjs and in the workflows that pass them on. No bug comes from a model of Claude or from the company DeepSeek.
+// A3: the address of every service only in its own file. The name of a secret is only in the file
+// that uses it and in the workflows that pass it on. No bug comes from a model of Claude or from the company DeepSeek.
 const MODELS_FILE = 'config/models.json';
-const SECRETS = ['GENERATOR_PROMPT', 'OPENROUTER_API_KEY', 'GEMINI_API_KEY'];
+const SECRETS = {
+  GENERATOR_PROMPT: GENERATOR_FILE, OPENROUTER_API_KEY: GENERATOR_FILE, GEMINI_API_KEY: GENERATOR_FILE,
+  PUBLISH_TOKEN: 'runner/publish-input.mjs',
+};
 const ADDRESSES = {
   'api.anthropic.com': CRITIC_FILE,
   'openrouter.ai': 'runner/openrouter.mjs',
@@ -174,10 +170,8 @@ export function checkA3(files) {
     for (const [address, only] of Object.entries(ADDRESSES)) {
       if (file !== only && text.includes(address)) findings.push(`A3: ${file} contains ${address}`);
     }
-    if (file !== GENERATOR_FILE) {
-      for (const name of SECRETS) {
-        if (text.includes(name) && !isWorkflow(file)) findings.push(`A3: ${file} contains ${name}`);
-      }
+    for (const [name, only] of Object.entries(SECRETS)) {
+      if (file !== only && text.includes(name) && !isWorkflow(file)) findings.push(`A3: ${file} contains ${name}`);
     }
     if (file === MODELS_FILE) findings.push(...modelFindings(JSON.parse(text)));
   }
@@ -293,7 +287,7 @@ test('A1 catches forbidden imports between parts', () => {
   assert.equal(checkA1([f('src/verdict.js', "import { run } from '../runner/exec.mjs';")]).length, 1);
   assert.equal(checkA1([f('src/verdict.js', "import { readFileSync } from 'node:fs';")]).length, 1);
   assert.equal(checkA1([f('site/app.js', "import x from '../src/score.js';")]).length, 1);
-  assert.equal(checkA1([f('n8n/code/tick.js', "const x = require('./helper.js');")]).length, 1);
+  assert.equal(checkA1([f('n8n/code/tick.js')]).length, 1);
   assert.equal(checkA1([f('scripts/compare.mjs', "import x from '../runner/log.mjs';")]).length, 1);
   assert.equal(checkA1([f('runner/round.mjs', "import Anthropic from '@anthropic-ai/sdk';")]).length, 1);
   assert.equal(checkA1([f('runner/round.mjs', "const m = await import('left-pad');")]).length, 1);
@@ -305,7 +299,6 @@ test('A1 allows imports permitted by the table', () => {
     f('runner/round.mjs', "import { verdict } from '../src/verdict.js';\nimport fs from 'node:fs';"),
     f('runner/critic.mjs', "import Anthropic from '@anthropic-ai/sdk';"),
     f('runner/round.mjs', "import limits from '../config/limits.json' with { type: 'json' };"),
-    f('n8n/deploy.mjs', "import { readFileSync } from 'node:fs';"),
     f('site/app.js', "import { score } from './lib/score.js';"),
     f('tests/x.test.js', "import { run } from '../runner/exec.mjs';"),
   ];
@@ -324,21 +317,22 @@ test('A2 catches file system, processes and network in src/ and site/lib/', () =
 test('A3 catches the Claude API outside critic.mjs', () => {
   assert.equal(checkA3([f('runner/generate.mjs', "import Anthropic from '@anthropic-ai/sdk';")]).length, 1);
   assert.equal(checkA3([f('runner/round.mjs', "import Anthropic from '@anthropic-ai/sdk';")]).length, 1);
-  assert.equal(checkA3([f('n8n/code/tick.js', "const u = 'https://api.anthropic.com/v1/messages';")]).length, 1);
-  assert.equal(checkA3([f('n8n/workflow.json', '{"url": "https://api.anthropic.com/v1"}')]).length, 1);
+  assert.equal(checkA3([f('src/plan-round.js', "const u = 'https://api.anthropic.com/v1/messages';")]).length, 1);
+  assert.equal(checkA3([f('config/limits.json', '{"url": "https://api.anthropic.com/v1"}')]).length, 1);
   assert.deepEqual(checkA3([f('runner/critic.mjs', "import Anthropic from '@anthropic-ai/sdk';")]), []);
 });
 
 test('A3 catches the address of a service and the secrets of the generator outside their files', () => {
   assert.equal(checkA3([f('runner/round.mjs', "const u = 'https://openrouter.ai/api/v1';")]).length, 1);
-  assert.equal(checkA3([f('n8n/workflow.json', '{"url": "https://openrouter.ai/api/v1"}')]).length, 1);
+  assert.equal(checkA3([f('config/limits.json', '{"url": "https://openrouter.ai/api/v1"}')]).length, 1);
   assert.equal(checkA3([f('runner/round.mjs', 'const p = process.env.GENERATOR_PROMPT;')]).length, 1);
   assert.equal(checkA3([f('config/limits.json', '{"GENERATOR_PROMPT": "text"}')]).length, 1);
   assert.equal(checkA3([f('runner/round.mjs', 'const k = process.env.OPENROUTER_API_KEY;')]).length, 1);
   assert.equal(checkA3([f('runner/gemini.mjs', 'const k = process.env.GEMINI_API_KEY;')]).length, 1);
+  assert.equal(checkA3([f('runner/generate.mjs', 'const k = process.env.PUBLISH_TOKEN;')]).length, 1);
   assert.equal(checkA3([f('runner/generate.mjs', "const u = 'https://openrouter.ai/api/v1';")]).length, 1);
   assert.equal(checkA3([f('runner/openrouter.mjs', "const u = 'https://generativelanguage.googleapis.com/v1beta';")]).length, 1);
-  assert.equal(checkA3([f('n8n/workflow.json', '{"url": "https://generativelanguage.googleapis.com/v1beta"}')]).length, 1);
+  assert.equal(checkA3([f('config/limits.json', '{"url": "https://generativelanguage.googleapis.com/v1beta"}')]).length, 1);
   assert.deepEqual(checkA3([
     f('runner/openrouter.mjs', "const u = 'https://openrouter.ai/api/v1';"),
     f('runner/gemini.mjs', "const u = 'https://generativelanguage.googleapis.com/v1beta';"),

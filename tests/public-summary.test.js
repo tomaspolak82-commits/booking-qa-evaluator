@@ -1,4 +1,4 @@
-// The only file of a round that n8n reads (architecture A4, spec R4 and R13).
+// The public summary of a round (architecture A4, spec R4 and R13).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PREPARATION_STATES, buildSummary, summaryProblems } from '../src/public-summary.js';

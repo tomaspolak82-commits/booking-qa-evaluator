@@ -11,7 +11,9 @@
 - [ ] Ukázat Tomášovi commity, nové věty stránky a dopad: kdy poběží, cena, co se objeví na webu, jak to vypnout (Actions → Plan round → Disable workflow). Počkat na „pushni“.
 - [ ] Push veřejného repa, posunout piny a nahrát workflow do soukromého přes `gh api`.
 - [ ] Hned, bez nového kola: `model-check` (každý model odpověděl, cenu zapsat) a `review-check` (vadné příklady odmítnuté, správné potvrzené u všech tří modelů; kdo neprojde, dostane vyšší `effort`, a když ani tak, silnější model stejné firmy). Až projdou, Status: posudky kol 12 až 16 a jejich zápis na stránku.
-- [ ] Ověřit, že plánovač smí spustit `round.yml` a vypnout sám sebe s `GITHUB_TOKEN`.
+- [ ] Nejdřív pustit Status: uložený `status.json` nemá `writtenAt` a plánovač by čekal (`no status`).
+- [ ] Ověřit s `GITHUB_TOKEN` plánovače: čte commit repa QA Suite, smí spustit `round.yml` a vypnout sám sebe.
+- [ ] Ověřit, že se po kole spuštěném plánovačem sám rozběhl Status (`workflow_run`). Dokumentace to u běhu spuštěného přes `GITHUB_TOKEN` neříká. Když ne, pustí ho až další kontrola plánovače a výsledek se na stránce zpozdí; oprava: `round.yml` soukromého repa pustí Status jako poslední job.
 - [ ] Od 1. ledna 2027 nechat plánovač spustit kolo 17 (nebo ho pustit tlačítkem plánovače).
 
 ## Hotovo, když

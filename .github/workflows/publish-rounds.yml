@@ -1,6 +1,6 @@
 name: Publish rounds
 
-# Writes the finished rounds to the public page (docs/architecture.md, "n8n"). Started by n8n; the same data make no commit.
+# Writes the finished rounds to the public page (docs/architecture.md, "Zápis na stránku"). Started by status.yml after a round; the same data make no commit.
 # It is the only workflow that writes to this repository, and only the file site/data/rounds.json. pages.yml then publishes the page.
 on:
   workflow_dispatch:

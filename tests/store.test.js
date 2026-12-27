@@ -159,7 +159,7 @@ test('a generated round: the used bug is marked in the ledger, the model and the
     assert.deepEqual([round.mode, round.evaluatorCommit, round.costUsd, round.bug], [mode, EVALUATOR, 0.25, { number: 3, area, fingerprint: 'print 3', madeBy }]);
     const { candidates } = json('prepared.json');
     assert.deepEqual(candidates.map(({ state, problems }) => [state, problems]), [['rejected', ['start_failed']], ['rejected', []], ['confirmed', []]]);
-    // n8n reads only summaries/; a rehearsal is nothing for it.
+    // summaries/ is only for live rounds.
     const expected = { ...SUMMARY, area, costUsd: 0.25 };
     assert.deepEqual([read('summaries/1.json'), summary], mode === 'live' ? [expected, null] : [null, expected]);
   }

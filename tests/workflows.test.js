@@ -7,10 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import limits from '../config/limits.json' with { type: 'json' };
 import {
-  PUBLIC, PRIVATE, OWNER, checkPermissions, checkCheckouts, PUSH, checkPushes, checkPin, checkMeasureIsolated, checkStart,
+  PUBLIC, PRIVATE, OWNER, EVALUATOR, checkPermissions, checkCheckouts, PUSH, checkPushes, checkPin, checkMeasureIsolated, checkStart,
   checkKeep, TRIAL, CHECK, SCORE, jobNamed, WITH_SECRETS, checkSecrets, checkTrialGenerate, checkTrialBuild, KEEP_TRIAL,
   checkTrialRecord, checkModelCheck, checkScore, STATUS, checkStatus, checkRecord, checkScripts, checkActions, checkTrigger,
-  PUBLISH, checkPublish, WATCHDOG, checkWatchdog,
+  PUBLISH, checkPublish, WATCHDOG, checkWatchdog, PLAN, checkPlan,
 } from './fixtures/workflow-checks.mjs';
 import { linesOf, under, block, jobsOf, stepsOf, valueOf } from './fixtures/workflow-yaml.mjs';
 
@@ -34,6 +34,8 @@ const status = files.find((f) => f.path === STATUS);
 const statusCaller = files.find((f) => f.path === `${PRIVATE}status.yml`);
 const publish = files.find((f) => f.path === PUBLISH);
 const watchdog = files.find((f) => f.path === WATCHDOG);
+const plan = files.find((f) => f.path === PLAN);
+const planCaller = files.find((f) => f.path === `${PRIVATE}plan-round.yml`);
 const pages = files.find((f) => f.path === `${PUBLIC}pages.yml`);
 const ci = files.find((f) => f.path === `${PUBLIC}ci.yml`);
 
@@ -44,7 +46,8 @@ test('the round workflows are read the way the checks expect', () => {
   assert.deepEqual(jobsOf(trialCaller.text).map((j) => j.name), ['trial']);
   assert.deepEqual(jobsOf(check.text).map((j) => [j.name, stepsOf(j).length]), [['check', 5]]);
   assert.deepEqual(jobsOf(score.text).map((j) => [j.name, stepsOf(j).length]), [['score', 5]]);
-  assert.deepEqual(jobsOf(status.text).map((j) => [j.name, stepsOf(j).length]), [['status', 5]]);
+  assert.deepEqual(jobsOf(status.text).map((j) => [j.name, stepsOf(j).length]), [['status', 5], ['publish', 4]]);
+  assert.deepEqual(jobsOf(plan.text).map((j) => [j.name, stepsOf(j).length]), [['plan', 5]]);
   assert.deepEqual(jobsOf(publish.text).map((j) => [j.name, stepsOf(j).length]), [['publish', 7]]);
   assert.deepEqual(jobsOf(watchdog.text).map((j) => [j.name, stepsOf(j).length]), [['watchdog', 4]]);
 });
@@ -96,8 +99,19 @@ test('the status is made after every round, also a failed one', () => {
   assert.equal(caller.text.match(/^name: (.*)$/m)[1], 'Round');
   assert.equal(valueOf(jobNamed(statusCaller.text, 'status').lines, 'if'), undefined);
 });
+test('the planner runs only its script, twice a night after 3:00 in Prague or by hand, one check at a time', () => {
+  assert.deepEqual(files.flatMap(checkPlan), []);
+  const text = (key) => block(linesOf(planCaller.text), key).lines.map((line) => line.text);
+  assert.deepEqual(text('on'), ['schedule:', "cron: '17 2,4 * * *'", 'workflow_dispatch:']);
+  assert.deepEqual(text('concurrency'), ['group: plan-round', 'cancel-in-progress: false']);
+  // The limits of planRound for a run are found by this name.
+  assert.equal(planCaller.text.match(/^name: (.*)$/m)[1], 'Plan round');
+});
 test('the rounds on the page are written only by their script, after the tests', () => assert.deepEqual(files.flatMap(checkPublish), []));
-test('the check from outside runs only its script', () => assert.deepEqual(files.flatMap(checkWatchdog), []));
+test('the check from outside runs only its script, on Monday and Thursday', () => {
+  assert.deepEqual(files.flatMap(checkWatchdog), []);
+  assert.ok(block(linesOf(watchdog.text), 'on').lines.some((line) => line.text === "cron: '23 6 * * 1,4'"));
+});
 test('the page is published after the rounds were stored, and not after a failure', () => {
   const { lines } = block(block(linesOf(pages.text), 'on').lines, 'workflow_run');
   assert.deepEqual(lines.map((line) => line.text), ['workflows: [Publish rounds]', 'types: [completed]']);
@@ -237,6 +251,15 @@ const PLANTED = [
   ['one more write permission for the page', checkPermissions, publish, 'contents: write', 'contents: write\n      actions: write'],
   ['write in the check from outside', checkPermissions, watchdog, 'contents: read', 'contents: write'],
   ['another script in the check from outside', checkWatchdog, watchdog, 'node runner/watchdog.mjs', 'node runner/publish-rounds.mjs'],
+  ['the rounds in the job with the token of the page', checkStatus, status, /( {2}publish:\n[^]*?) {10}repository: .*\n/, (_, before) => before],
+  ['publishing without the status', checkStatus, status, '    needs: status\n', ''],
+  ['another script with the token of the page', checkStatus, status, 'node evaluator/runner/publish-input.mjs', 'node evaluator/runner/status.mjs'],
+  ['the token of the page in the job that writes', checkSecrets, status, 'RUNS_DIR: ${{ github.workspace }}/runs', 'PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}'],
+  ['another script in the planner', checkPlan, plan, 'node evaluator/runner/plan-round.mjs', 'node evaluator/runner/round.mjs'],
+  ['the rounds in the planner', checkPlan, plan, `          repository: ${EVALUATOR}\n`, ''],
+  ['a secret in the planner', checkSecrets, plan, 'GITHUB_TOKEN: ${{ github.token }}', 'KEY: ${{ secrets.PUBLISH_TOKEN }}'],
+  ['one more write permission in the planner', checkPermissions, plan, 'contents: read\n', 'contents: write\n'],
+  ['another pin of the planner', checkPin, planCaller, /evaluator_commit: \w{40}/, `evaluator_commit: ${'1'.repeat(40)}`],
   ['another pin of the status', checkPin, statusCaller, /evaluator_commit: \w{40}/, `evaluator_commit: ${'0'.repeat(40)}`],
   ['manual start of the status in the public repository', checkTrigger, status, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],
   ['manual start of the check in the public repository', checkTrigger, check, '  workflow_call:', '  workflow_dispatch:\n  workflow_call:'],

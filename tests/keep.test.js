@@ -66,7 +66,7 @@ test('the bugs of the trials of models get to the first ledger', () => {
   assert.equal(code, 0);
   assert.deepEqual(read('ledger.json').bugs.map(({ origin, fingerprint }) => [origin, fingerprint]), [['model-trial', 'from the trial']]);
   assert.equal(read('rehearsals/1/summary.json').state, 'api_unavailable');
-  assert.equal(read('summaries/1.json'), null, 'a rehearsal is nothing for n8n');
+  assert.equal(read('summaries/1.json'), null, 'a rehearsal has no public summary');
 });
 
 test('a round without a bug gets a summary with its state and price and nothing about the bug', () => {

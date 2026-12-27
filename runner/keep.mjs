@@ -38,7 +38,7 @@ export function keepRound({ inputs, prepared, runs, today }) {
   if (otherSuite && prepared.state !== 'config_error') throw new Error('the bugs are of another version of the suite');
   if (!otherSuite) write(join(folder, 'prepared.json'), prepared);
 
-  // n8n reads the summaries folder; a rehearsal is not a round of the measurement. A summary of an earlier outage must not stay
+  // The folder summaries is for live rounds; a rehearsal is not a round of the measurement. A summary of an earlier outage must not stay
   // when the round goes on.
   const summaryFile = mode === 'live' ? join(runs, 'summaries', `${roundId}.json`) : join(folder, 'summary.json');
   if (PREPARATION_STATES.includes(prepared.state)) write(summaryFile, summaryOf(prepared, today));

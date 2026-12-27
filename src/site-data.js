@@ -5,7 +5,7 @@ import { STATES } from './verdict.js';
 import { PREPARATION_STATES } from './public-summary.js';
 
 const ALLOWED_STATES = [...STATES, ...PREPARATION_STATES];
-const LIVE_RUN = /^Round (\d+) \(live\), attempt (\d+)$/;
+export const LIVE_RUN = /^Round (\d+) \(live\), attempt (\d+)$/;
 
 // The review of a round by a person (docs/live-rounds.md, "Posouzení platných kol"), set by hand like `disputed`:
 // only two yes/no answers, in a fixed order, so no words about the bug can ride along.
@@ -56,7 +56,7 @@ function timesOf(round, { startedAt, updatedAt }) {
 
 // status: the parsed status.json. runs: [{ displayTitle, conclusion, startedAt, updatedAt }] of the private repository.
 // previous: the rows on the page now. `disputed` and `review` are taken from them, both are set by hand; the date and the minutes
-// only for a round whose run is no longer in the list (n8n reads the last 100 runs).
+// only for a round whose run is no longer in the list (the last 100 are read).
 // Returns { rows, waiting }: waiting are the rounds without a result yet. A round with a wrong setup is in neither (spec, section 5, item 16).
 export function siteRows({ status, runs, previous = [] }) {
   if (!Array.isArray(status?.rounds)) throw new Error('status.json has no list of rounds');

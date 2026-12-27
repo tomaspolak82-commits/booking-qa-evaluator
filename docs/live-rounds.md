@@ -1,6 +1,6 @@
 # Ruční ostrá kola
 
-Pro ostrá kola spouštěná ručně, než je převezme n8n (zatím kola 1 až 10). Kolo spouští člověk v prohlížeči, nebo s jeho souhlasem session evaluatoru přes `gh workflow run` (kola 3 až 10, Tomáš 2026-12-20). Všechno ostatní se dělá v soukromém repu [booking-qa-evaluator-runs](https://github.com/tomaspolak82-commits/booking-qa-evaluator-runs). N je číslo kola, ostrá kola začínají číslem 1.
+Pro ostrá kola spouštěná ručně (kola 1 až 16). Další spouští plánovač, jeho zastavení řeší oddíl [Když se plánovač zastaví](#když-se-plánovač-zastaví). Kolo spouští člověk v prohlížeči, nebo s jeho souhlasem session evaluatoru přes `gh workflow run` (kola 3 až 10, Tomáš 2026-12-20). Všechno ostatní se dělá v soukromém repu [booking-qa-evaluator-runs](https://github.com/tomaspolak82-commits/booking-qa-evaluator-runs). N je číslo kola, ostrá kola začínají číslem 1.
 
 ## Spuštění
 
@@ -59,6 +59,20 @@ Na člověka zbývá posouzení platného kola (`caught`, `not_caught`):
 Klíč Gemini API se bez výpadku nepoužije, jeho vadu ukáže jen workflow Model check.
 
 Do podmínky „nejvýš 8 spuštěných“ ([roadmapa](roadmap.md)) se počítají čísla kol, ne pokusy.
+
+## Když se plánovač zastaví
+
+Workflow Plan round při zásadní potíži samo sebe vypne a jeho běh skončí chybou. Důvod je na stránce toho běhu. Session evaluatoru ho zjistí i bez logu: zavolá `planRound` ze `src/plan-round.js` nad daty z `gh api` (seznam běhů, joby posledního kola, `status.json`).
+
+| Důvod | Co se stalo | Co dál |
+|---|---|---|
+| `leak` | červený `log-check` posledního kola | Log nikomu neposílat. Najít, čím se text do logu dostal, opravit, pak plán znovu zapnout. |
+| `setup` | poslední kolo skončilo `config_error` | Ve `status.json` najít `failedKeys`, ověřit klíče a oblasti, opravit. |
+| `invalid` | tři neplatná kola za sebou | Pustit Model check; modely možná vyrábějí nepoužitelné chyby. |
+| `silent` | kolo nebo zkouška modelů běží déle než 5 hodin | Běh na GitHubu zrušit („Cancel run“). |
+| chyba skriptu | plánovač spadl | Zkontrolovat stav GitHubu; při druhém pádu hledat příčinu v kódu. |
+
+Zapnutí: na stránce workflow Plan round „Enable workflow“ a potom „Run workflow“. Kolo se spustí hned; bez „Run workflow“ by se plánovač v noci kvůli stejnému důvodu znovu vypnul.
 
 ## Posouzení platných kol
 

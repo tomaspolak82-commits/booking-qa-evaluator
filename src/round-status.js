@@ -19,9 +19,11 @@ export function daysOf(text) {
 }
 
 // rounds: [{ round, prepared, verdict, summary }] of the live rounds, null for a missing file. paid: [{ path, costUsd }] of every
-// file with a price, also of rehearsals and trials of the models. days: see daysOf. month: YYYY-MM. models: config/models.json.
+// file with a price, also of rehearsals and trials of the models. days: see daysOf. models: config/models.json.
+// writtenAt: ISO time of the start of this run; a round that ended later is not in the status yet (src/plan-round.js).
 // A price counts whole in the month of the last change of its file. The errors never repeat a value, because they may be logged.
-export function buildStatus({ rounds, paid, days, month, models, areas }) {
+export function buildStatus({ rounds, paid, days, writtenAt, models, areas }) {
+  const month = writtenAt.slice(0, 7);
   const counted = paid.map(({ path, costUsd }) => {
     if (!isPrice(costUsd)) throw new Error('a stored price is not a number from 0');
     if (!Object.hasOwn(days, path)) throw new Error('a file with a price has no day');
@@ -29,20 +31,24 @@ export function buildStatus({ rounds, paid, days, month, models, areas }) {
   });
   const inMonth = counted.filter(({ day }) => day.startsWith(`${month}-`));
   return {
+    writtenAt,
     month: { month, costUsd: inMonth.reduce((sum, { costUsd }) => sum + costUsd, 0) },
     rounds: [...rounds].sort((a, b) => a.round - b.round).map((round) => statusOf(round, { models, areas })),
   };
 }
 
-// state: from the summary, null without one. tested: the tests began, so the round must not run again (R8).
+// state: from the summary, null without one. tested: the tests began, so the round must not run again (R8). suiteCommit: another attempt
+// must have the same one.
 function statusOf({ round, prepared, verdict, summary }, { models, areas }) {
   if (summary !== null && (summaryProblems(summary, { areas }).length > 0 || summary.round !== round)) throw new Error('a stored summary is not valid');
+  if (prepared !== null && !/^[0-9a-f]{40}$/.test(prepared.suiteCommit)) throw new Error('a stored commit is not a commit');
   if (prepared !== null && !isPrice(prepared.costUsd)) throw new Error('a stored price is not a number from 0');
   return {
     round,
     state: summary?.state ?? null,
     tested: verdict !== null && isFinal(verdict.state),
     costUsd: prepared?.costUsd ?? null,
+    suiteCommit: prepared?.suiteCommit ?? null,
     failedKeys: prepared === null ? [] : failedKeys(prepared, models),
   };
 }

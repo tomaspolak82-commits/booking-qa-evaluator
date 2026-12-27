@@ -17,8 +17,8 @@ const readJson = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'ut
 const numbersIn = (folder) =>
   existsSync(folder) ? readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory() && NUMBER.test(entry.name)).map(({ name }) => name) : [];
 
-// runs: the private repository, days: the text for daysOf, month: YYYY-MM. Returns the exit code.
-export function writeStatus({ runs, days, month }) {
+// runs: the private repository, days: the text for daysOf, now: ISO time. Returns the exit code.
+export function writeStatus({ runs, days, now }) {
   const paid = [['rounds', 'prepared.json'], ['rehearsals', 'prepared.json'], ['model-trials', 'mutants.json']].flatMap(([folder, name]) =>
     numbersIn(join(runs, folder)).map((id) => `${folder}/${id}/${name}`).filter((path) => existsSync(join(runs, path)))
       .map((path) => ({ path, costUsd: readJson(join(runs, path)).costUsd })));
@@ -28,7 +28,7 @@ export function writeStatus({ runs, days, month }) {
     verdict: readJson(join(runs, 'rounds', id, 'verdict.json')),
     summary: readJson(join(runs, 'summaries', `${id}.json`)),
   }));
-  const status = buildStatus({ rounds, paid, days: daysOf(days), month, models, areas: allAreas.map(({ id }) => id) });
+  const status = buildStatus({ rounds, paid, days: daysOf(days), writtenAt: now, models, areas: allAreas.map(({ id }) => id) });
   writeFileSync(join(runs, 'status.json'), `${JSON.stringify(status, null, 2)}\n`);
 
   const valid = rounds.filter(({ summary }) => REVIEWED.includes(summary?.state));
@@ -51,7 +51,7 @@ if (import.meta.main) {
   const { RUNS_DIR, DAYS_FILE, ERROR_FILE } = process.env;
   mkdirSync(dirname(ERROR_FILE), { recursive: true });
   process.exitCode = await guard(
-    () => writeStatus({ runs: RUNS_DIR, days: readFileSync(DAYS_FILE, 'utf8'), month: new Date().toISOString().slice(0, 7) }),
+    () => writeStatus({ runs: RUNS_DIR, days: readFileSync(DAYS_FILE, 'utf8'), now: new Date().toISOString() }),
     ERROR_FILE,
   );
 }

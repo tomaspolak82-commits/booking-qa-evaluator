@@ -15,13 +15,16 @@ export const WRITERS = {
   [`${PRIVATE}model-trial.yml`]: { trial: ['contents: write'] },
   [`${PUBLIC}status.yml`]: { status: ['contents: write'] },
   [`${PRIVATE}status.yml`]: { status: ['contents: write'] },
+  // Starts rounds and turns off its own plan; it writes no repository (checkPlan).
+  [`${PUBLIC}plan-round.yml`]: { plan: ['actions: write'] },
+  [`${PRIVATE}plan-round.yml`]: { plan: ['actions: write'] },
   // The only one that writes to this repository: the rounds on the page (checkPublish).
   [`${PUBLIC}publish-rounds.yml`]: { publish: ['contents: write'] },
   // Publishing the results page needs these two; it writes no repository.
   [`${PUBLIC}pages.yml`]: { deploy: ['pages: write', 'id-token: write'] },
 };
 // Workflows of the public repository that only the private one may start.
-export const CALLED_ONLY = ['round.yml', 'model-trial.yml', 'model-check.yml', 'trial-score.yml', 'status.yml', 'critic.yml', 'disputes.yml'].map((name) => PUBLIC + name);
+export const CALLED_ONLY = ['round.yml', 'model-trial.yml', 'model-check.yml', 'trial-score.yml', 'status.yml', 'plan-round.yml', 'critic.yml', 'disputes.yml'].map((name) => PUBLIC + name);
 
 export function permissionProblems(where, permissions, allowed) {
   if (permissions.value === '{}') return [];
@@ -173,6 +176,7 @@ export const WITH_SECRETS = {
   [`${PUBLIC}round.yml`]: { start: 'node evaluator/runner/prepare-bug.mjs', 'log-check': 'node evaluator/runner/log-check.mjs' },
   [TRIAL]: { generate: 'node evaluator/runner/model-trial.mjs', 'log-check': 'node evaluator/runner/trial-log-check.mjs' },
   [CHECK]: { check: 'node evaluator/runner/model-check.mjs' },
+  [STATUS]: { publish: 'node evaluator/runner/publish-input.mjs' },
 };
 
 export function checkSecrets({ path, text }) {
@@ -257,17 +261,35 @@ export function checkScore({ path, text }) {
   return findings;
 }
 
-// The status sees all rounds and can write: one job, one script, nothing installed, and only its own files are stored.
+// The status sees all rounds and can write: one script, nothing installed, and only its own files are stored. The job publish has the token
+// of the page, so it only reads and does not check out the rounds.
 export function checkStatus({ path, text }) {
   if (path !== STATUS) return [];
   const jobs = jobsOf(text);
   const lines = jobs.flatMap((job) => job.lines.map((line) => line.text));
   const findings = [];
-  const programs = lines.filter((line) => /\b(node|npm|npx|bash)\s/.test(line));
-  if (jobs.length !== 1 || programs.join() !== 'node ../evaluator/runner/status.mjs') findings.push(`${path}: runs something else than status.mjs`);
+  const programsOf = (job) => job.lines.map((line) => line.text.replace(/^run: /, '')).filter((line) => /\b(node|npm|npx|bash)\s/.test(line)).join();
+  const expected = { status: 'node ../evaluator/runner/status.mjs', publish: WITH_SECRETS[STATUS].publish };
+  if (jobs.map(({ name }) => name).join() !== Object.keys(expected).join() || jobs.some((job) => programsOf(job) !== expected[job.name])) {
+    findings.push(`${path}: runs something else than its two scripts`);
+  }
+  const publish = jobNamed(text, 'publish');
+  if (publish && (privateCheckouts(publish).length > 0 || valueOf(publish.lines, 'needs') !== 'status')) findings.push(`${path} publish: sees the rounds or does not wait for the status`);
   if (lines.filter((line) => line.startsWith('git add')).join() !== 'git add --force -- status.json rounds') findings.push(`${path}: stores other files`);
   // The names of the files are no secret, but the log has only counts (A5).
   if (lines.some((line) => line.startsWith('git log') && !line.endsWith('> "$DAYS_FILE"'))) findings.push(`${path}: prints the history`);
+  return findings;
+}
+
+// The planner may start workflows: one job, one script, no secret (checkSecrets) and no content of a round.
+export const PLAN = `${PUBLIC}plan-round.yml`;
+
+export function checkPlan({ path, text }) {
+  if (path !== PLAN) return [];
+  const jobs = jobsOf(text);
+  const programs = jobs.flatMap((job) => job.lines).map((line) => line.text.replace(/^run: /, '')).filter((line) => /^(node|npm|npx|bash)\s/.test(line));
+  const findings = jobs.length === 1 && programs.join() === 'node evaluator/runner/plan-round.mjs' ? [] : [`${path}: runs something else than its script`];
+  if (jobs.some((job) => privateCheckouts(job).length > 0)) findings.push(`${path}: checks out the private repository`);
   return findings;
 }
 

@@ -1,5 +1,4 @@
-// The check from outside (docs/architecture.md, "n8n"): fails when the last round on the page is older than MAX_DAYS, also when n8n
-// is down. GitHub then sends a mail about the failed run.
+// The check from outside (docs/architecture.md, "Hlídač zvenku"): fails when the last round on the page is older than MAX_DAYS. GitHub then sends a mail about the failed run.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { daysSinceLastRound } from '../src/site-data.js';

@@ -168,7 +168,7 @@ export async function runRound({ inputs, paths, exec, isUp, wait, now }) {
   if (step) return endWithoutResult(step);
 
   // From here on the round must end with a verdict and a summary, even after a crash: without a verdict it would run
-  // again and repeat the tests (R8), without a summary n8n would not know that it ended. Both are written first for the
+  // again and repeat the tests (R8), without a summary the planner would not know that it ended. Both are written first for the
   // case that GitHub kills this process; the real ones replace them. The minutes are the most the round can still
   // take, so the budget never counts less than was spent. Problems of this summary come up again at the end.
   let measured = { state, caughtBy: [] };

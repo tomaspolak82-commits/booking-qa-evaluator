@@ -329,6 +329,13 @@
 - **Co to stojí, když je to špatně:** kolo, které zápis odmítne, zastaví i zápis dalších, dokud ho člověk nevyřeší; na stránce mezitím zůstává poslední správný stav.
 - **Přehodnotit:** po prvních 5 kolech spuštěných z n8n.
 
+## 2026-12-27 Plánovač nemá paměť (doplňuje zápis níže, mění A6, A7 a A8)
+
+- **Co:** plánovač rozhoduje jen ze stavu na GitHubu. `status.json` proto nese čas zápisu a u kola commit repa QA Suite. Díl `n8n/` v repu není, pravidla A6 a A7 platí pro plánovač a pro token stránky. Job plánovače má `actions: write`.
+- **Proč:** paměť by šla ztratit a mohla by se rozejít se skutečností. Čas zápisu pozná neznámou útratu i tehdy, když běh Status skončil chybou jen kvůli zápisu na stránku.
+- **Co to stojí, když je to špatně:** po výpadku se kolo opakuje až při další noční kontrole, ne do 2 hodin. Při rozdílu hodin mezi stroji nad 1 minutu plánovač počká na nový Status.
+- **Přehodnotit:** po prvních 5 kolech spuštěných plánovačem.
+
 ## 2026-12-27 Kola spouští GitHub Actions a posuzuje je nezávislá AI (Tomáš schválil)
 
 - **Co:** (1) kola spouští plánované workflow v soukromém repu, ne n8n; nahrazuje „Orchestrace přes n8n“ a plán `docs/plans/n8n/`. (2) Každé platné kolo od čísla 12 posoudí po testech AI od firmy, která v něm chybu nevyrobila ani nekontrolovala. Posudek nahrazuje ruční posouzení i měsíčního kritika (P13). (3) Sporné kolo dostane na stránce štítek a zůstane ve skóre; vyřadit ho smí jen Tomáš. (4) Modely dostanou omezené přemýšlení a chybu od DeepSeeku zkontroluje GPT Luna místo Gemini. Výrobci chyb se nemění, skóre pokračuje.

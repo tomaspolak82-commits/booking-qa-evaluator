@@ -1,4 +1,4 @@
-// Writes the rounds to the public page (docs/architecture.md, "n8n"): takes the input `data` of publish-rounds.yml, checks it and
+// Writes the rounds to the public page (docs/architecture.md, "Zápis na stránku"): takes the input `data` of publish-rounds.yml, checks it and
 // writes site/data/rounds.json. The input is read from the file of the event, because GitHub prints the environment of a step to the log.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';

@@ -13,17 +13,18 @@ import { buildStatus, daysOf } from '../src/round-status.js';
 const script = fileURLToPath(new URL('../runner/status.mjs', import.meta.url));
 const MARKER = 'SECRET-OF-THE-TEST-3f';
 const area = areas[0].id;
+const SUITE = 'a'.repeat(40);
 const MONTH = new Date().toISOString().slice(0, 7);
 const skippedKey = { role: 'check', model: models.find(({ route }) => route === 'gemini').id, reason: 'config_error' };
 const prepared = (change = {}) => ({
-  area, costUsd: 0.25, failures: [],
+  area, suiteCommit: SUITE, costUsd: 0.25, failures: [],
   candidates: [
     { number: 1, mutant: { file: 'a.ts', original: 'rejected', replacement: 'rejected' }, checkReason: MARKER, skipped: [] },
     { number: 2, mutant: { file: `${MARKER}.ts`, original: `${MARKER} old`, replacement: `${MARKER} new` }, checkReason: MARKER, skipped: [] },
   ], ...change,
 });
 const summary = (round, state) => ({
-  round, date: `${MONTH}-01`, area, suiteCommit: 'a'.repeat(40), suiteDate: '2026-01-01', state, costUsd: 0.25, minutes: 15,
+  round, date: `${MONTH}-01`, area, suiteCommit: SUITE, suiteDate: '2026-01-01', state, costUsd: 0.25, minutes: 15,
 });
 const record = (status) => ({ tests: [
   { id: 'x', titlePath: [MARKER, 'the guest books'], status, error: status === 'failed' ? { message: `Error: ${MARKER}` } : null },
@@ -61,11 +62,13 @@ test('the status says the states, the prices and the failed keys and nothing abo
   });
   assert.deepEqual([code, output], [0, 'status: ok rounds=2 prompts=2\n']);
   assert.ok(!text('status.json').includes(MARKER) && !text('status.json').includes(area));
-  assert.deepEqual(JSON.parse(text('status.json')), {
+  const { writtenAt, ...stored } = JSON.parse(text('status.json'));
+  assert.ok(Math.abs(Date.now() - Date.parse(writtenAt)) < 60_000);
+  assert.deepEqual(stored, {
     month: { month: MONTH, costUsd: 2 },
     rounds: [
-      { round: 1, state: 'caught', tested: true, costUsd: 0.25, failedKeys: [] },
-      { round: 2, state: 'not_caught', tested: true, costUsd: 0.25, failedKeys: ['gemini'] },
+      { round: 1, state: 'caught', tested: true, costUsd: 0.25, suiteCommit: SUITE, failedKeys: [] },
+      { round: 2, state: 'not_caught', tested: true, costUsd: 0.25, suiteCommit: SUITE, failedKeys: ['gemini'] },
     ],
   });
 });
@@ -91,7 +94,8 @@ test('the text for the review has the used bug, the result and the answer to fil
 test('a damaged file is an error and no status is written', () => {
   const good = round(1, 'caught');
   for (const bad of [
-    { 'rounds/1/prepared.json': '{' }, { 'rounds/1/prepared.json': prepared({ costUsd: undefined }) }, { 'summaries/1.json': { ...summary(1, 'caught'), note: MARKER } },
+    { 'rounds/1/prepared.json': '{' }, { 'rounds/1/prepared.json': prepared({ costUsd: undefined }) },
+    { 'rounds/1/prepared.json': prepared({ suiteCommit: MARKER }) }, { 'summaries/1.json': { ...summary(1, 'caught'), note: MARKER } },
     { 'summaries/1.json': summary(2, 'caught') }, { 'summaries/1.json': summary(1, MARKER) },
   ]) {
     const { code, output, text } = run({ ...good, ...bad });
@@ -103,7 +107,7 @@ test('a price counts in the month of the last change of its file', () => {
   const days = daysOf('day 2026-12-03\n\nrounds/1/prepared.json\n\nday 2026-11-30\n\nrounds/1/prepared.json\nrounds/2/prepared.json\n');
   assert.deepEqual(days, { 'rounds/1/prepared.json': '2026-12-03', 'rounds/2/prepared.json': '2026-11-30' });
   const paid = [{ path: 'rounds/1/prepared.json', costUsd: 1 }, { path: 'rounds/2/prepared.json', costUsd: 5 }];
-  const status = (list) => buildStatus({ rounds: [], paid: list, days, month: '2026-12', models, areas: [area] });
+  const status = (list) => buildStatus({ rounds: [], paid: list, days, writtenAt: '2026-12-31T10:00:00.000Z', models, areas: [area] });
   assert.deepEqual(status(paid).month, { month: '2026-12', costUsd: 1 });
   assert.throws(() => status([{ path: 'rounds/3/prepared.json', costUsd: 1 }]), /no day/);
   assert.throws(() => daysOf('rounds/1/prepared.json'));

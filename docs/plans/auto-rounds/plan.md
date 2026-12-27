@@ -21,7 +21,7 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 ## Kroky
 | # | Krok | Co půjde vidět nebo ověřit | Závisí na | Stav |
 |---|---|---|---|---|
-| 1 | [Plánovač a zápis na stránku](01-planner.md) | testy se simulovaným časem spustí kolo, zopakují výpadek a zastaví se | – | čeká |
+| 1 | [Plánovač a zápis na stránku](01-planner.md) | testy se simulovaným časem spustí kolo, zopakují výpadek a zastaví se | – | hotový |
 | 2 | [Levnější volání modelů](02-cheaper-calls.md) | testy ukážou omezené přemýšlení a levného kontrolora | – | čeká |
 | 3 | [Posudek nezávislou AI](03-ai-review.md) | testy posoudí kolo falešným modelem a nic z popisu chyby neprojde ven | 2 | čeká |
 | 4 | [Stránka a README](04-page.md) | náhled ukáže, která kola posoudil člověk a která AI | 3 | čeká |
@@ -41,4 +41,5 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 5. Token vyprší: zápis na stránku spadne, GitHub pošle e-mail; kolo se zapíše příště, protože se posílají vždy všechna (krok 1).
 
 ## Rozhodnutí během práce
-(zatím nic)
+- `status.json` má `writtenAt` a u kola `suiteCommit` (krok 1). Placený běh, který skončil po `writtenAt`, znamená neznámou útratu, plánovač počká. Krok 3 proto musí cenu posudků zapsat do `status.json` ve stejném běhu Status.
+- Job `publish` ve `status.yml` vyžaduje `needs: status` a test hlídá, že workflow má právě dva joby a dva skripty; krok 3 seznam v `checkStatus` rozšíří.

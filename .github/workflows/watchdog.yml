@@ -1,9 +1,11 @@
 name: Watchdog
 
-# The check from outside (docs/architecture.md, "n8n"): when no round was added to the page for too long, the run fails and GitHub sends
-# a mail about it. It works also when n8n is down. The plan (Monday and Thursday) is turned on with the automatic rounds
-# (docs/plans/n8n/05-live.md); until then it starts only by hand.
+# The check from outside (docs/architecture.md, "Hlídač zvenku"): when no round was added to the page for too long, the run fails and
+# GitHub sends a mail about it. It works also when the planner is off or waits. GitHub turns off a plan in a public repository after 60
+# days without activity; the published rounds are commits, so that happens only long after this check began to fail.
 on:
+  schedule:
+    - cron: '23 6 * * 1,4'
   workflow_dispatch:
     inputs:
       max_days:

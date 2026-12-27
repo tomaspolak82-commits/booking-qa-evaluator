@@ -1,0 +1,26 @@
+name: Plan round
+
+# Two checks a night: a round is due three calendar days after the last one, the second check repeats an outage or replaces a check
+# that GitHub left out. Started by hand it starts a round at once. After a stop: "Enable workflow", then "Run workflow".
+# All code is in the public repository booking-qa-evaluator, pinned to one commit; evaluator_commit must be the same commit as the
+# pin in `uses:` (tests/workflows.test.js there). The pin of forty f means that this file was not turned on yet.
+on:
+  schedule:
+    - cron: '17 2,4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+# One check at a time: the next one must see the round that this one started.
+concurrency:
+  group: plan-round
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    permissions:
+      actions: write
+      contents: read
+    uses: tomaspolak82-commits/booking-qa-evaluator/.github/workflows/plan-round.yml@ffffffffffffffffffffffffffffffffffffffff
+    with:
+      evaluator_commit: ffffffffffffffffffffffffffffffffffffffff

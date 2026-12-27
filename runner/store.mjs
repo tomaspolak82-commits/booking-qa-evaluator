@@ -115,7 +115,7 @@ export function storeRecord({ inputs, evaluatorCommit, from, runs }) {
       const { rationale } = prepared.candidates.find(({ number }) => number === used).mutant;
       writeFileSync(join(to, 'rationale.md'), roundRationale({ round: roundId, area: prepared.area, rationale, areas: allAreas }));
     }
-    // n8n reads only the folder summaries; a trial or a rehearsal is not a round of the measurement.
+    // The folder summaries is for live rounds; a trial or a rehearsal is not a round of the measurement.
     if (valid) write(mode === 'live' ? join(runs, 'summaries', `${roundId}.json`) : join(to, 'summary.json'), summary);
     write(join(to, 'verdict.json'), final);
   }
