@@ -8,7 +8,7 @@
 
 ## Postup
 - [ ] Vstup `publish-rounds.yml` smí mít u kola `review` od AI nebo `null`. Posudek člověka na stránce AI nikdy nepřepíše. Tabulka v `docs/live-rounds.md` se dál srovnává jen s posudky člověka.
-- [ ] Karta „Posouzeno člověkem“ ukáže obojí (člověk 10, nezávislá AI N). Nepotvrzené kolo má v tabulce štítek „sporné“ a ve skóre zůstává.
+- [ ] Karta „Posouzeno člověkem“ ukáže obojí (člověk 10, nezávislá AI N). Nepotvrzené kolo má v tabulce štítek „sporné“ a ve skóre zůstává. Ve spec R3 rozlišit: „sporné“ = nepotvrdila AI, počítá se; „zpochybněné“ = vyřadil Tomáš (`disputed`), nepočítá se.
 - [ ] Opravit všechna místa, kde výsledek posuzuje člověk: `site/index.html` (karta, úvod oddílu „Jak prověřujeme automatické testy“, krok 5 s ikonami, „Uniklá chyba nemusí být vina testů“, patička), `site/app.js` (věta „Každou chybu posoudil člověk“), `README.md` (výsledek, tabulka rolí, meze). V README i n8n, kde se o něm píše.
 - [ ] Mez napsat na stránku: posudek AI člověka plně nenahrazuje, její spolehlivost se zkouší na schválně vadných příkladech.
 - [ ] Tomášovi ukázat v chatu původní a nové znění vět a snímek; pushnout až po jeho souhlasu.

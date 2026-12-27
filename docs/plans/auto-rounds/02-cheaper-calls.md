@@ -11,12 +11,11 @@
 - [ ] Poslat nízké přemýšlení u všech rolí. `generateTokens` a `checkTokens` snížit, až když odpovědi nekončí useknuté.
 - [ ] Kontrolor: chybu od Gemini kontroluje DeepSeek (jako dnes), chybu od DeepSeeku GPT Luna místo Gemini. Terra zůstává záloha.
 - [ ] Výrobce Gemini: nejdřív dnešní `~google/gemini-flash-latest` s nízkým přemýšlením. Když lednové kolo bude stát přes 0,05 USD, přejít na `google/gemini-3.8-flash` (poloviční cena, stejná řada) se zálohou na nejnovější; to mění pravidlo „vždy nejnovější verze“, takže zapsat rozhodnutí a říct Tomášovi.
-- [ ] `model-check` spustit po pushi (vymyšlený krátký kód, stojí zlomek centu) a zapsat cenu každého modelu.
+- [ ] `model-check` rozšířit o Lunu a roli `review` a o výpis ceny každého modelu; spustí se v kroku 5.
 
 ## Hotovo, když
-- [ ] `npm test` → 0 fail; test: tři role mají vždy tři různé firmy, i když jedna vypadne
-- [ ] `model-check.yml` → každý model odpověděl, cena je v logu
-- [ ] v lednu první kolo stojí nejvýš 0,05 USD (ověří krok 5)
+- [ ] `npm test` → 0 fail; test: výrobce a kontrolor jsou vždy od dvou různých firem i při výpadku jedné, takže na porotce zbývá třetí
+- běh `model-check.yml` a cenu prvního kola ověří krok 5, uzavření tohoto kroku na nich nestojí
 
 ## Výsledek
 (vyplní se při uzavření)

@@ -16,7 +16,7 @@
 
 ## Hotovo, když
 - [ ] `npm test` → 0 fail; test: text zdůvodnění se nedostane do `status.json`, logu ani vstupu pro stránku
-- [ ] `review-check` na GitHubu (po pushi v kroku 5): všechny vadné příklady odmítnuté, správné potvrzené, u každého ze tří modelů. Model, který neprojde, dostane vyšší `effort`; když ani tak, silnější model stejné firmy.
+- běh `review-check` na GitHubu ověří krok 5, uzavření tohoto kroku na něm nestojí
 
 ## Výsledek
 (vyplní se při uzavření)
