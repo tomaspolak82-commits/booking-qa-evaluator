@@ -20,7 +20,7 @@
 - Hotové: veřejné repo je pushnuté (`cafc050`, CI i Pages prošly, nová stránka je na webu). Piny na `cafc050` jsou v `runs-repo/` (model-check, review-check, round, status, plan-round); v soukromém repu zatím jen první dva.
 - 2026-12-28: v soukromém repu jsou nové `model-check.yml` a `review-check.yml` (obsah ověřený proti `runs-repo/`). Model check (běh 52354690097) prošel: 7 rolí ze 7 odpovědělo, cena 0,0169 USD. Záložní kontrolor GPT Terra přitom odmítl správnou vymyšlenou chybu, hlavní kontroloři ne. Review check (běh 52354697013, cena 0,0126 USD) neprošel: DeepSeek potvrdil 1 ze 3 vadných kol, Gemini 3.5 Flash Lite 2 ze 3, GPT Luna žádné; správná kola potvrdili všichni.
 - Oprava je v kódu a vyzkoušená na skutečných modelech, všichni tři porotci 30 z 30 (`docs/decisions.md`, zápis 2026-12-28). Piny v `runs-repo/` míří na commit s opravou.
-- Jako první, po „pushni“: nahrát veřejné repo, znovu nahrát `model-check.yml` a `review-check.yml` a oba pustit. Až projdou, `status.yml` a `round.yml`, spustit Status. `plan-round.yml` úplně nakonec, jeho nahráním se plánovač zapne.
+- Jako první: nahrát veřejné repo, znovu nahrát `model-check.yml` a `review-check.yml` a oba pustit. Až projdou, `status.yml` a `round.yml`, spustit Status. `plan-round.yml` úplně nakonec, jeho nahráním se plánovač zapne.
 - Po nahrání všech pěti souborů a ověření, že běží, dokončit B5 z `docs/security.md`.
 
 ## Hotovo, když
