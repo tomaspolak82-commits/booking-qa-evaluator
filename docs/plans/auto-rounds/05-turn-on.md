@@ -17,10 +17,10 @@
 - [ ] Od 1. ledna 2027 nechat plánovač spustit kolo 17 (nebo ho pustit tlačítkem plánovače).
 
 ## Rozdělané
-- Hotové: veřejné repo je pushnuté (`cafc050`, CI i Pages prošly, nová stránka je na webu). Piny na `cafc050` jsou v `runs-repo/` (model-check, review-check, round, status, plan-round), v soukromém repu ještě ne.
-- Zápis workflow přes `gh api` vracel 404. Příčina je odstraněná, nahrání ještě nikdo nezkusil. Po nahrání všech pěti souborů a ověření, že běží, dokončit B5 z `docs/security.md`.
-- Jako první: nahrát `model-check.yml` a `review-check.yml` a pustit je. Až projdou, `status.yml` a `round.yml`, spustit Status. `plan-round.yml` úplně nakonec, jeho nahráním se plánovač zapne.
-- Běh Model check z 2026-12-27 večer (52176984175) prošel ještě se starým pinem, o nových modelech nic neříká.
+- Hotové: veřejné repo je pushnuté (`cafc050`, CI i Pages prošly, nová stránka je na webu). Piny na `cafc050` jsou v `runs-repo/` (model-check, review-check, round, status, plan-round); v soukromém repu zatím jen první dva.
+- 2026-12-28: v soukromém repu jsou nové `model-check.yml` a `review-check.yml` (obsah ověřený proti `runs-repo/`). Model check (běh 52354690097) prošel: všechny modely v roli výrobce a kontrolora odpověděly. Review check (běh 52354697013) skončil chybou v kroku „Try the reviewers“; důvod je v řádcích `reviewer:` nebo `error:` jeho logu.
+- Jako první: podle těch řádků upravit porotce (vyšší `effort`, pak silnější model stejné firmy), posunout piny a Review check zopakovat. Až projde, `status.yml` a `round.yml`, spustit Status. `plan-round.yml` úplně nakonec, jeho nahráním se plánovač zapne.
+- Po nahrání všech pěti souborů a ověření, že běží, dokončit B5 z `docs/security.md`.
 
 ## Hotovo, když
 - [ ] kola 12 až 16 mají na stránce posudek AI
