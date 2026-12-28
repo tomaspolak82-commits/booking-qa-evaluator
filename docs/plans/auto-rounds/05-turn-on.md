@@ -18,8 +18,9 @@
 
 ## Rozdělané
 - Hotové: veřejné repo je pushnuté (`cafc050`, CI i Pages prošly, nová stránka je na webu). Piny na `cafc050` jsou v `runs-repo/` (model-check, review-check, round, status, plan-round); v soukromém repu zatím jen první dva.
-- 2026-12-28: v soukromém repu jsou nové `model-check.yml` a `review-check.yml` (obsah ověřený proti `runs-repo/`). Model check (běh 52354690097) prošel: všechny modely v roli výrobce a kontrolora odpověděly. Review check (běh 52354697013) skončil chybou v kroku „Try the reviewers“; důvod je v řádcích `reviewer:` nebo `error:` jeho logu.
-- Jako první: podle těch řádků upravit porotce (vyšší `effort`, pak silnější model stejné firmy), posunout piny a Review check zopakovat. Až projde, `status.yml` a `round.yml`, spustit Status. `plan-round.yml` úplně nakonec, jeho nahráním se plánovač zapne.
+- 2026-12-28: v soukromém repu jsou nové `model-check.yml` a `review-check.yml` (obsah ověřený proti `runs-repo/`). Model check (běh 52354690097) prošel: 7 rolí ze 7 odpovědělo, cena 0,0169 USD. Záložní kontrolor GPT Terra přitom odmítl správnou vymyšlenou chybu, hlavní kontroloři ne. Review check (běh 52354697013, cena 0,0126 USD) neprošel: DeepSeek potvrdil 1 ze 3 vadných kol, Gemini 3.5 Flash Lite 2 ze 3, GPT Luna žádné; správná kola potvrdili všichni.
+- Oprava v kódu: `reviewEffort` v `config/models.json`, DeepSeek a Gemini Flash Lite přemýšlejí u posudků víc (`high`), v ostatních rolích dál `low`. Na skutečných modelech ještě nevyzkoušeno.
+- Jako první: vyzkoušet nové nastavení na vymyšlených kolech, každé víckrát. Kdo ani tak neprojde, nahradí ho silnější model stejné firmy. Potom zápis do rozhodnutí, posunout piny a Review check zopakovat. Až projde, `status.yml` a `round.yml`, spustit Status. `plan-round.yml` úplně nakonec, jeho nahráním se plánovač zapne.
 - Po nahrání všech pěti souborů a ověření, že běží, dokončit B5 z `docs/security.md`.
 
 ## Hotovo, když

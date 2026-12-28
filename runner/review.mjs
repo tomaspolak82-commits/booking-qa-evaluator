@@ -15,13 +15,14 @@ import { readEvidence, readRounds } from './read.mjs';
 const SUITE = 'tomaspolak82-commits/booking-qa-suite';
 const APP = 'tomaspolak82-commits/massage-booking';
 
-// reviewers: the models that may be asked, in this order. Returns { review, state, costUsd, calls }: state is 'answered', or the kind of the
-// failure with the review null.
+// reviewers: the models that may be asked, in this order; for a review each thinks as much as its reviewEffort says.
+// Returns { review, state, costUsd, calls }: state is 'answered', or the kind of the failure with the review null.
 export async function askReview({ reviewers, area, sources, evidence, limits, ...request }) {
   const { system, user } = reviewRequest({ area, sources, evidence });
   try {
     const { value, by, costUsd, calls } = await askInTurn({
-      ...request, limits, models: reviewers, skipped: [], closed: new Set(), role: 'review', schema: REVIEW, maxTokens: limits.reviewTokens,
+      ...request, limits, models: reviewers.map((model) => ({ ...model, effort: model.reviewEffort })),
+      skipped: [], closed: new Set(), role: 'review', schema: REVIEW, maxTokens: limits.reviewTokens,
       readable: isReview, system, user,
     });
     return { review: { reviewedBy: by, ...value }, state: 'answered', costUsd, calls };

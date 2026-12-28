@@ -420,10 +420,11 @@ test('a checker of the company that made the bug is asked only after all the oth
   assert.equal(result.checkedBy.model, directPro);
 });
 
-test('every model has its company and thinks little', () => {
-  for (const { id, vendor, effort } of allModels) {
+test('every model has its company and thinks little, only for a review it may think more', () => {
+  for (const { id, vendor, effort, roles, reviewEffort } of allModels) {
     assert.equal(vendor, id.startsWith('gemini-') ? 'google' : id.split('/')[0].replace('~', ''), id);
     assert.equal(effort, 'low', id);
+    assert.ok(roles.includes('review') ? ['low', 'high'].includes(reviewEffort) : reviewEffort === undefined, id);
   }
 });
 

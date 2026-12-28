@@ -74,7 +74,9 @@ test('the waiting rounds are reviewed from the oldest one by a model of the thir
   // The files as they were in the round, and the list from the start and after every round.
   assert.deepEqual(read.slice(0, 2), [['booking-qa-suite', 'scripts/lib/config.mjs', 'a'.repeat(40)], ['massage-booking', FILE, APP]]);
   assert.deepEqual(saved.map((list) => list.length), [0, 1, 2, 3]);
-  assert.ok(asked[0].messages[1].content.includes(GARDEN) && asked[0].provider.zdr && asked[0].reasoning.effort === 'low');
+  assert.ok(asked[0].messages[1].content.includes(GARDEN) && asked[0].provider.zdr);
+  // The thinking of a review, not of the other roles.
+  assert.deepEqual(asked.map(({ reasoning }) => reasoning.effort), ['low', 'high', 'low']);
 });
 
 test('a finished review is not asked for again, one without an answer is', async () => {

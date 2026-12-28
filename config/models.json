@@ -18,6 +18,7 @@
     "roles": ["bug", "check", "review"],
     "backup": false,
     "effort": "low",
+    "reviewEffort": "high",
     "providers": ["together/us", "fireworks/us"],
     "maxPrice": { "prompt": 0.6, "completion": 2.4 }
   },
@@ -29,6 +30,7 @@
     "roles": ["check", "review"],
     "backup": true,
     "effort": "low",
+    "reviewEffort": "low",
     "providers": ["openai"],
     "maxPrice": { "prompt": 0.4, "completion": 2 }
   },
@@ -71,6 +73,7 @@
     "roles": ["review"],
     "backup": true,
     "effort": "low",
+    "reviewEffort": "high",
     "providers": ["google-vertex/global"],
     "maxPrice": { "prompt": 0.4, "completion": 3 }
   }

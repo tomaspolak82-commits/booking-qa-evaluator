@@ -164,7 +164,7 @@ Mimo P6, kolo bez výsledku: `budget_stop` (během výroby chyby narazilo na `ro
   | `gemini-pro-latest` | `gemini-pro` | Google | Gemini API | kontroluje | ne |
   | `google/gemini-3.5-flash-lite` | `gemini-flash-lite` | Google | OpenRouter | posuzuje | ne |
 
-  Pořadí: vybraný model, druhý hlavní, zálohy podle tabulky. Kontroluje vždy jiná řada, než která vyrobila, a modely firmy výrobce až po všech ostatních; stejná firma tak vyrobí i zkontroluje chybu jen při výpadku celého OpenRouteru. `backup: true` v `config/models.json` znamená, že se model ve výrobě nestřídá. Každý model má nízké přemýšlení (`effort`), protože přemýšlení se platí jako výstup. Platné „ne“ kontrolora je konečné.
+  Pořadí: vybraný model, druhý hlavní, zálohy podle tabulky. Kontroluje vždy jiná řada, než která vyrobila, a modely firmy výrobce až po všech ostatních; stejná firma tak vyrobí i zkontroluje chybu jen při výpadku celého OpenRouteru. `backup: true` v `config/models.json` znamená, že se model ve výrobě nestřídá. Každý model má nízké přemýšlení (`effort`), protože přemýšlení se platí jako výstup; u posudku platí jeho `reviewEffort`. Platné „ne“ kontrolora je konečné.
 - `@babel/parser` (sada používá 8.1.7): rozpozná změnu jen v komentářích nebo mezerách porovnáním stromu kódu bez komentářů (P4).
 - Chyba je náhrada jednoho úseku v jednom souboru (soubor, původní text, nový text, zdůvodnění: změna, situace, důsledek); otisk podle A13.
 - Stránka: čisté HTML, CSS a JavaScript, GitHub Pages z tohoto repa, česky.
