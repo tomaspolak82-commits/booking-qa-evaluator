@@ -65,18 +65,18 @@ async function run(files, replies = [() => chat(answer())], change = {}) {
 }
 
 test('the waiting rounds are reviewed from the oldest one by a model of the third company', async () => {
-  const files = { ...round(11), ...round(100), ...round(12), ...round(13, { maker: 'deepseek-flash', checker: LUNA, state: 'not_caught' }), ...round(14, { state: 'invalid' }) };
+  const files = { ...round(11), ...round(100, { checker: LUNA }), ...round(12), ...round(13, { maker: 'deepseek-flash', checker: LUNA, state: 'not_caught' }), ...round(14, { state: 'invalid' }) };
   const { code, asked, read, saved, reviews } = await run(files);
   assert.equal(code, 0);
   assert.deepEqual(reviews.map((item) => item.round), [12, 13, 100]);
-  assert.deepEqual(asked.map(({ model }) => model), ['~openai/gpt-luna-latest', 'google/gemini-3.5-flash-lite', '~openai/gpt-luna-latest']);
+  assert.deepEqual(asked.map(({ model }) => model), ['~openai/gpt-luna-latest', 'google/gemini-3.8-flash', '~deepseek/deepseek-flash-latest']);
   assert.deepEqual(reviews[0], { round: 12, costUsd: 0.01, review: { reviewedBy: { family: LUNA, model: '~openai/gpt-luna-latest', version: null }, ...answer() } });
   // The files as they were in the round, and the list from the start and after every round.
   assert.deepEqual(read.slice(0, 2), [['booking-qa-suite', 'scripts/lib/config.mjs', 'a'.repeat(40)], ['massage-booking', FILE, APP]]);
   assert.deepEqual(saved.map((list) => list.length), [0, 1, 2, 3]);
   assert.ok(asked[0].messages[1].content.includes(GARDEN) && asked[0].provider.zdr);
   // The thinking of a review, not of the other roles.
-  assert.deepEqual(asked.map(({ reasoning }) => reasoning.effort), ['low', 'high', 'low']);
+  assert.deepEqual(asked.map(({ reasoning }) => reasoning.effort), ['low', 'low', 'high']);
 });
 
 test('a finished review is not asked for again, one without an answer is', async () => {

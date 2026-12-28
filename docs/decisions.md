@@ -357,3 +357,10 @@
 - **Co to stojí, když je to špatně:** GitHub smí plánovaný běh zpozdit nebo vynechat, proto dvě kontroly za noc a hlídač po 5 dnech. Levný porotce může chybu přehlédnout; hlídají to schválně vadné příklady a stránka říká, která kola posoudila AI. Chybí vlastní e-mail po každém kole.
 - **Čísla:** kolo stojí průměrně 0,10 USD (kola 1 až 16), odhad po změně 0,03 až 0,05 USD i s posudkem, neověřeno. Minuty GitHubu asi 290 měsíčně při 10 kolech.
 - **Přehodnotit:** když kolo v lednu stojí víc než 0,05 USD, když porotce neprojde příklady, nebo když GitHub vynechá víc kol než jedno za měsíc.
+
+## 2026-12-28 Porotci po první zkoušce (mění zápis „Jak posuzuje nezávislá AI“)
+
+- **Co:** (1) pravidla porotce nově říkají: najdi všechna místa, která změněný kód používají, a co mu opravdu předávají; hodnota, kterou typ nedovoluje, nenastane. (2) Za Google posuzuje Gemini 3.8 Flash místo Gemini 3.5 Flash Lite. (3) Přemýšlení porotce má vlastní nastavení `reviewEffort`: DeepSeek `high`, GPT Luna a Gemini `low`.
+- **Proč:** první zkouška na GitHubu neprošla, DeepSeek a Flash Lite potvrdili i vadná kola. Opakování ukázalo, že GPT Luna prošla náhodou: totéž vadné kolo potvrdila ve 2 pokusech ze 3. GPT Luna i Flash Lite přitom počítaly s hodnotou, kterou kód nikde nepředává. Po doplnění pravidel mají všichni tři 30 správných odpovědí z 30: 6 stálých příkladů a 4 nové, podle kterých se pravidla nepsala, každý třikrát. Flash Lite chyboval i s novými pravidly a s `high` stál za příklad víc než Gemini 3.8 Flash s `low`.
+- **Co to stojí, když je to špatně:** příklady jsou krátké, skutečná oblast má až 30 000 tokenů a porotce se v ní může splést častěji. Měsíční zkouška pustí každý příklad jen jednou, náhodný úspěch tedy nepozná. Posudek největší oblasti od Gemini bude stát asi 0,025 USD (odhad z ceníku).
+- **Přehodnotit:** když kolo i s posudkem stojí přes 0,05 USD, když měsíční zkouška neprojde, nebo když kola zůstávají bez posudku kvůli useknuté odpovědi (`reviewTokens`).

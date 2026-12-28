@@ -66,15 +66,15 @@
     "maxPrice": { "prompt": 6, "completion": 30 }
   },
   {
-    "id": "google/gemini-3.5-flash-lite",
-    "family": "gemini-flash-lite",
+    "id": "google/gemini-3.8-flash",
+    "family": "gemini-flash",
     "vendor": "google",
     "route": "openrouter",
     "roles": ["review"],
     "backup": true,
     "effort": "low",
-    "reviewEffort": "high",
+    "reviewEffort": "low",
     "providers": ["google-vertex/global"],
-    "maxPrice": { "prompt": 0.4, "completion": 3 }
+    "maxPrice": { "prompt": 0.9, "completion": 4 }
   }
 ]

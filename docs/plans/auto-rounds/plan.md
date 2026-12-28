@@ -45,4 +45,4 @@ Krok prováděj podle skillu `planovani`, oddíl „Provedení kroku“. Čti je
 - Job `publish` ve `status.yml` vyžaduje `needs: status` a test hlídá, že workflow má právě dva joby a dva skripty; krok 3 seznam v `checkStatus` rozšíří.
 - Vstup workflow Status má nově povinný klíč `OPENROUTER_API_KEY`; volající soubory v `runs-repo/` ho předávají, v soukromém repu se změní až v kroku 5 zároveň s pinem. `review-check.yml` je tam nový (krok 3).
 - Útrata kola ve `status.json` je bez posudku, posudky jsou jen v měsíčním součtu. Text o ceně kola na stránce tomu musí odpovídat (krok 4).
-- Porotce od Googlu je Gemini 3.5 Flash Lite, ne Gemini Flash: jinak by posudek stál skoro tolik co celé kolo (krok 3).
+- Porotce od Googlu je Gemini 3.8 Flash, ne řada Gemini Flash: ta by za posudek stála asi dvojnásobek. Flash Lite z kroku 3 zkouškou neprošel (krok 5).
