@@ -8,20 +8,20 @@
 
 ## Postup
 - [ ] Token (skill `novy-klic`, vznik schválil Tomáš 2026-12-27): fine-grained, jen repo `booking-qa-evaluator`, jen `Actions: write`, platnost rok s připomínkou. Tomáš ho vloží jako secret `PUBLISH_TOKEN` do soukromého repa; vést ho po jednom kroku. Riziko zapsat do `docs/security.md`.
-- [ ] Ukázat Tomášovi commity, nové věty stránky a dopad: kdy poběží, cena, co se objeví na webu, jak to vypnout (Actions → Plan round → Disable workflow). Počkat na „pushni“.
-- [ ] Push veřejného repa, posunout piny a nahrát workflow do soukromého přes `gh api`.
-- [ ] Hned, bez nového kola: `model-check` (každý model odpověděl, cenu zapsat) a `review-check` (vadné příklady odmítnuté, správné potvrzené u všech tří modelů; kdo neprojde, dostane vyšší `effort`, a když ani tak, silnější model stejné firmy). Stránka a README už říkají, že kola spouští plánovač a od čísla 12 je posuzuje AI: platí to až po tomto kroku, proto ho po pushi neodkládat a při neúspěchu věty vrátit. Až projdou, Status: posudky kol 12 až 16 a jejich zápis na stránku.
-- [ ] Nejdřív pustit Status: uložený `status.json` nemá `writtenAt` a plánovač by čekal (`no status`).
+- [x] Ukázat Tomášovi commity, nové věty stránky a dopad: kdy poběží, cena, co se objeví na webu, jak to vypnout (Actions → Plan round → Disable workflow). Počkat na „pushni“.
+- [x] Push veřejného repa, posunout piny a nahrát workflow do soukromého přes `gh api`.
+- [x] Hned, bez nového kola: `model-check` (každý model odpověděl, cenu zapsat) a `review-check` (vadné příklady odmítnuté, správné potvrzené u všech tří modelů; kdo neprojde, dostane vyšší `effort`, a když ani tak, silnější model stejné firmy). Stránka a README už říkají, že kola spouští plánovač a od čísla 12 je posuzuje AI: platí to až po tomto kroku, proto ho po pushi neodkládat a při neúspěchu věty vrátit. Až projdou, Status: posudky kol 12 až 16 a jejich zápis na stránku.
+- [x] Nejdřív pustit Status: uložený `status.json` nemá `writtenAt` a plánovač by čekal (`no status`).
 - [ ] Ověřit s `GITHUB_TOKEN` plánovače: čte commit repa QA Suite, smí spustit `round.yml` a vypnout sám sebe.
 - [ ] Ověřit, že se po kole spuštěném plánovačem sám rozběhl Status (`workflow_run`). Dokumentace to u běhu spuštěného přes `GITHUB_TOKEN` neříká. Když ne, pustí ho až další kontrola plánovače a výsledek se na stránce zpozdí; oprava: `round.yml` soukromého repa pustí Status jako poslední job.
 - [ ] Od 1. ledna 2027 nechat plánovač spustit kolo 17 (nebo ho pustit tlačítkem plánovače).
 
 ## Rozdělané
-- Hotové: veřejné repo je pushnuté (`cafc050`, CI i Pages prošly, nová stránka je na webu). Piny na `cafc050` jsou v `runs-repo/` (model-check, review-check, round, status, plan-round); v soukromém repu zatím jen první dva.
-- 2026-12-28: v soukromém repu jsou nové `model-check.yml` a `review-check.yml` (obsah ověřený proti `runs-repo/`). Model check (běh 52354690097) prošel: 7 rolí ze 7 odpovědělo, cena 0,0169 USD. Záložní kontrolor GPT Terra přitom odmítl správnou vymyšlenou chybu, hlavní kontroloři ne. Review check (běh 52354697013, cena 0,0126 USD) neprošel: DeepSeek potvrdil 1 ze 3 vadných kol, Gemini 3.5 Flash Lite 2 ze 3, GPT Luna žádné; správná kola potvrdili všichni.
-- Oprava je v kódu a vyzkoušená na skutečných modelech, všichni tři porotci 30 z 30 (`docs/decisions.md`, zápis 2026-12-28). Piny v `runs-repo/` míří na commit s opravou.
-- Jako první: nahrát veřejné repo, znovu nahrát `model-check.yml` a `review-check.yml` a oba pustit. Až projdou, `status.yml` a `round.yml`, spustit Status. `plan-round.yml` úplně nakonec, jeho nahráním se plánovač zapne.
-- Po nahrání všech pěti souborů a ověření, že běží, dokončit B5 z `docs/security.md`.
+- Hotové 2026-12-29: všech pět workflow je v soukromém repu s piny na `53821fa` (obsah ověřený proti `runs-repo/`). Model check a Review check prošly. Status posoudil kola 12 až 16: čtyři potvrdil, kolo 15 je sporné (zůstává ve skóre). Všechny čtyři joby prošly.
+- Plánovač je zapnutý. Ruční kontrola (běh 52476853560) skončila `wait budget`, tedy `GITHUB_TOKEN` stav i commit repa QA Suite přečte. Výpočet nad skutečnými daty: do konce prosince čeká, kolo 17 spustí 1. ledna 2027 v noci. Spuštění `round.yml` a vypnutí sama sebe na GitHubu ještě ověřené není.
+- Jako první: opravená věta stránky o porotcích (Gemini Flash místo Flash Lite) čeká na nahrání. Potom token `PUBLISH_TOKEN` podle prvního bodu postupu, bez něj se posudky ani kola na stránku nedostanou. Po vložení pustit Status a zkontrolovat stránku.
+- Dokončit B5 z `docs/security.md`, nahrávání workflow je hotové.
+- Od 1. ledna: kolo 17, rozběh Statusu po něm (`workflow_run`) a cena kola.
 
 ## Hotovo, když
 - [ ] kola 12 až 16 mají na stránce posudek AI
